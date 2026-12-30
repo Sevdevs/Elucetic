@@ -1,4 +1,4 @@
-/* Elucetic Home's view in the Daylight setup: a sky that fits the hour, hills, and the Wing as the sun coming up
+/* The view on Elucetic's Home page: a sky that fits the hour, hills, and the Wing as the sun coming up
  * behind them. The opening plays once each time Elucetic starts: the night gives way to the
  * hour it is now. After that nothing moves, so the page costs no power while it is open. */
 const Scene = (() => {
@@ -9,15 +9,8 @@ const Scene = (() => {
     day: { sky: ["#69bfe0", "#a9dcea", "#dcf1f0", "#fff4d2"], hill: ["#a3cfcf", "#5f9fa7", "#28697a"], sun: ["#ffffff", "#ffeaa0", "#ffc64f"], glow: "#fff0b8", y: .70, s: 1, stars: 0 },
     dusk: { sky: ["#1b2750", "#64487d", "#dd7768", "#ffb56e"], hill: ["#5d4672", "#382f59", "#191a39"], sun: ["#fff0cf", "#ff9a5f", "#e64f5a"], glow: "#ff9d64", y: .86, s: .95, stars: .25 },
     night: { sky: ["#040b16", "#0a1b2d", "#123347", "#1c4a5b"], hill: ["#17394a", "#0d2633", "#06141d"], sun: ["#f4fbff", "#a9cfe0", "#5f8ea6"], glow: "#7fb3c8", y: .76, s: .9, stars: 1 },
-    gold: { sky: ["#000000", "#070502", "#171006", "#33240c"], hill: ["#241a0a", "#130d05", "#050402"], sun: ["#fff0c4", "#e9c167", "#a06d18"], glow: "#b98a2e", y: .74, s: 1.02, stars: .35 },
     ops: { sky: ["#070a0e", "#0c131b", "#12202c", "#1c3444"], hill: ["#182633", "#101a24", "#0a1017"], sun: ["#e8f6ff", "#69c3ff", "#24618c"], glow: "#3f86b5", y: .76, s: .95, stars: .7 },
-    fluent: { sky: ["#0a1118", "#0f2030", "#16395a", "#1f6fa8"], hill: ["#17334a", "#102435", "#0a1722"], sun: ["#f2fbff", "#60cdff", "#1f78b4"], glow: "#3a96dd", y: .76, s: .95, stars: .6 },
-    fluentlight: { sky: ["#a9d1f2", "#c9e2f6", "#e6f2fb", "#fff4dc"], hill: ["#b5d3ea", "#86b3d8", "#5a8fbe"], sun: ["#ffffff", "#ffe3a3", "#f5b04d"], glow: "#ffe9bd", y: .72, s: 1, stars: 0 },
-    violet: { sky: ["#0b0914", "#171033", "#2a1a5e", "#5a3aa8"], hill: ["#2f2358", "#1e1739", "#110d22"], sun: ["#f6f0ff", "#bda8ff", "#6d4aff"], glow: "#7d5fff", y: .76, s: .95, stars: .8 },
-    violetlight: { sky: ["#cfc6f7", "#e0daf9", "#efeafd", "#fff3ea"], hill: ["#cfc6ec", "#a99bdb", "#7c69c2"], sun: ["#ffffff", "#e2d6ff", "#a78bff"], glow: "#e3d9ff", y: .72, s: 1, stars: 0 },
-    portal: { sky: ["#c9dbef", "#dde8f4", "#eef3f9", "#fff6e2"], hill: ["#c2d3e6", "#9db6d2", "#6f90b5"], sun: ["#ffffff", "#ffdf9e", "#f2a33a"], glow: "#ffe9bd", y: .72, s: 1, stars: 0 },
-    graphite: { sky: ["#0b0c0e", "#121416", "#1a1d20", "#282d31"], hill: ["#24282c", "#191c1f", "#101214"], sun: ["#ffffff", "#c9d3dc", "#6b7884"], glow: "#7d8993", y: .76, s: .95, stars: .45 },
-    contrast: { sky: ["#000000", "#000000", "#000000", "#000000"], hill: ["#000000", "#000000", "#000000"], sun: ["#ffe500", "#ffe500", "#ffe500"], glow: "#000000", y: .84, s: .9, stars: 0 }
+    portal: { sky: ["#c9dbef", "#dde8f4", "#eef3f9", "#fff6e2"], hill: ["#c2d3e6", "#9db6d2", "#6f90b5"], sun: ["#ffffff", "#ffdf9e", "#f2a33a"], glow: "#ffe9bd", y: .72, s: 1, stars: 0 }
   };
   // Which sky: the theme, which may follow the hour.
   const now = () => document.documentElement.dataset.skin in PH ? document.documentElement.dataset.skin : "ops";
@@ -61,7 +54,7 @@ const Scene = (() => {
   function play(done) {
     const p = now(), S = PH[p], root = document.documentElement, name = document.getElementById("opening"), END = 4700; let t0 = 0, over = false;
     playing = true; root.dataset.sky = p; root.classList.add("opening");
-    const stop = () => { if (over) return; over = true; playing = false; root.classList.remove("opening", "rising"); name.style.opacity = 0; removeEventListener("pointerdown", stop, true); removeEventListener("keydown", stop, true); still(); done(); };
+    const stop = () => { if (over) return; over = true; playing = false; root.classList.remove("opening", "rising"); name.style.opacity = 0; removeEventListener("pointerdown", stop, true); removeEventListener("keydown", stop, true); shown = ""; last = null; still(); done(); };
     addEventListener("pointerdown", stop, true); addEventListener("keydown", stop, true); setTimeout(stop, 9000); // whatever happens, the page appears
     const frame = ms => {
       if (over) return; if (!document.getElementById("art")) return stop(); // somebody went to another page
