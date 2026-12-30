@@ -12,7 +12,7 @@ from ..config import get_settings
 from ..db import session_scope
 from ..evidence import stored_path
 from ..models import EvidenceItem
-from . import reviews, rules
+from . import parallel, reviews, rules
 from . import volatility as vol
 from .models import Finding, MemConnection, MemInjection, MemProcess, TimelineEvent
 
@@ -177,16 +177,27 @@ def run_memory_analysis(job_id: str, evidence_id: str) -> dict:
     out_dir = settings.runs_dir / job_id
     results, artifacts, warnings, used, version = {}, [], [], {}, ""
     try:
-        for i, (key, names) in enumerate(vol.PLUGINS):
-            jobs.progress(job_id, 5 + int(80 * i / len(vol.PLUGINS)), f"Volatility: {names[0]}")
-            try:
-                rows, plugin, ver = vol.run_plugin(image, names, out_dir / f"{key}.json")
-            except vol.VolError as exc:
-                if key not in OPTIONAL:
-                    raise
-                warnings.append(f"{names[0]}: {exc}")
+        def run(plugin):
+            key, names = plugin
+            return vol.run_plugin(image, names, out_dir / f"{key}.json")
+
+        def done(n, plugin):
+            jobs.progress(job_id, 15 + int(72 * n / len(rest)), f"Volatility: {plugin[1][0]} finished ({n} of {len(rest)})")
+
+        # The first plugin identifies Windows and fetches its symbols, which the others then share.
+        first, rest = vol.PLUGINS[0], vol.PLUGINS[1:]
+        jobs.progress(job_id, 5, f"Volatility: {first[1][0]}")
+        outcomes = [run(first)]
+        jobs.progress(job_id, 15, f"Volatility: {len(rest)} plugins, {parallel.at_once()} at a time")
+        outcomes += parallel.run_all(rest, run, done)
+        for (key, names), outcome in zip(vol.PLUGINS, outcomes):
+            if isinstance(outcome, Exception):
+                if key not in OPTIONAL or not isinstance(outcome, vol.VolError):
+                    raise outcome
+                warnings.append(f"{names[0]}: {outcome}")
                 results[key] = []
                 continue
+            rows, plugin, ver = outcome
             version = version or ver
             results[key], used[key] = rows, plugin
             artifacts.append((out_dir / f"{key}.json", f"volatility3 {ver} {plugin}".strip()))
