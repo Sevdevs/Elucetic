@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .base import AssetData, Engine, EngineContext, EngineResult, FindingData
+from .base import LOGOUT, AssetData, Engine, EngineContext, EngineResult, FindingData
 
 _PROGRESS_RE = re.compile(r"Progress:\s*\[(\d+)/(\d+)\]")
 _RATE_RE = re.compile(r"::\s*(\d+)\s*req/sec")
@@ -80,6 +80,7 @@ class FfufEngine(Engine):
     description = "Brute-forces common paths to find hidden pages, admin panels and exposed files. Auto-calibrates against soft-404s."
     homepage = "https://github.com/ffuf/ffuf/releases"
     stage = 3
+    needs = ("httpx", "katana")
     needs_web = True
     version_args = ("-V",)
     signature = re.compile(r"ffuf version", re.I)
@@ -113,7 +114,11 @@ class FfufEngine(Engine):
         with wordlist.open("wb") as out:
             out.write(("\n".join(_MADE_UP) + "\n").encode())
             with Path(o["wordlist"] or ctx.wordlist).open("rb") as words:
-                shutil.copyfileobj(words, out)
+                if ctx.auth_headers:
+                    logout = re.compile(LOGOUT.encode())
+                    out.writelines(w for w in words if not logout.search(w))
+                else:
+                    shutil.copyfileobj(words, out)
         cmd = [
             str(exe),
             "-u", "ROOT/FUZZ",

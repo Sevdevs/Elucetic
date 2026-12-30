@@ -20,6 +20,7 @@ class GowitnessEngine(Engine):
     description = "Captures a screenshot of each live web service, for fast visual triage and for reports."
     homepage = "https://github.com/sensepost/gowitness/releases"
     stage = 2
+    needs = ("httpx",)
     needs_web = True
     version_args = ("version",)
     signature = re.compile(r"gowitness|v?\d+\.\d+\.\d+", re.I)
@@ -39,7 +40,10 @@ class GowitnessEngine(Engine):
         return [
             str(exe), "scan", "file", "-f", str(infile),
             "--screenshot-path", str(shots), "--screenshot-format", "png",
-            "--timeout", "15", "--write-none",
+            # The default driver often waits for the picture until it times out;
+            # this one takes it in a few seconds. Errors go to the log, so an
+            # empty result can be explained.
+            "--driver", "gorod", "--timeout", "30", "--log-scan-errors", "--write-none",
             *ctx.header_args("--chrome-header"),
         ]
 
@@ -54,6 +58,12 @@ class GowitnessEngine(Engine):
                 description="Screenshots of the live web services. They are attached to the report's appendix.",
                 evidence="\n".join(p.name for p in pngs[:200]),
                 matched_at=ctx.host, severity_source="Informational",
+            ))
+        else:
+            result.findings.append(FindingData(
+                title="No screenshot could be taken", severity="info", target=ctx.host, check_id="screenshots", category="recon",
+                description="The site answered, but the browser didn't deliver a picture. The scan's Logs tab says why.",
+                evidence="\n".join(ctx.base_urls()[:20]), matched_at=ctx.host, severity_source="Informational",
             ))
         for u in ctx.base_urls():
             result.assets.append(AssetData(u, "url", "gowitness"))

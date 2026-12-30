@@ -15,18 +15,21 @@ from .projectdiscovery import (
     SubfinderEngine,
 )
 from .sslyze import SslyzeEngine
+from .zap import ZapEngine
 
-# Display / execution order. The scan runs in stages:
+# Display order. A tool starts as soon as the tools it needs have finished (see
+# Engine.needs), so a slow port scan never holds up the web tools. The stages
+# are how the tools are grouped on screen:
 #   Stage 1 (parallel): subfinder, nmap, httpx  - discover hosts and live web.
 #   Stage 2 (parallel): dnsx (resolve subdomains), katana (crawl live site),
 #                       sslyze (TLS on https), gowitness (screenshots).
-#   Stage 3 (parallel): nuclei, ffuf - test the live URLs katana found.
+#   Stage 3 (parallel): nuclei, ffuf, zap - test the live URLs katana found.
 ENGINE_CLASSES: dict[str, type[Engine]] = {
     cls.id: cls
     for cls in (
         SubfinderEngine, NmapEngine, HttpxEngine,
         DnsxEngine, KatanaEngine, SslyzeEngine, GowitnessEngine,
-        NucleiEngine, FfufEngine,
+        NucleiEngine, FfufEngine, ZapEngine,
     )
 }
 

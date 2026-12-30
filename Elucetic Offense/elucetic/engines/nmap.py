@@ -9,11 +9,28 @@ from pathlib import Path
 from .base import AssetData, Engine, EngineContext, EngineResult, FindingData
 
 _PORTS_RE = re.compile(r"^[0-9]{1,5}(-[0-9]{1,5})?(,[0-9]{1,5}(-[0-9]{1,5})?)*$")
+_DISCOVERED_RE = re.compile(r"^Discovered open port (\d+)/(\w+) on (\S+)", re.M)
 _PROGRESS_RE = re.compile(r"^(?P<phase>.+?) Timing: About (?P<pct>[0-9.]+)% done", re.I)
 
 # Services that are a concern merely by being reachable from the scanner's
 # vantage point. Everything else open is reported as informational.
 _EXPOSURE = {
+    "docker": ("high", "Docker's remote control is exposed; without TLS anyone who reaches it controls the server"),
+    "ajp13": ("medium", "AJP connector exposed; meant only for the web server in front of it (see Ghostcat, CVE-2020-1938)"),
+    "java-rmi": ("medium", "Java remote interface exposed; often lets code run without a login"),
+    "jdwp": ("high", "Java debugger exposed; it runs any code without a login"),
+    "rsync": ("medium", "rsync exposed; shares are often readable without a password"),
+    "nfs": ("medium", "Network file share (NFS) exposed; check which addresses may mount it"),
+    "rpcbind": ("low", "RPC port mapper exposed; it lists internal services and can be abused for amplification"),
+    "shell": ("medium", "Remote shell (rsh) exposed; it has no encryption"),
+    "login": ("medium", "Remote login (rlogin) exposed; it has no encryption"),
+    "exec": ("medium", "Remote execution (rexec) exposed; it has no encryption"),
+    "x11": ("medium", "X11 display exposed; screens and keystrokes may be readable"),
+    "ldap": ("low", "Directory service (LDAP) exposed; check for anonymous access"),
+    "mqtt": ("low", "MQTT broker exposed; often deployed without a password"),
+    "cassandra": ("medium", "Database service exposed to the network"),
+    "couchdb": ("medium", "Database service exposed to the network"),
+    "wsman": ("low", "Windows remote management (WinRM) exposed"),
     "telnet": ("medium", "Cleartext remote administration protocol exposed"),
     "ftp": ("low", "FTP exposed; credentials and data travel in cleartext unless FTPS is enforced"),
     "ms-wbt-server": ("medium", "RDP exposed to the network"),
@@ -69,7 +86,8 @@ class NmapEngine(Engine):
         o = self.validate_options(ctx.options)
         # No --open: it hides the host block entirely when nothing is open,
         # which makes "every port filtered" indistinguishable from "no data".
-        cmd = [str(exe), "-Pn", f"-{o['timing']}", "--stats-every", "3s"]
+        # -v: open ports are also printed as they are found (see _from_console).
+        cmd = [str(exe), "-v", "-Pn", f"-{o['timing']}", "--stats-every", "3s"]
         if o["service_detection"]:
             cmd.append("-sV")
         if "ports" in o:
@@ -117,15 +135,34 @@ class NmapEngine(Engine):
             matched_at=ctx.host, severity_source="Informational",
         )
 
+    @staticmethod
+    def _from_console(ctx: EngineContext) -> EngineResult:
+        """Nmap writes its report at the very end, so a scan that was stopped or ran
+        out of time has none. The open ports it had printed by then still count."""
+        result = EngineResult()
+        try:
+            text = (ctx.workdir / "console.log").read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return result
+        for port, proto, addr in dict.fromkeys(_DISCOVERED_RE.findall(text)):
+            result.assets.append(AssetData(addr, "ip", "nmap", service=f"{port}/{proto}"))
+            result.findings.append(FindingData(
+                title=f"Open port {port}/{proto}", severity="info", target=ctx.host, check_id=f"port:{proto}/{port}",
+                category="service", matched_at=f"{ctx.host}:{port}", evidence=f"{addr}:{port}/{proto}",
+                description="Open port discovered by Nmap. The scan ended before Nmap worked out which service this is, "
+                            "and other ports may not have been tested.",
+                severity_source="Informational"))
+        return result
+
     def parse_results(self, ctx: EngineContext) -> EngineResult:
         result = EngineResult()
         path = ctx.workdir / "nmap.xml"
         if not path.is_file():
-            return result
+            return self._from_console(ctx)
         try:
             root = ET.parse(path).getroot()
-        except ET.ParseError:
-            return result
+        except (ET.ParseError, OSError):
+            return self._from_console(ctx)
         scanned = sum(int(si.get("numservices") or 0) for si in root.findall("scaninfo"))
         hosts = root.findall("host")
         if not hosts:

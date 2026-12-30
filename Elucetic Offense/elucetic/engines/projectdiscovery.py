@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..scope import target_port
-from .base import AssetData, Engine, EngineContext, EngineResult, FindingData, cvss_bucket
+from .base import LOGOUT, AssetData, Engine, EngineContext, EngineResult, FindingData, cvss_bucket
 
 _LIST_RE = re.compile(r"^[a-z0-9_\-]+(,[a-z0-9_\-]+)*$")
 
@@ -17,16 +18,16 @@ def _read_jsonl(path: Path) -> list[dict]:
     rows: list[dict] = []
     if not path.is_file():
         return rows
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            obj = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(obj, dict):
-            rows.append(obj)
+    with path.open(encoding="utf-8", errors="replace") as lines:  # a big crawl's file is not read in one piece
+        for line in lines:
+            if not line.lstrip().startswith("{"):
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # the line a stopped tool was still writing
+            if isinstance(obj, dict):
+                rows.append(obj)
     return rows
 
 
@@ -189,6 +190,32 @@ class HttpxEngine(Engine):
         return result
 
 
+# A line of a Nuclei template that asks for a log-out address.
+_LOGOUT_LINE = re.compile(r"(\{\{(BaseURL|RootURL)\}\}|\b(GET|POST) )\S*?" + LOGOUT[4:], re.I)
+_TEMPLATE_ID = re.compile(r"^id:\s*([\w.-]+)", re.M)
+
+
+def _logout_templates() -> list[str]:
+    """Ids of the installed Nuclei checks that open a log-out address. One of
+    them is enough to end the login for every check after it."""
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "nuclei" / ".templates-config.json"
+    folder = Path.home() / "nuclei-templates"
+    try:
+        folder = Path(json.loads(config.read_text(encoding="utf-8")).get("nuclei-templates-directory") or folder)
+    except (OSError, ValueError, AttributeError):
+        pass
+    out = []
+    for path in sorted(folder.rglob("*.yaml")) if folder.is_dir() else ():
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        found = _TEMPLATE_ID.search(text) if _LOGOUT_LINE.search(text) else None
+        if found:
+            out.append(found.group(1))
+    return out
+
+
 class NucleiEngine(Engine):
     id = "nuclei"
     name = "Nuclei"
@@ -197,6 +224,7 @@ class NucleiEngine(Engine):
     description = "Runs community vulnerability templates (CVEs, misconfigurations, exposures) against live web services."
     homepage = "https://github.com/projectdiscovery/nuclei/releases"
     stage = 3
+    needs = ("httpx", "katana")
     needs_web = True
     signature = re.compile(r"Nuclei Engine Version", re.I)
 
@@ -254,6 +282,8 @@ class NucleiEngine(Engine):
         # max_targets distinct paths (query-string variants collapsed).
         if o["scan_crawled"]:
             targets = ctx.web_targets(limit=o["max_targets"], by_path=True)
+            if ctx.header_args():
+                targets = [u for u in targets if not re.search(LOGOUT, u)] or ctx.base_urls()
         else:
             targets = ctx.base_urls()
         if len(targets) > 10:
@@ -289,6 +319,10 @@ class NucleiEngine(Engine):
             cmd += ["-tags", o["tags"]]
         if not o["include_intrusive"]:
             cmd += ["-etags", self.UNSAFE_TAGS]
+        if ctx.header_args():
+            ids = _logout_templates()
+            if ids:
+                cmd += ["-eid", ",".join(ids)]
         cmd += ctx.header_args()
         return cmd
 
@@ -368,6 +402,7 @@ class DnsxEngine(Engine):
     description = "Resolves the subdomains subfinder found, so you can tell live hosts from dead DNS records."
     homepage = "https://github.com/projectdiscovery/dnsx/releases"
     stage = 2
+    needs = ("subfinder",)
     signature = re.compile(r"Current Version", re.I)
 
     def __init__(self):
@@ -428,9 +463,10 @@ class KatanaEngine(Engine):
     name = "katana"
     binary = "katana"
     category = "Web crawling"
-    description = "Crawls the live site (links and JavaScript) so Nuclei and ffuf test real pages and parameters, not just the home page."
+    description = "Crawls the live site (links and JavaScript) so you can see what is there, and Nuclei can test every folder if you ask it to."
     homepage = "https://github.com/projectdiscovery/katana/releases"
     stage = 2
+    needs = ("httpx",)
     needs_web = True
     signature = re.compile(r"Current Version|Projectdiscovery", re.I)
 
@@ -458,6 +494,10 @@ class KatanaEngine(Engine):
         ]
         if o["js_crawl"]:
             cmd += ["-jc"]
+        if ctx.header_args():
+            # Following "log out" would end the login the scan was given, and
+            # every tool after it would test the login page instead.
+            cmd += ["-cos", LOGOUT]
         cmd += ctx.header_args()
         return cmd
 
@@ -476,19 +516,16 @@ class KatanaEngine(Engine):
 
     def parse_results(self, ctx: EngineContext) -> EngineResult:
         result = EngineResult()
-        urls: list[str] = []
-        for r in _read_jsonl(ctx.workdir / "katana.jsonl"):
-            u = self._endpoint(r)
-            if u.startswith("http") and _same_host_url(u, ctx.host) and u not in urls:
-                urls.append(u)
+        found = dict.fromkeys(self._endpoint(r) for r in _read_jsonl(ctx.workdir / "katana.jsonl"))
+        urls = [u for u in found if u.startswith("http") and _same_host_url(u, ctx.host)]
         result.outputs["crawled_urls"] = urls
         if urls:
             result.findings.append(
                 FindingData(
                     title=f"{len(urls)} URL{'s' if len(urls) != 1 else ''} crawled",
                     severity="info", target=ctx.host, check_id="crawl", category="recon",
-                    description="Pages and endpoints discovered by crawling the live site. Nuclei now tests these too, "
-                                "which is where parameterised checks (injection, XSS, open redirect) find things.",
+                    description="Pages and endpoints discovered by crawling the live site. Nuclei tests them when "
+                                "\"Test every folder found\" is on; otherwise it tests each site from its start page.",
                     evidence="\n".join(urls[:500]), matched_at=ctx.host, severity_source="Informational",
                 )
             )

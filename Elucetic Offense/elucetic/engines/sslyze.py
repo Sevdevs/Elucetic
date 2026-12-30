@@ -8,6 +8,7 @@ finding rather than an error."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -22,6 +23,11 @@ _WEAK_PROTOCOLS = {
 }
 
 _PROTOCOL_LABELS = {"ssl_2_0": "SSL 2.0", "ssl_3_0": "SSL 3.0", "tls_1_0": "TLS 1.0", "tls_1_1": "TLS 1.1"}
+
+_WEAK_CIPHERS = (
+    ("high", re.compile(r"_NULL(_|$)(?!.*SCSV)|EXPORT|_anon_", re.I)),
+    ("medium", re.compile(r"_RC4_|_3DES_|_DES_|_DES40_|_RC2_", re.I)),
+)
 
 # sslyze's ROBOT verdicts. Only the two VULNERABLE_* values are findings; the
 # NOT_VULNERABLE_* values also contain the word "VULNERABLE", so never use a
@@ -114,13 +120,12 @@ class SslyzeEngine(Engine):
     description = "Checks TLS protocols, cipher strength and certificate validity on HTTPS services."
     homepage = "https://github.com/nabla-c0d3/sslyze"
     stage = 2
+    needs = ("httpx",)
     needs_web = True
     version_args = ("--help",)
-    signature = __import__("re").compile(r"sslyze", __import__("re").I)
+    signature = re.compile(r"sslyze", re.I)
 
     def extract_version(self, output: str) -> str:
-        import re
-
         m = re.search(r"(\d+\.\d+\.\d+)", output)
         return m.group(1) if m else "installed"
 
@@ -174,6 +179,7 @@ class SslyzeEngine(Engine):
             scan = server.get("scan_result") or server.get("scan_commands_results") or {}
             result.assets.append(AssetData(host, "domain", "sslyze", service=f"TLS :{port}"))
             self._check_protocols(scan, host, where, result)
+            self._check_ciphers(scan, host, where, result)
             self._check_certificate(scan, host, where, result)
             self._check_vulns(scan, host, where, result)
         return result
@@ -197,6 +203,34 @@ class SslyzeEngine(Engine):
                     ))
             except (AttributeError, TypeError):
                 continue
+
+    def _check_ciphers(self, scan, host, where, result):
+        """Weak ways to encrypt, in the protocol versions that are fine by themselves."""
+        found: dict[str, list[str]] = {}
+        for key, label in (("tls_1_0", "TLS 1.0"), ("tls_1_1", "TLS 1.1"), ("tls_1_2", "TLS 1.2"), ("tls_1_3", "TLS 1.3")):
+            node = scan.get(f"{key}_cipher_suites") or {}
+            res = (node.get("result") or node) if isinstance(node, dict) else {}
+            for item in (res.get("accepted_cipher_suites") if isinstance(res, dict) else None) or []:
+                suite = item.get("cipher_suite") if isinstance(item, dict) else None
+                if not isinstance(suite, dict):
+                    continue
+                name = str(suite.get("name") or "")
+                sev = next((s for s, pattern in _WEAK_CIPHERS if pattern.search(name)), None)
+                if sev is None and suite.get("is_anonymous"):
+                    sev = "high"
+                if sev:
+                    found.setdefault(sev, []).append(f"{label}: {name}")
+        if not found:
+            return
+        names = [n for sev in ("high", "medium") for n in found.get(sev, [])]
+        result.findings.append(FindingData(
+            title="Weak cipher suites accepted", severity="high" if "high" in found else "medium", target=host,
+            check_id="tls:weak-ciphers", category="tls", matched_at=where, evidence=where + "\n" + "\n".join(names[:40]),
+            description=("The server agrees to connections with no real protection (no encryption, no proof of who it is, or "
+                         "deliberately short keys). Turn these cipher suites off." if "high" in found else
+                         "The server agrees to old encryption (RC4, DES or 3DES) with known weaknesses. Turn these cipher suites "
+                         "off; every current browser supports better ones."),
+            severity_source="Elucetic TLS policy"))
 
     def _check_certificate(self, scan, host, where, result):
         try:

@@ -8,14 +8,16 @@ every tool behaves the same way under the orchestrator."""
 
 from __future__ import annotations
 
+import codecs
 import os
-import queue
 import re
 import shutil
+import signal
 import subprocess
 import threading
 import time
 from abc import ABC, abstractmethod
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -80,6 +82,11 @@ class EngineResult:
     outputs: dict = field(default_factory=dict)
 
 
+# Addresses that end a login. A scan given a login must not visit them: every
+# tool after that would test the login page instead. Also read by katana (Go).
+LOGOUT = r"(?i)(log|sign)[-_]?(out|off)"
+
+
 @dataclass
 class EngineContext:
     target: str  # as entered by the user (normalised host for most tools)
@@ -122,7 +129,10 @@ class EngineContext:
         fragment collapse to one (the first seen). A crawl of a real app
         yields hundreds of query-string variants of the same few endpoints;
         testing each one multiplies a scanner's request volume with almost no
-        extra coverage, so per-path testing keeps the load proportionate."""
+        extra coverage, so per-path testing keeps the load proportionate.
+        A file stands for its folder: a scanner adds its own paths to what it is
+        given, and ``/login.php/admin.php`` just shows the login page again, which
+        made a check for another product report a critical flaw that wasn't there."""
         seen: dict[str, None] = {}   # the URLs we return, order-stable
         keys: set[str] = set()       # dedupe keys (path-only when by_path)
 
@@ -130,7 +140,7 @@ class EngineContext:
             if not by_path:
                 return u
             p = urlsplit(u)
-            return f"{p.scheme}://{(p.hostname or '').lower()}:{p.port or ''}{p.path or '/'}"
+            return f"{p.scheme}://{(p.hostname or '').lower()}:{p.port or ''}{p.path.rstrip('/')}"
 
         for u in self.base_urls():
             k = key_for(u)
@@ -140,6 +150,8 @@ class EngineContext:
         for u in self.upstream.get("crawled_urls") or []:
             if not _same_host(u, self.host):
                 continue
+            if by_path:
+                u = _folder(u)
             k = key_for(u)
             if k in keys:
                 continue
@@ -148,6 +160,13 @@ class EngineContext:
             if len(seen) >= limit:
                 break
         return list(seen)
+
+
+def _folder(url: str) -> str:
+    """The folder a file is in; an address that doesn't look like a file as it is."""
+    p = urlsplit(url)
+    name = p.path.rsplit("/", 1)[-1]
+    return f"{p.scheme}://{p.netloc}{p.path[:-len(name)]}" if "." in name else url
 
 
 def _same_host(url: str, host: str) -> bool:
@@ -171,10 +190,14 @@ class Engine(ABC):
     category: str
     description: str
     homepage: str
-    stage: int = 1
+    stage: int = 1  # how the tools are grouped on screen
+    # The tools whose results this one works with. It starts as soon as those of
+    # them that are part of the scan have finished, not when a whole stage has.
+    needs: tuple[str, ...] = ()
     domain_only: bool = False  # e.g. subfinder can't enumerate an IP
     needs_web: bool = False  # only useful against a live web service
     version_args: tuple[str, ...] = ("-version",)
+    version_timeout: float = 15.0
     # Regex the version output must match, so an unrelated program that
     # happens to share the binary name (Python's own `httpx` CLI, say) is
     # never mistaken for the real tool.
@@ -227,7 +250,7 @@ class Engine(ABC):
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=15,
+                timeout=self.version_timeout,
                 **_popen_flags(),
             )
             out = strip_ansi((r.stdout or "") + "\n" + (r.stderr or ""))
@@ -283,28 +306,47 @@ def _popen_flags() -> dict:
 
 
 def kill_tree(proc: subprocess.Popen) -> None:
-    if proc.poll() is not None:
-        return
+    """End a tool and everything it started. Children whose own parent already
+    exited (a browser or Java helper) are found through the process group."""
+    children = []
     if psutil is not None:
         try:
-            parent = psutil.Process(proc.pid)
-            children = parent.children(recursive=True)
-            for c in children:
-                try:
-                    c.kill()
-                except psutil.Error:
-                    pass
-            parent.kill()
+            children = psutil.Process(proc.pid).children(recursive=True)
         except psutil.Error:
             pass
-    else:  # pragma: no cover
+    if os.name != "nt" and proc.returncode is None:  # started with start_new_session: its group is its own
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    for c in children:
+        try:
+            c.kill()
+        except psutil.Error:
+            pass
+    if proc.poll() is None:
         try:
             proc.kill()
         except OSError:
             pass
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+FINISH_SECONDS = 8.0
+
+
+def _ask_to_finish(proc: subprocess.Popen) -> None:
+    """At the time limit, do what Ctrl+C does and give the tool a moment: ffuf,
+    for one, only writes what it found when it ends by itself."""
+    if os.name == "nt" or proc.poll() is not None:
+        return
     try:
-        proc.wait(timeout=5)
-    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGINT)
+        proc.wait(timeout=FINISH_SECONDS)
+    except (ProcessLookupError, PermissionError, subprocess.TimeoutExpired):
         pass
 
 
@@ -313,6 +355,40 @@ class ProcessOutcome:
     return_code: int | None
     reason: str  # completed | cancelled | timed_out
     tail: list[str]
+
+
+class LineReader:
+    """Turns raw console bytes into clean lines. Characters and colour codes that
+    are cut in two by the pipe are held back until the rest arrives, and a line
+    that never ends is given out in pieces instead of filling the memory."""
+
+    MAX_LINE = 1 << 20
+    _OPEN_ESCAPE = re.compile(r"\x1b(?:\[[0-9;?]*[ -/]*)?$")
+
+    def __init__(self):
+        self._decode = codecs.getincrementaldecoder("utf-8")(errors="replace").decode
+        self._escape, self._parts, self._size = "", [], 0
+
+    def feed(self, chunk: bytes, final: bool = False) -> tuple[str, list[str]]:
+        """The clean text of this chunk (for the log) and the lines it completed."""
+        text = self._escape + self._decode(chunk, final)
+        self._escape = ""
+        if not final and (m := self._OPEN_ESCAPE.search(text)) and len(m.group()) < 64:
+            text, self._escape = text[:m.start()], m.group()
+        text = strip_ansi(text)
+        pieces = _SPLIT_RE.split(text)
+        lines = []
+        for n, piece in enumerate(pieces):
+            if n:  # a line end came before this piece
+                lines.append("".join(self._parts))
+                self._parts, self._size = [], 0
+            if piece:
+                self._parts.append(piece)
+                self._size += len(piece)
+        if self._parts and (final or self._size > self.MAX_LINE):
+            lines.append("".join(self._parts))
+            self._parts, self._size = [], 0
+        return text, [x for line in lines if (x := line.strip())]
 
 
 def run_process(
@@ -326,104 +402,99 @@ def run_process(
     cancel_poll: float = 0.5,
     on_start: Callable[[int], None] | None = None,
 ) -> ProcessOutcome:
-    """Run a tool, streaming every console line (split on \\r and \\n, ANSI
-    stripped) to ``on_line`` while enforcing cancellation and a hard deadline.
-    Output is never allowed to block the supervisor."""
-    proc = subprocess.Popen(
-        cmd,
-        cwd=str(cwd),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        bufsize=0,
-        **_popen_flags(),
-    )
+    """Run a tool, giving every console line to ``on_line`` while enforcing Stop
+    and a hard deadline. The supervisor sleeps until a line arrives, the tool
+    ends or the next check is due, and it makes those checks however much the
+    tool prints. When it prints faster than ``on_line`` can keep up, older
+    progress lines are dropped; the log on disk always has all of them."""
+    proc = subprocess.Popen(cmd, cwd=str(cwd), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, bufsize=0, **_popen_flags())
     if on_start is not None:
         try:
             on_start(proc.pid)
         except Exception:
             pass
-    lines: queue.Queue = queue.Queue()
-    done = threading.Event()
-    tail: list[str] = []
+    waiting: deque = deque(maxlen=5000)
+    recent: deque = deque(maxlen=60)  # kept here, so the last lines are never among the dropped ones
+    news, ended = threading.Event(), threading.Event()
 
     def reader():
-        buf = ""
+        lines = LineReader()
         try:
             with open(log_path, "a", encoding="utf-8", errors="replace") as log:
                 while True:
-                    chunk = proc.stdout.read(4096)
+                    chunk = proc.stdout.read(65536)
+                    text, done = lines.feed(chunk, final=not chunk)
+                    if text:
+                        try:
+                            log.write(text)
+                            log.flush()
+                        except OSError:
+                            pass  # a full disk must not block the tool
+                    if done:
+                        recent.extend(done)
+                        waiting.extend(done)
+                        news.set()
                     if not chunk:
                         break
-                    text = chunk.decode("utf-8", errors="replace")
-                    log.write(strip_ansi(text))
-                    log.flush()
-                    buf += text
-                    parts = _SPLIT_RE.split(buf)
-                    buf = parts.pop()  # keep any partial line
-                    for p in parts:
-                        clean = strip_ansi(p).strip()
-                        if clean:
-                            lines.put(clean)
-                if buf.strip():
-                    lines.put(strip_ansi(buf).strip())
         except (OSError, ValueError):
             pass
         finally:
-            done.set()
+            ended.set()
+            news.set()
 
-    t = threading.Thread(target=reader, name=f"elucetic-reader-{proc.pid}", daemon=True)
-    t.start()
+    threading.Thread(target=reader, name=f"elucetic-reader-{proc.pid}", daemon=True).start()
+
+    def hand_out(until: float | None) -> None:
+        while waiting and (until is None or time.monotonic() < until):
+            try:
+                on_line(waiting.popleft())
+            except IndexError:
+                return
+            except Exception:
+                pass  # a parsing bug in one adapter must never wedge the scan
 
     deadline = time.monotonic() + max(1.0, timeout_seconds)
-    next_cancel_check = 0.0
-    reason = "completed"
-
-    def drain(block_for: float = 0.0):
-        end = time.monotonic() + block_for
-        while True:
-            remaining = end - time.monotonic()
-            try:
-                item = lines.get(timeout=max(0.0, remaining)) if remaining > 0 else lines.get_nowait()
-            except queue.Empty:
-                return
-            tail.append(item)
-            if len(tail) > 60:
-                del tail[:-60]
-            try:
-                on_line(item)
-            except Exception:
-                # A parsing bug in one adapter must never wedge the scan.
-                pass
-
+    next_check, exited_at, reason = 0.0, None, "completed"
     while True:
-        drain(0.25)
-        if proc.poll() is not None and done.is_set():
-            break
-        if proc.poll() is not None and not done.is_set():
-            # Process exited but a grandchild may still hold the pipe open.
-            done.wait(timeout=2.0)
-            break
         now = time.monotonic()
+        if proc.poll() is not None:
+            exited_at = exited_at or now
+            # A grandchild may still hold the pipe open: don't wait for it long.
+            if ended.is_set() or now - exited_at >= 2.0:
+                break
         if now >= deadline:
             reason = "timed_out"
-            kill_tree(proc)
             break
-        if now >= next_cancel_check:
-            next_cancel_check = now + cancel_poll
+        if exited_at is None and now >= next_check:
+            next_check = now + cancel_poll
             try:
                 if should_cancel():
                     reason = "cancelled"
-                    kill_tree(proc)
                     break
             except Exception:
                 pass
+        wake = min(deadline, next_check if exited_at is None else exited_at + 2.0)
+        if ended.is_set():  # it closed its output and is about to exit
+            try:
+                proc.wait(timeout=max(0.0, min(0.25, wake - time.monotonic())))
+            except subprocess.TimeoutExpired:
+                pass
+            continue
+        if not waiting:
+            news.wait(max(0.0, wake - time.monotonic()))
+        news.clear()
+        hand_out(min(wake, time.monotonic() + 0.25))
 
-    done.wait(timeout=2.0)
-    drain()
+    if reason == "timed_out":
+        _ask_to_finish(proc)
+    if reason != "completed":
+        kill_tree(proc)
+    ended.wait(timeout=2.0)
+    hand_out(time.monotonic() + 5.0)
     try:
         rc = proc.wait(timeout=5)
     except subprocess.TimeoutExpired:
         kill_tree(proc)
         rc = proc.poll()
-    return ProcessOutcome(rc, reason, tail)
+    return ProcessOutcome(rc, reason, list(recent))
