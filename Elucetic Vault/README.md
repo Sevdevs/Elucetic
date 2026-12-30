@@ -75,8 +75,8 @@ dedicated manager (Bitwarden, KeePassXC) does more.
   with an HMAC under a random key stored inside the vault.
 - The page runs only its own scripts: the Content-Security-Policy allows
   scripts with a nonce that changes on every load, and Vault serves its own
-  copy of the Elucetic app switcher, so no script is loaded from another port or
-  site. It loads no web fonts or anything else from the internet, and can't
+  copy of the shared look and the bar of apps, so no script is loaded from another port or
+  site. It loads nothing from the internet, and can't
   be framed.
 - Limits: while unlocked, the key and the entries are in the program's memory
   (Go cannot reliably wipe memory), so malware running as you could read them;
@@ -86,10 +86,19 @@ dedicated manager (Bitwarden, KeePassXC) does more.
 
 ## Build
 
-From any OS, Go 1.24 standard library only:
+The code is in `source/`. Run these there:
 
-    python3 ../Elucetic\ Launcher/make_resources.py 1.1.1 --product "Elucetic Vault" --filename EluceticVault.exe --description "Elucetic Vault: encrypted secrets" --out .
+From any OS, Go 1.27 standard library only:
+
+    python3 ../../Elucetic\ Launcher/make_resources.py 1.4.10 --product "Elucetic Vault" --filename EluceticVault.exe --description "Elucetic Vault: encrypted secrets" --out .
     go test ./
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.1.1" -o EluceticVault.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=1.4.10" -o ../EluceticVault.exe .
 
 `go run .` on Linux or macOS serves the same page (copying uses the browser).
+
+The bars at the top, colours, icons and fonts in `source/shell/` are shared by every Elucetic app. Change them in
+`Elucetic Home/site/shell` and copy them here; `go test` fails if the copies differ.
+
+**Sign-in.** When it is on (Home, Settings, People), `source/gate.go` stands before every page and call. It asks Home
+who sent the request, and sends strangers to the sign-in page. If Home doesn't answer, the app stays locked. The same
+file is in Watch, Respond, Console and Vault; a test fails if a copy differs.
