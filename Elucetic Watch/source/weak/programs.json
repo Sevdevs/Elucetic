@@ -1,0 +1,1379 @@
+[
+{
+"find": "^Google Chrome$",
+"name": "Google Chrome",
+"cpe": [
+"google:chrome"
+],
+"cna": [
+"Google|Chrome"
+]
+},
+{
+"find": "^Microsoft Edge$",
+"name": "Microsoft Edge",
+"cpe": [
+"microsoft:edge_chromium",
+"microsoft:edge"
+],
+"cna": [
+"Microsoft|Microsoft Edge (Chromium-based)",
+"Microsoft|Microsoft Edge for Windows"
+],
+"chromium": true
+},
+{
+"find": "^Mozilla Firefox ESR",
+"name": "Mozilla Firefox ESR",
+"cpe": [
+"mozilla:firefox",
+"mozilla:firefox_esr"
+],
+"cna": [
+"Mozilla|Firefox ESR"
+],
+"edition": "esr"
+},
+{
+"find": "^Mozilla Firefox( \\(|$)",
+"name": "Mozilla Firefox",
+"cpe": [
+"mozilla:firefox"
+],
+"cna": [
+"Mozilla|Firefox"
+]
+},
+{
+"find": "^Mozilla Thunderbird",
+"name": "Mozilla Thunderbird",
+"cpe": [
+"mozilla:thunderbird"
+],
+"cna": [
+"Mozilla|Thunderbird"
+]
+},
+{
+"find": "^Opera (Stable|GX|Browser)",
+"name": "Opera",
+"cpe": [
+"opera:opera_browser"
+]
+},
+{
+"find": "^Brave$",
+"name": "Brave",
+"cpe": [
+"brave:brave",
+"brave:browser"
+],
+"cna": [
+"Brave|Brave",
+"Brave|Browser"
+],
+"chromium": true
+},
+{
+"find": "^7-Zip ",
+"name": "7-Zip",
+"cpe": [
+"7-zip:7-zip"
+],
+"cna": [
+"7-Zip|7-Zip",
+"mcmilk|7-Zip"
+]
+},
+{
+"find": "^WinRAR ",
+"name": "WinRAR",
+"cpe": [
+"rarlab:winrar"
+],
+"cna": [
+"RARLAB|WinRAR",
+"win.rar GmbH|WinRAR"
+]
+},
+{
+"find": "^WinZip ",
+"name": "WinZip",
+"cpe": [
+"winzip:winzip"
+]
+},
+{
+"find": "^PeaZip",
+"name": "PeaZip",
+"cpe": [
+"peazip_project:peazip",
+"peazip:peazip"
+]
+},
+{
+"find": "^Notepad\\+\\+",
+"name": "Notepad++",
+"cpe": [
+"notepad-plus-plus:notepad\\+\\+"
+],
+"cna": [
+"notepad-plus-plus|notepad-plus-plus",
+"Notepad++|Notepad++"
+]
+},
+{
+"find": "^Vim \\d",
+"name": "Vim",
+"cpe": [
+"vim:vim"
+],
+"cna": [
+"vim|vim"
+]
+},
+{
+"find": "^Microsoft Visual Studio Code( \\(|$)",
+"name": "Visual Studio Code",
+"cpe": [
+"microsoft:visual_studio_code"
+],
+"cna": [
+"Microsoft|Visual Studio Code"
+]
+},
+{
+"find": "^Everything \\d",
+"name": "Everything",
+"cpe": [
+"voidtools:everything"
+]
+},
+{
+"find": "^TeraCopy",
+"name": "TeraCopy",
+"cpe": [
+"codesector:teracopy"
+]
+},
+{
+"find": "^FileZilla (Client )?\\d",
+"name": "FileZilla",
+"cpe": [
+"filezilla-project:filezilla_client"
+],
+"cna": [
+"FileZilla Project|FileZilla Client"
+]
+},
+{
+"find": "^FileZilla Server",
+"name": "FileZilla Server",
+"cpe": [
+"filezilla-project:filezilla_server"
+]
+},
+{
+"find": "^WinSCP ",
+"name": "WinSCP",
+"cpe": [
+"winscp:winscp"
+],
+"cna": [
+"WinSCP|WinSCP"
+]
+},
+{
+"find": "^PuTTY release",
+"name": "PuTTY",
+"cpe": [
+"putty:putty"
+],
+"cna": [
+"PuTTY|PuTTY"
+]
+},
+{
+"find": "^KeePass Password Safe 2",
+"name": "KeePass",
+"cpe": [
+"keepass:keepass"
+]
+},
+{
+"find": "^KeePassXC",
+"name": "KeePassXC",
+"cpe": [
+"keepassxc:keepassxc"
+]
+},
+{
+"find": "^Bitwarden$",
+"name": "Bitwarden",
+"cpe": [
+"bitwarden:bitwarden"
+],
+"cna": [
+"Bitwarden|Desktop"
+]
+},
+{
+"find": "^1Password$",
+"name": "1Password",
+"cpe": [
+"1password:1password",
+"agilebits:1password"
+]
+},
+{
+"find": "^VLC media player",
+"name": "VLC media player",
+"cpe": [
+"videolan:vlc_media_player"
+],
+"cna": [
+"VideoLAN|VLC media player"
+]
+},
+{
+"find": "^GIMP \\d",
+"name": "GIMP",
+"cpe": [
+"gimp:gimp"
+],
+"cna": [
+"GIMP|GIMP"
+]
+},
+{
+"find": "^Inkscape",
+"name": "Inkscape",
+"cpe": [
+"inkscape:inkscape"
+]
+},
+{
+"find": "^Blender$",
+"name": "Blender",
+"cpe": [
+"blender:blender"
+]
+},
+{
+"find": "^Audacity",
+"name": "Audacity",
+"cpe": [
+"audacityteam:audacity"
+]
+},
+{
+"find": "^IrfanView",
+"name": "IrfanView",
+"cpe": [
+"irfanview:irfanview"
+]
+},
+{
+"find": "^XnView \\d",
+"name": "XnView",
+"cpe": [
+"xnview:xnview"
+]
+},
+{
+"find": "^XnViewMP|^XnView MP",
+"name": "XnView MP",
+"cpe": [
+"xnview:xnview_mp"
+]
+},
+{
+"find": "^paint\\.net$",
+"name": "Paint.NET",
+"cpe": [
+"dotpdn:paint.net"
+]
+},
+{
+"find": "^Winamp$",
+"name": "Winamp",
+"cpe": [
+"winamp:winamp",
+"nullsoft:winamp"
+]
+},
+{
+"find": "^iTunes$",
+"name": "iTunes",
+"cpe": [
+"apple:itunes"
+],
+"cna": [
+"Apple|iTunes for Windows"
+]
+},
+{
+"find": "^iCloud( Outlook)?$",
+"name": "iCloud",
+"cpe": [
+"apple:icloud"
+],
+"cna": [
+"Apple|iCloud for Windows"
+]
+},
+{
+"find": "^QuickTime",
+"name": "QuickTime",
+"cpe": [
+"apple:quicktime"
+]
+},
+{
+"find": "^Spotify$",
+"name": "Spotify",
+"cpe": [
+"spotify:spotify"
+]
+},
+{
+"find": "^Plex Media Server",
+"name": "Plex Media Server",
+"cpe": [
+"plex:media_server"
+],
+"cna": [
+"Plex|Media Server"
+]
+},
+{
+"find": "^Kodi$",
+"name": "Kodi",
+"cpe": [
+"kodi:kodi"
+]
+},
+{
+"find": "^Adobe Acrobat( Reader| DC| Reader DC)?( \\(|$)",
+"name": "Adobe Acrobat Reader and Acrobat",
+"cpe": [
+"adobe:acrobat_reader_dc",
+"adobe:acrobat_dc"
+],
+"cna": [
+"Adobe|Acrobat Reader"
+],
+"edition": "continuous"
+},
+{
+"find": "^Foxit (PDF )?Reader",
+"name": "Foxit PDF Reader",
+"cpe": [
+"foxit:pdf_reader",
+"foxitsoftware:foxit_reader"
+]
+},
+{
+"find": "^Foxit (PDF Editor|PhantomPDF)",
+"name": "Foxit PDF Editor",
+"cpe": [
+"foxit:pdf_editor",
+"foxitsoftware:phantompdf"
+]
+},
+{
+"find": "^LibreOffice \\d",
+"name": "LibreOffice",
+"cpe": [
+"libreoffice:libreoffice"
+],
+"cna": [
+"The Document Foundation|LibreOffice"
+]
+},
+{
+"find": "^OpenOffice ",
+"name": "Apache OpenOffice",
+"cpe": [
+"apache:openoffice"
+],
+"cna": [
+"Apache Software Foundation|Apache OpenOffice"
+]
+},
+{
+"find": "^SumatraPDF",
+"name": "SumatraPDF",
+"cpe": [
+"sumatrapdfreader:sumatrapdf"
+],
+"cna": [
+"sumatrapdfreader|sumatrapdf"
+]
+},
+{
+"find": "^PDF-XChange Editor",
+"name": "PDF-XChange Editor",
+"cpe": [
+"pdf-xchange:pdf-xchange_editor"
+]
+},
+{
+"find": "^calibre",
+"name": "calibre",
+"cpe": [
+"calibre-ebook:calibre"
+],
+"cna": [
+"kovidgoyal|calibre"
+]
+},
+{
+"find": "^Obsidian$",
+"name": "Obsidian",
+"cpe": [
+"obsidian:obsidian"
+]
+},
+{
+"find": "^Discord$",
+"name": "Discord",
+"cpe": [
+"discord:discord"
+],
+"cna": [
+"Discord|Discord"
+]
+},
+{
+"find": "^Zoom( Workplace)?( \\(|$)",
+"name": "Zoom",
+"cpe": [
+"zoom:zoom",
+"zoom:workplace_desktop",
+"zoom:workplace",
+"zoom:meeting_software_development_kit"
+],
+"cna": [
+"Zoom Communications|Zoom Workplace"
+]
+},
+{
+"find": "^Signal \\d|^Signal$",
+"name": "Signal",
+"cpe": [
+"signal:signal-desktop"
+]
+},
+{
+"find": "^Telegram Desktop",
+"name": "Telegram Desktop",
+"cpe": [
+"telegram:telegram_desktop",
+"telegram:telegram"
+]
+},
+{
+"find": "^Skype version",
+"name": "Skype",
+"cpe": [
+"microsoft:skype",
+"skype:skype"
+]
+},
+{
+"find": "^TeamSpeak",
+"name": "TeamSpeak",
+"cpe": [
+"teamspeak:teamspeak_client",
+"teamspeak:teamspeak"
+]
+},
+{
+"find": "^Mumble",
+"name": "Mumble",
+"cpe": [
+"mumble:mumble"
+]
+},
+{
+"find": "^Microsoft OneDrive$",
+"name": "OneDrive",
+"cpe": [
+"microsoft:onedrive"
+],
+"cna": [
+"Microsoft|OneDrive for Windows"
+]
+},
+{
+"find": "^Dropbox$",
+"name": "Dropbox",
+"cpe": [
+"dropbox:dropbox",
+"dropbox:dropbox_desktop"
+]
+},
+{
+"find": "^Nextcloud$",
+"name": "Nextcloud Desktop",
+"cpe": [
+"nextcloud:desktop"
+],
+"cna": [
+"nextcloud|security-advisories"
+]
+},
+{
+"find": "^ownCloud",
+"name": "ownCloud Desktop",
+"cpe": [
+"owncloud:owncloud_desktop_client"
+]
+},
+{
+"find": "^qBittorrent",
+"name": "qBittorrent",
+"cpe": [
+"qbittorrent:qbittorrent"
+]
+},
+{
+"find": "^TeamViewer( \\d+)?$",
+"name": "TeamViewer",
+"cpe": [
+"teamviewer:teamviewer",
+"teamviewer:remote"
+],
+"cna": [
+"TeamViewer|Full Client",
+"TeamViewer|Remote"
+]
+},
+{
+"find": "^AnyDesk$",
+"name": "AnyDesk",
+"cpe": [
+"anydesk:anydesk"
+],
+"cna": [
+"AnyDesk|AnyDesk"
+]
+},
+{
+"find": "^RustDesk$",
+"name": "RustDesk",
+"cpe": [
+"rustdesk:rustdesk"
+],
+"cna": [
+"rustdesk|rustdesk"
+]
+},
+{
+"find": "^TightVNC$",
+"name": "TightVNC",
+"cpe": [
+"tightvnc:tightvnc"
+]
+},
+{
+"find": "^UltraVNC",
+"name": "UltraVNC",
+"cpe": [
+"uvnc:ultravnc"
+]
+},
+{
+"find": "^RealVNC Server|^VNC Server",
+"name": "RealVNC Server",
+"cpe": [
+"realvnc:vnc_server",
+"realvnc:realvnc"
+]
+},
+{
+"find": "^mRemoteNG$",
+"name": "mRemoteNG",
+"cpe": [
+"mremoteng:mremoteng"
+]
+},
+{
+"find": "^ScreenConnect Client",
+"name": "ScreenConnect",
+"cpe": [
+"connectwise:screenconnect"
+]
+},
+{
+"find": "^OpenVPN \\d",
+"name": "OpenVPN",
+"cpe": [
+"openvpn:openvpn"
+],
+"cna": [
+"OpenVPN|OpenVPN"
+]
+},
+{
+"find": "^OpenVPN Connect$",
+"name": "OpenVPN Connect",
+"cpe": [
+"openvpn:connect"
+],
+"cna": [
+"OpenVPN|OpenVPN Connect"
+]
+},
+{
+"find": "^WireGuard$",
+"name": "WireGuard",
+"cpe": [
+"wireguard:wireguard"
+]
+},
+{
+"find": "^Tailscale$",
+"name": "Tailscale",
+"cpe": [
+"tailscale:tailscale"
+],
+"cna": [
+"tailscale|tailscale"
+]
+},
+{
+"find": "^NordVPN$",
+"name": "NordVPN",
+"cpe": [
+"nordvpn:nordvpn"
+]
+},
+{
+"find": "^Proton ?VPN$",
+"name": "Proton VPN",
+"cpe": [
+"protonvpn:protonvpn",
+"proton:protonvpn"
+]
+},
+{
+"find": "^Mullvad VPN",
+"name": "Mullvad VPN",
+"cpe": [
+"mullvad:mullvad_vpn"
+]
+},
+{
+"find": "^Cisco (AnyConnect Secure Mobility Client|Secure Client - AnyConnect VPN)",
+"name": "Cisco Secure Client",
+"cpe": [
+"cisco:anyconnect_secure_mobility_client",
+"cisco:secure_client"
+],
+"cna": [
+"Cisco|Cisco Secure Client"
+]
+},
+{
+"find": "^FortiClient( VPN)?$",
+"name": "FortiClient",
+"cpe": [
+"fortinet:forticlient"
+],
+"cna": [
+"Fortinet|FortiClientWindows"
+]
+},
+{
+"find": "^GlobalProtect$",
+"name": "GlobalProtect",
+"cpe": [
+"paloaltonetworks:globalprotect"
+],
+"cna": [
+"Palo Alto Networks|GlobalProtect App"
+]
+},
+{
+"find": "^Nmap \\d",
+"name": "Nmap",
+"cpe": [
+"nmap:nmap"
+],
+"cna": [
+"Nmap|Nmap"
+]
+},
+{
+"find": "^Npcap",
+"name": "Npcap",
+"cpe": [
+"nmap:npcap"
+],
+"cna": [
+"Nmap|Npcap"
+]
+},
+{
+"find": "^Wireshark \\d",
+"name": "Wireshark",
+"cpe": [
+"wireshark:wireshark"
+],
+"cna": [
+"Wireshark Foundation|Wireshark"
+]
+},
+{
+"find": "^Burp Suite",
+"name": "Burp Suite",
+"cpe": [
+"portswigger:burp_suite"
+]
+},
+{
+"find": "^Git$|^Git version",
+"name": "Git",
+"cpe": [
+"git-scm:git",
+"git:git",
+"gitforwindows:git"
+],
+"cna": [
+"git|git",
+"git-for-windows|git",
+"Git|Git"
+]
+},
+{
+"find": "^TortoiseGit",
+"name": "TortoiseGit",
+"cpe": [
+"tortoisegit:tortoisegit"
+]
+},
+{
+"find": "^TortoiseSVN",
+"name": "TortoiseSVN",
+"cpe": [
+"tortoisesvn:tortoisesvn",
+"tigris:tortoisesvn"
+]
+},
+{
+"find": "^GitHub CLI",
+"name": "GitHub CLI",
+"cpe": [
+"github:cli"
+],
+"cna": [
+"cli|cli"
+]
+},
+{
+"find": "^GitHub Copilot CLI",
+"name": "GitHub Copilot CLI",
+"cpe": [
+"github:copilot-cli",
+"github:copilot_command_line_interface"
+],
+"cna": [
+"github|copilot-cli",
+"GitHub|Copilot CLI"
+]
+},
+{
+"find": "^Docker Desktop$",
+"name": "Docker Desktop",
+"cpe": [
+"docker:docker_desktop",
+"docker:desktop"
+],
+"cna": [
+"Docker|Docker Desktop"
+]
+},
+{
+"find": "^Python \\d+\\.\\d+\\.\\d+( \\(|$)",
+"name": "Python",
+"cpe": [
+"python:python"
+],
+"cna": [
+"Python Software Foundation|CPython"
+],
+"version": "^Python (\\d+\\.\\d+\\.\\d+)"
+},
+{
+"find": "^Node\\.js$",
+"name": "Node.js",
+"cpe": [
+"nodejs:node.js"
+],
+"cna": [
+"nodejs|node"
+]
+},
+{
+"find": "^Strawberry Perl",
+"name": "Perl",
+"cpe": [
+"perl:perl"
+],
+"cna": [
+"perl|perl"
+],
+"version": "^(\\d+\\.\\d+\\.\\d)"
+},
+{
+"find": "^Go Programming Language",
+"name": "Go",
+"cpe": [
+"golang:go"
+],
+"cna": [
+"Go standard library|*",
+"Go toolchain|*"
+],
+"version": "go(\\d+\\.\\d+(?:\\.\\d+)?)"
+},
+{
+"find": "^Ruby \\d+\\.\\d+\\.\\d+",
+"name": "Ruby",
+"cpe": [
+"ruby-lang:ruby"
+],
+"version": "^Ruby (\\d+\\.\\d+\\.\\d+)"
+},
+{
+"find": "^PHP \\d",
+"name": "PHP",
+"cpe": [
+"php:php"
+],
+"cna": [
+"PHP Group|PHP"
+],
+"version": "(\\d+\\.\\d+\\.\\d+)"
+},
+{
+"find": "^Microsoft (Windows Desktop Runtime|\\.NET Runtime|\\.NET Core Runtime)( -)? \\d+\\.\\d+\\.\\d+",
+"name": ".NET",
+"cpe": [
+"microsoft:.net",
+"microsoft:.net_core"
+],
+"cna": [
+"Microsoft|.NET *"
+],
+"version": " (\\d+\\.\\d+\\.\\d+)",
+"below": 100
+},
+{
+"find": "^Microsoft ASP\\.NET Core \\d+\\.\\d+\\.\\d+",
+"name": "ASP.NET Core",
+"cpe": [
+"microsoft:asp.net_core",
+"microsoft:.net"
+],
+"cna": [
+"Microsoft|ASP.NET Core *"
+],
+"version": " (\\d+\\.\\d+\\.\\d+)",
+"below": 100
+},
+{
+"find": "^PowerShell 7",
+"name": "PowerShell 7",
+"cpe": [
+"microsoft:powershell"
+],
+"cna": [
+"Microsoft|PowerShell 7*"
+]
+},
+{
+"find": "^IntelliJ IDEA",
+"name": "IntelliJ IDEA",
+"cpe": [
+"jetbrains:intellij_idea"
+],
+"cna": [
+"JetBrains|IntelliJ IDEA"
+],
+"version": "(\\d{4}\\.\\d+(?:\\.\\d+)*)"
+},
+{
+"find": "^PyCharm",
+"name": "PyCharm",
+"cpe": [
+"jetbrains:pycharm"
+],
+"cna": [
+"JetBrains|PyCharm"
+],
+"version": "(\\d{4}\\.\\d+(?:\\.\\d+)*)"
+},
+{
+"find": "^WebStorm",
+"name": "WebStorm",
+"cpe": [
+"jetbrains:webstorm"
+],
+"cna": [
+"JetBrains|WebStorm"
+],
+"version": "(\\d{4}\\.\\d+(?:\\.\\d+)*)"
+},
+{
+"find": "^JetBrains Rider",
+"name": "Rider",
+"cpe": [
+"jetbrains:rider"
+],
+"cna": [
+"JetBrains|Rider"
+],
+"version": "(\\d{4}\\.\\d+(?:\\.\\d+)*)"
+},
+{
+"find": "^Postman",
+"name": "Postman",
+"cpe": [
+"postman:postman"
+]
+},
+{
+"find": "^Inno Setup",
+"name": "Inno Setup",
+"cpe": [
+"jrsoftware:inno_setup"
+]
+},
+{
+"find": "^Ollama",
+"name": "Ollama",
+"cpe": [
+"ollama:ollama"
+],
+"cna": [
+"Ollama|Ollama",
+"ollama|ollama",
+"n/a|Ollama",
+"Ollama AI|Ollama"
+]
+},
+{
+"find": "^OpenSSL \\d",
+"name": "OpenSSL",
+"cpe": [
+"openssl:openssl"
+],
+"cna": [
+"OpenSSL|OpenSSL"
+],
+"version": "(\\d+\\.\\d+\\.\\d+[a-z]?)"
+},
+{
+"find": "^GnuPG|^GNU Privacy Guard",
+"name": "GnuPG",
+"cpe": [
+"gnupg:gnupg"
+]
+},
+{
+"find": "^Gpg4win",
+"name": "Gpg4win",
+"cpe": [
+"gpg4win:gpg4win"
+]
+},
+{
+"find": "^VMware Workstation",
+"name": "VMware Workstation",
+"cpe": [
+"vmware:workstation",
+"vmware:workstation_pro"
+],
+"cna": [
+"VMware|VMware Workstation",
+"VMware|Workstation"
+]
+},
+{
+"find": "^VMware Player",
+"name": "VMware Player",
+"cpe": [
+"vmware:workstation_player",
+"vmware:player"
+]
+},
+{
+"find": "^VMware Tools$",
+"name": "VMware Tools",
+"cpe": [
+"vmware:tools"
+],
+"cna": [
+"VMware|VMware Tools"
+]
+},
+{
+"find": "^Oracle (VM |VirtualBox )?(VirtualBox )?\\d|^Oracle VirtualBox",
+"name": "VirtualBox",
+"cpe": [
+"oracle:vm_virtualbox",
+"oracle:virtualbox"
+],
+"cna": [
+"Oracle Corporation|Oracle VM VirtualBox",
+"Oracle Corporation|VM VirtualBox"
+]
+},
+{
+"find": "^MySQL Server \\d",
+"name": "MySQL Server",
+"cpe": [
+"mysql:mysql",
+"oracle:mysql",
+"oracle:mysql_server"
+],
+"cna": [
+"Oracle Corporation|MySQL Server"
+]
+},
+{
+"find": "^MySQL Workbench",
+"name": "MySQL Workbench",
+"cpe": [
+"oracle:mysql_workbench"
+]
+},
+{
+"find": "^MariaDB \\d",
+"name": "MariaDB",
+"cpe": [
+"mariadb:mariadb"
+],
+"cna": [
+"MariaDB|Server",
+"MariaDB|MariaDB"
+]
+},
+{
+"find": "^PostgreSQL \\d+",
+"name": "PostgreSQL",
+"cpe": [
+"postgresql:postgresql"
+],
+"cna": [
+"n/a|PostgreSQL"
+]
+},
+{
+"find": "^pgAdmin 4",
+"name": "pgAdmin 4",
+"cpe": [
+"pgadmin:pgadmin_4",
+"pgadmin:pgadmin"
+],
+"cna": [
+"pgadmin.org|pgAdmin 4"
+]
+},
+{
+"find": "^MongoDB \\d",
+"name": "MongoDB",
+"cpe": [
+"mongodb:mongodb"
+],
+"cna": [
+"MongoDB Inc|MongoDB Server",
+"MongoDB, Inc.|MongoDB Server"
+]
+},
+{
+"find": "^Apache Tomcat",
+"name": "Apache Tomcat",
+"cpe": [
+"apache:tomcat"
+],
+"cna": [
+"Apache Software Foundation|Apache Tomcat"
+]
+},
+{
+"find": "^Apache HTTP Server",
+"name": "Apache HTTP Server",
+"cpe": [
+"apache:http_server"
+],
+"cna": [
+"Apache Software Foundation|Apache HTTP Server"
+]
+},
+{
+"find": "^Jenkins \\d|^Jenkins$",
+"name": "Jenkins",
+"cpe": [
+"jenkins:jenkins"
+],
+"cna": [
+"Jenkins Project|Jenkins"
+]
+},
+{
+"find": "^GrafanaOSS|^Grafana",
+"name": "Grafana",
+"cpe": [
+"grafana:grafana"
+],
+"cna": [
+"Grafana|Grafana"
+]
+},
+{
+"find": "^Splunk Enterprise",
+"name": "Splunk Enterprise",
+"cpe": [
+"splunk:splunk"
+],
+"cna": [
+"Splunk|Splunk Enterprise"
+],
+"edition": "enterprise"
+},
+{
+"find": "^UniversalForwarder",
+"name": "Splunk Universal Forwarder",
+"cpe": [
+"splunk:universal_forwarder"
+]
+},
+{
+"find": "^Zabbix Agent",
+"name": "Zabbix Agent",
+"cpe": [
+"zabbix:zabbix-agent"
+]
+},
+{
+"find": "^Wazuh Agent",
+"name": "Wazuh Agent",
+"cpe": [
+"wazuh:wazuh"
+],
+"cna": [
+"wazuh|wazuh"
+]
+},
+{
+"find": "^Veeam Backup & Replication",
+"name": "Veeam Backup & Replication",
+"cpe": [
+"veeam:veeam_backup_\\&_replication"
+]
+},
+{
+"find": "^Ubisoft Connect",
+"name": "Ubisoft Connect",
+"cpe": [
+"ubisoft:uplay"
+]
+},
+{
+"find": "^GOG GALAXY|^GOG Galaxy",
+"name": "GOG Galaxy",
+"cpe": [
+"gog:galaxy"
+]
+},
+{
+"find": "^NVIDIA Graphics Driver",
+"name": "NVIDIA graphics driver",
+"cpe": [
+"nvidia:gpu_display_driver",
+"nvidia:virtual_gpu"
+],
+"cna": [
+"NVIDIA|GeForce"
+],
+"version": "(\\d+\\.\\d+)$"
+},
+{
+"find": "^NVIDIA GeForce Experience",
+"name": "GeForce Experience",
+"cpe": [
+"nvidia:geforce_experience"
+],
+"cna": [
+"NVIDIA|GeForce Experience"
+],
+"version": "(\\d+\\.\\d+\\.\\d+\\.\\d+)"
+},
+{
+"find": "^AMD Ryzen Master$",
+"name": "AMD Ryzen Master",
+"cpe": [
+"amd:ryzen_master"
+],
+"cna": [
+"AMD|AMD Ryzen Master"
+]
+},
+{
+"find": "^AMD Software$",
+"name": "AMD Software",
+"cpe": [
+"amd:radeon_software"
+],
+"cna": [
+"AMD|AMD Software: Adrenalin Edition"
+]
+},
+{
+"find": "^TechPowerUp GPU-Z",
+"name": "GPU-Z",
+"cpe": [
+"techpowerup:gpu-z"
+],
+"cna": [
+"TechPowerUp|GPU-Z"
+]
+},
+{
+"find": "^CPUID CPU-Z",
+"name": "CPU-Z",
+"cpe": [
+"cpuid:cpu-z"
+]
+},
+{
+"find": "^MSI Afterburner",
+"name": "MSI Afterburner",
+"cpe": [
+"msi:afterburner"
+]
+},
+{
+"find": "^Razer Synapse",
+"name": "Razer Synapse",
+"cpe": [
+"razer:synapse",
+"razer:synapse_4"
+]
+},
+{
+"find": "^Dell SupportAssist$",
+"name": "Dell SupportAssist",
+"cpe": [
+"dell:supportassist_for_home_pcs",
+"dell:supportassist_for_business_pcs"
+],
+"cna": [
+"Dell|SupportAssist for Home PCs"
+]
+},
+{
+"find": "^Dell Command \\| Update",
+"name": "Dell Command Update",
+"cpe": [
+"dell:command_update",
+"dell:command_\\|_update",
+"dell:update\\/alienware_update"
+]
+},
+{
+"find": "^HP Support Assistant",
+"name": "HP Support Assistant",
+"cpe": [
+"hp:support_assistant"
+]
+},
+{
+"find": "^Lenovo System Update",
+"name": "Lenovo System Update",
+"cpe": [
+"lenovo:system_update"
+]
+},
+{
+"find": "^Lenovo Vantage",
+"name": "Lenovo Vantage",
+"cpe": [
+"lenovo:vantage"
+]
+},
+{
+"find": "^Malwarebytes( version)?",
+"name": "Malwarebytes",
+"cpe": [
+"malwarebytes:malwarebytes"
+]
+},
+{
+"find": "^CCleaner$",
+"name": "CCleaner",
+"cpe": [
+"piriform:ccleaner"
+]
+},
+{
+"find": "^Avast (Free|Premium)",
+"name": "Avast Antivirus",
+"cpe": [
+"avast:antivirus",
+"avast:free_antivirus",
+"avast:premium_security"
+]
+},
+{
+"find": "^AVG (AntiVirus|Internet)",
+"name": "AVG Antivirus",
+"cpe": [
+"avg:anti-virus",
+"avg:antivirus",
+"avg:internet_security"
+]
+},
+{
+"find": "^Sysmon",
+"name": "Sysmon",
+"cpe": [
+"microsoft:windows_sysmon"
+]
+},
+{
+"find": "^VeraCrypt",
+"name": "VeraCrypt",
+"cpe": [
+"idrix:veracrypt"
+]
+},
+{
+"find": "^Cygwin",
+"name": "Cygwin",
+"cpe": [
+"cygwin:cygwin"
+]
+},
+{
+"find": "^Greenshot",
+"name": "Greenshot",
+"cpe": [
+"getgreenshot:greenshot"
+],
+"cna": [
+"greenshot|greenshot"
+]
+},
+{
+"find": "^AutoHotkey",
+"name": "AutoHotkey",
+"cpe": [
+"autohotkey:autohotkey"
+]
+}
+]
