@@ -96,7 +96,7 @@ var Welcome = (function () {
     if (!running) { running = true; requestAnimationFrame(step); }
   }
   function again() { if (box && box.isConnected) { palette(); paint(performance.now() / 1000, 0); } }
-  addEventListener("elucetic-look", again); addEventListener("resize", again);
+  addEventListener("elucetic-v3-look", again); addEventListener("resize", again);
 
   /* ---- the opening ---- */
   function play() {

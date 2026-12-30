@@ -868,7 +868,7 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("submit", async e => { if (e.target.id === "remoteForm") { e.preventDefault(); return saveRemote(true); } if (e.target.id === "askForm") { e.preventDefault(); const b = e.target.querySelector(".actions button:last-child"); b.disabled = true; try { await doing(); } catch (x) { const m = $("#aerr"); if (m) m.textContent = x.message.charAt(0).toUpperCase() + x.message.slice(1); } b.disabled = false; return; } if (e.target.id === "collectForm") { e.preventDefault(); submitCollect(e.target); } else if (e.target.id === "peopleForm") { e.preventDefault(); savePeople(); } });
 document.addEventListener("input", e => { if (e.target.id === "hour") { Look.preview(+e.target.value); dayText(+e.target.value); } });
-addEventListener("elucetic-look", () => { if (at() === "settings/customise") customise(); else if (at() === "overview" && S) { $("#over").innerHTML = ""; delete $("#over").dataset.was; overview(); } });
+addEventListener("elucetic-v3-look", () => { if (at() === "settings/customise") customise(); else if (at() === "overview" && S) { $("#over").innerHTML = ""; delete $("#over").dataset.was; overview(); } });
 function wanted() { const m = /^#find=(.+)/.exec(location.hash); if (!m) return; let q = ""; try { q = decodeURIComponent(m[1]).slice(0, 100); } catch (e) {} history.replaceState(null, "", location.pathname); go(); Look.find(q); }
 addEventListener("hashchange", () => { wanted(); go(); });
 go(); poll(); watchOver(); wanted();

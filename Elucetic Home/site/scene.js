@@ -77,6 +77,6 @@ const Scene = (() => {
     requestAnimationFrame(frame);
   }
   let wait; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(still, 150); });
-  addEventListener("elucetic-look", still); addEventListener("elucetic-part", still); setInterval(still, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) still(); });
+  addEventListener("elucetic-v3-look", still); addEventListener("elucetic-part", still); setInterval(still, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) still(); });
   return { still, play, greeting, fresh() { shown = ""; last = null; still(); } };
 })();

@@ -378,7 +378,7 @@ document.addEventListener("click", async ev => {
   const k = ev.target.closest("[data-gtake]"), p = ev.target.closest("[data-pick]");
   if (k) { try { await api("/api/assign", { id: k.dataset.gtake, to: "me" }); toast("It's yours now"); await refresh(); } catch (e) { toast(e.message); } } else if (p) { G.at = p.dataset.pick; incidentGrid(); }
 });
-addEventListener("elucetic-look", () => { if (S && view === "incidents" && !I) { shown = ""; $("#view").innerHTML = ""; render(); } });
+addEventListener("elucetic-v3-look", () => { if (S && view === "incidents" && !I) { shown = ""; $("#view").innerHTML = ""; render(); } });
 let failing = 0;
 (async function loop() {
   try { const first = !S; if (!document.hidden || !S) await refresh(); failing = 0; if (first) { follow(); Look.ready(); } } catch (e) { if (++failing === 3) { toast("Respond isn't answering. Is Elucetic still running?", 8000); Shell.status("bad", "Respond is not responding"); } }

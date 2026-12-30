@@ -526,7 +526,7 @@ document.addEventListener("input", ev => { if (ev.target.id === "swq") { swq = e
 addEventListener("hashchange", () => { if (S) follow(); });
 document.addEventListener("input", ev => { if (ev.target.id === "gq") { G.q = ev.target.value; alertGrid(); } });
 document.addEventListener("change", ev => { const t = ev.target; if (t.id === "gk") G.kind = t.value; else if (t.id === "gs") G.sev = t.value; else if (t.id === "gall") { for (const b of document.querySelectorAll("[data-tick]")) t.checked ? G.tick.add(b.dataset.tick) : G.tick.delete(b.dataset.tick); } else if (t.dataset.tick) t.checked ? G.tick.add(t.dataset.tick) : G.tick.delete(t.dataset.tick); else return; alertGrid(); });
-addEventListener("elucetic-look", () => { if (S && view === "alerts") { shown = ""; $("#view").innerHTML = ""; render(); } });
+addEventListener("elucetic-v3-look", () => { if (S && view === "alerts") { shown = ""; $("#view").innerHTML = ""; render(); } });
 let failing = 0;
 async function refresh() { S = await api("/api/state"); failing = 0; render(); }
 async function loop() {

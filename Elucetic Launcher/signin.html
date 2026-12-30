@@ -7,7 +7,7 @@
 <link rel="icon" href="/elucetic.svg">
 <link rel="stylesheet" href="/shell/shell.css"><link rel="stylesheet" href="/shell/look.css">
 <script nonce="{{NONCE}}">/* the person's own colours, without the bar of apps */
-(function () { var m = /(?:^|; )elucetic-look=(\w+)/.exec(document.cookie), s = m && /^(ops|portal|graphite|gold|contrast|violet|violetlight|fluent|fluentlight)$/.test(m[1]) ? m[1] : "ops", d = document.documentElement.dataset; d.skin = s; d.theme = /^(portal|violetlight|fluentlight)$/.test(s) ? "light" : "dark"; })();
+(function () { var m = /(?:^|; )elucetic-v3-look=(\w+)/.exec(document.cookie), s = m && /^(ops|portal|graphite|gold|contrast|violet|violetlight|fluent|fluentlight)$/.test(m[1]) ? m[1] : "ops", d = document.documentElement.dataset; d.skin = s; d.theme = /^(portal|violetlight|fluentlight)$/.test(s) ? "light" : "dark"; })();
 </script>
 <style>
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.5 "Inter Tight", system-ui, sans-serif; }

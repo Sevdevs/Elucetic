@@ -22,8 +22,8 @@
   var SKINS = ["ops", "cycle", "portal", "graphite", "gold", "contrast", "violet", "violetlight", "fluent", "fluentlight"], OLD = { auto: "cycle", day: "portal", night: "ops" };
   var TUNE = { accent: ["own", "blue", "green", "violet", "rose"], density: ["roomy", "compact"], size: ["normal", "large"], charts: ["own", "show", "hide"], setup: ["soc", "full", "minimal", "focus", "classic", "daylight", "original", "windows"] }, LIGHT = ["portal", "dawn", "day", "violetlight", "fluentlight"], trying = null;
   function cookie(n) { var m = new RegExp("(?:^|; )" + n + "=([\\w.]+)").exec(document.cookie); return m ? m[1] : ""; }
-  function chosen() { var c = cookie("elucetic-look"); c = OLD[c] || c; return SKINS.indexOf(c) >= 0 ? c : SKINS[0]; }
-  function tuned() { var c = cookie("elucetic-tune").split("."), o = {}; Object.keys(TUNE).forEach(function (k, i) { o[k] = TUNE[k].indexOf(c[i]) >= 0 || k === "accent" && /^x[0-9a-f]{6}$/.test(c[i]) ? c[i] : TUNE[k][0]; }); return o; } // x and six digits: a colour of one's own
+  function chosen() { var c = cookie("elucetic-v3-look"); c = OLD[c] || c; return SKINS.indexOf(c) >= 0 ? c : SKINS[0]; }
+  function tuned() { var c = cookie("elucetic-v3-tune").split("."), o = {}; Object.keys(TUNE).forEach(function (k, i) { o[k] = TUNE[k].indexOf(c[i]) >= 0 || k === "accent" && /^x[0-9a-f]{6}$/.test(c[i]) ? c[i] : TUNE[k][0]; }); return o; } // x and six digits: a colour of one's own
   function part(h) { return h >= 5 && h < 9 ? "dawn" : h >= 9 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night"; }
   // A colour of one's own, for the accent. It is also used for words, so where it would be hard to
   // read on this theme it is made lighter or darker, as little as that takes. GROUND is what it stands on.
@@ -279,25 +279,25 @@
   // The lines under what is chosen, after everything has moved.
   function marks() { mark(rail, rail.querySelector(".on")); var nav = document.querySelector(".nav"); if (nav) mark(nav, nav.querySelector(".nav-item.active")); }
   function keep(n, v) { document.cookie = n + "=" + v + "; path=/; max-age=31536000; SameSite=Strict"; }
-  function change(fn) { root.classList.remove("blending", "flips"); var now = function () { fn(); paint(); root.classList.remove("blending", "flips"); marks(); dispatchEvent(new Event("elucetic-look")); }; if (document.startViewTransition && !calm.matches) { var t = document.startViewTransition(now); t.ready.catch(function () {}); } else now(); }
-  function set(l) { change(function () { trying = null; keep("elucetic-look", l); }); }
+  function change(fn) { root.classList.remove("blending", "flips"); var now = function () { fn(); paint(); root.classList.remove("blending", "flips"); marks(); dispatchEvent(new Event("elucetic-v3-look")); }; if (document.startViewTransition && !calm.matches) { var t = document.startViewTransition(now); t.ready.catch(function () {}); } else now(); }
+  function set(l) { change(function () { trying = null; keep("elucetic-v3-look", l); }); }
   // While somebody turns the colour wheel: kept and shown at once, without a word to the page.
-  function accent(hex) { var t = tuned(); t.accent = "x" + hex.slice(1); keep("elucetic-tune", Object.keys(TUNE).map(function (x) { return t[x]; }).join(".")); paint(); }
+  function accent(hex) { var t = tuned(); t.accent = "x" + hex.slice(1); keep("elucetic-v3-tune", Object.keys(TUNE).map(function (x) { return t[x]; }).join(".")); paint(); }
   // Two setups come in colours of their own. Whoever leaves one gets back the theme they had, unless they chose another meanwhile.
   var OWN = { original: ["violet", "violetlight"], windows: ["fluent", "fluentlight"] };
   function dress(from, to) {
     if (from === to) return; var c = chosen(), b = cookie("elucetic-before"), had = SKINS.indexOf(b) >= 0 && (OWN[from] || []).indexOf(c) >= 0, base = had ? b : c, own = OWN[to];
-    if (own && own.indexOf(base) < 0) { keep("elucetic-before", base); keep("elucetic-look", own[to === "windows" && matchMedia("(prefers-color-scheme: light)").matches ? 1 : 0]); return; } // Windows itself is light or dark
-    if (had) keep("elucetic-look", base); document.cookie = "elucetic-before=; path=/; max-age=0; SameSite=Strict";
+    if (own && own.indexOf(base) < 0) { keep("elucetic-before", base); keep("elucetic-v3-look", own[to === "windows" && matchMedia("(prefers-color-scheme: light)").matches ? 1 : 0]); return; } // Windows itself is light or dark
+    if (had) keep("elucetic-v3-look", base); document.cookie = "elucetic-before=; path=/; max-age=0; SameSite=Strict";
   }
-  function tune(k, v) { change(function () { var t = tuned(); if (k === "setup") { trying = null; dress(t.setup, v); } t[k] = v; keep("elucetic-tune", Object.keys(TUNE).map(function (x) { return t[x]; }).join(".")); }); }
+  function tune(k, v) { change(function () { var t = tuned(); if (k === "setup") { trying = null; dress(t.setup, v); } t[k] = v; keep("elucetic-v3-tune", Object.keys(TUNE).map(function (x) { return t[x]; }).join(".")); }); }
   function start() {
     mark(rail, rail.querySelector(".on"));
     follow();
     { setTimeout(function () { root.classList.add("side"); }, 200); setTimeout(ready, 900); } // shown by then, data or not
     load(); addEventListener("elucetic-me", load); setInterval(function () { if (!document.hidden) load(); }, 10000);
     document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".lfind")) { menu(false); find(); return; } menu(!!(e.target.closest && e.target.closest(".lapps")) && !rail.classList.contains("open")); });
-    addEventListener("hashchange", draw); addEventListener("elucetic-look", drawSide); new MutationObserver(function (l) { if (root.dataset.setup === "soc" && l.some(function (x) { return x.target.closest && x.target.closest(".nav"); })) drawSide(); }).observe(document.body, { childList: true, subtree: true });
+    addEventListener("hashchange", draw); addEventListener("elucetic-v3-look", drawSide); new MutationObserver(function (l) { if (root.dataset.setup === "soc" && l.some(function (x) { return x.target.closest && x.target.closest(".nav"); })) drawSide(); }).observe(document.body, { childList: true, subtree: true });
     if (document.fonts) document.fonts.ready.then(marks); // the words have their real width now
     document.addEventListener("keydown", function (e) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyK" && document.activeElement.id !== "term") { e.preventDefault(); find(); return; } // a switch's own Ctrl+K stays its own
