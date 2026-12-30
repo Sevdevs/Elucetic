@@ -2,10 +2,12 @@ package main
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A power cut half-way through an install must leave a complete old version.
@@ -163,7 +165,12 @@ func TestHomeServesItsFonts(t *testing.T) {
 // Every page of the platform must work, and look right, without the internet.
 func TestPagesLoadNothingFromTheInternet(t *testing.T) {
 	for _, p := range []string{"Elucetic Home/site/index.html", "Elucetic Offense/frontend/index.html", "Elucetic Forensics/frontend/index.html",
-		"Elucetic Vault/page.html", "Elucetic Console/page.go"} {
+		"Elucetic Vault/source/page.html", "Elucetic Console/source/page.go", "Elucetic Watch/source/page.html", "Elucetic Respond/source/page.html"} {
+		if app, _, _ := strings.Cut(p, "/"); app == "Elucetic Offense" {
+			if _, err := os.Stat(filepath.Join("..", app)); err != nil {
+				continue // an app that can be left out
+			}
+		}
 		b, err := os.ReadFile(filepath.Join("..", filepath.FromSlash(p)))
 		if err != nil {
 			t.Fatal(err)
@@ -173,5 +180,30 @@ func TestPagesLoadNothingFromTheInternet(t *testing.T) {
 				t.Errorf("%s loads %s", p, bad)
 			}
 		}
+	}
+}
+
+// Home shows the Stop question only after asking the apps, so they are asked
+// at the same time, and one that hangs or is off doesn't hide the other.
+func TestBusyAsksAllAppsAtOnce(t *testing.T) {
+	slow := func(jobs string) *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			time.Sleep(400 * time.Millisecond)
+			w.Write([]byte(`{"jobs_active":` + jobs + `}`))
+		}))
+	}
+	a, b := slow("2"), slow("1")
+	defer a.Close()
+	defer b.Close()
+	t0 := time.Now()
+	got := busyWork([]App{{ID: "forensics", URL: a.URL}, {ID: "vault", URL: "http://127.0.0.1:1"}, {ID: "offense", URL: b.URL}})
+	if len(got) != 2 || !strings.Contains(got[0], "Forensics") || !strings.Contains(got[1], "Offense") {
+		t.Fatalf("%q", got)
+	}
+	if d := time.Since(t0); d > 700*time.Millisecond {
+		t.Fatalf("asked one after the other (%v)", d)
+	}
+	if got := busyWork([]App{{ID: "forensics", URL: "http://127.0.0.1:1"}, {ID: "offense", URL: b.URL}}); len(got) != 1 {
+		t.Fatalf("%q", got)
 	}
 }
