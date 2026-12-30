@@ -26,7 +26,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select, text
 
-from . import audit
+from . import audit, hashing
 from .config import get_settings
 from .db import session_scope
 from .models import Artifact, AuditEvent, AuditSeal, utcnow
@@ -179,12 +179,8 @@ def verify_anchor(seq: int, hash_: str) -> dict:
 # ---- analysis artifacts ---------------------------------------------------
 
 def hash_file(path: Path) -> tuple[str, int]:
-    h, size = hashlib.sha256(), 0
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-            size += len(chunk)
-    return h.hexdigest(), size
+    d = hashing.digest(path)
+    return d.sha256, d.size
 
 
 def manifest_digest(rows) -> str:

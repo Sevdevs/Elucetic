@@ -14,19 +14,17 @@ the custody log and sealed.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
 import shutil
 from pathlib import Path
 
-from . import audit, integrity, jobs
+from . import audit, hashing, integrity, jobs
 from .config import get_settings
 from .db import session_scope
 from .models import Case, EvidenceItem, utcnow
 
-CHUNK = 4 << 20
 _PROGRESS_EVERY = 256 << 20
 
 
@@ -246,27 +244,33 @@ def _safe_name(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", name)[:120] or "evidence"
 
 
+def _reporter(job_id: str | None, total: int, start: int, end: int, label: str, check=None):
+    """Tells the job how far a long read is, every 256 MB."""
+    mark = _PROGRESS_EVERY
+
+    def report(done: int) -> None:
+        nonlocal mark
+        if done < mark:
+            return
+        mark = done - done % _PROGRESS_EVERY + _PROGRESS_EVERY
+        jobs.progress(job_id, start + int((end - start) * min(done, total) / max(total, 1)), f"{label} ({_fmt_bytes(done)})")
+        if check:
+            check(done)
+    return report if job_id else None
+
+
 def _hash_and_copy(job_id: str, src: Path, dest: Path, total: int) -> tuple[str, str, int]:
-    sha, md5, done, next_mark = hashlib.sha256(), hashlib.md5(), 0, _PROGRESS_EVERY
+    def room(done: int) -> None:
+        if done < total and store_free() <= 0:  # another copy may be using the space too
+            raise EvidenceError("the evidence store is running out of space, so the copy was stopped. Free up "
+                                "space on the drive holding Docker's data, or add this evidence with "
+                                "'analyse in place'")
+
     tmp = dest.with_name(dest.name + ".part")
-    with open(src, "rb") as fin, open(tmp, "wb") as fout:
-        for chunk in iter(lambda: fin.read(CHUNK), b""):
-            sha.update(chunk)
-            md5.update(chunk)
-            fout.write(chunk)
-            done += len(chunk)
-            if done >= next_mark:
-                jobs.progress(job_id, 5 + int(60 * done / max(total, 1)), f"hashing and copying ({_fmt_bytes(done)})")
-                next_mark += _PROGRESS_EVERY
-                if done < total and store_free() <= 0:  # another copy may be using the space too
-                    raise EvidenceError("the evidence store is running out of space, so the copy was stopped. Free up "
-                                        "space on the drive holding Docker's data, or add this evidence with "
-                                        "'analyse in place'")
-        fout.flush()
-        os.fsync(fout.fileno())
-    _unchanged(src, done)
+    d = hashing.digest(src, copy_to=tmp, md5=True, progress=_reporter(job_id, total, 5, 65, "hashing and copying", room))
+    _unchanged(src, d.size)
     os.replace(tmp, dest)
-    return sha.hexdigest(), md5.hexdigest(), done
+    return d.sha256, d.md5, d.size
 
 
 def _unchanged(src: Path, read: int) -> None:
@@ -304,15 +308,8 @@ def clean_leftovers() -> None:
 
 
 def _hash_only(job_id: str, path: Path, total: int) -> str:
-    sha, done, next_mark = hashlib.sha256(), 0, _PROGRESS_EVERY
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(CHUNK), b""):
-            sha.update(chunk)
-            done += len(chunk)
-            if done >= next_mark:
-                jobs.progress(job_id, 65 + int(30 * done / max(total, 1)), f"verifying working copy ({_fmt_bytes(done)})")
-                next_mark += _PROGRESS_EVERY
-    return sha.hexdigest()
+    """What the disk holds, not what is still in memory from writing it."""
+    return hashing.digest(path, from_disk=True, progress=_reporter(job_id, total, 65, 95, "verifying working copy")).sha256
 
 
 _EWF_FIRST = re.compile(r"^(?P<stem>.+)\.(?P<kind>e|ex|l|lx)01$", re.I)
@@ -467,18 +464,9 @@ def _where(rel: str) -> str:
 
 
 def _hash(job_id: str, path: Path, start: int, end: int) -> tuple[str, str, int]:
-    sha, md5, done, next_mark = hashlib.sha256(), hashlib.md5(), 0, _PROGRESS_EVERY
-    total = max(path.stat().st_size, 1)
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(CHUNK), b""):
-            sha.update(chunk)
-            md5.update(chunk)
-            done += len(chunk)
-            if done >= next_mark:
-                jobs.progress(job_id, start + int((end - start) * done / total), f"hashing in place ({_fmt_bytes(done)})")
-                next_mark += _PROGRESS_EVERY
-    _unchanged(path, done)
-    return sha.hexdigest(), md5.hexdigest(), done
+    d = hashing.digest(path, md5=True, progress=_reporter(job_id, path.stat().st_size, start, end, "hashing in place"))
+    _unchanged(path, d.size)
+    return d.sha256, d.md5, d.size
 
 
 def stored_path(item: EvidenceItem) -> Path:
@@ -510,17 +498,7 @@ def _stored_ref(evidence_id: str) -> str:
 
 
 def _sha256(path: Path, job_id: str | None, label: str) -> str:
-    if not job_id:
-        return integrity.hash_file(path)[0]
-    sha, done, next_mark, total = hashlib.sha256(), 0, _PROGRESS_EVERY, max(path.stat().st_size, 1)
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(CHUNK), b""):
-            sha.update(chunk)
-            done += len(chunk)
-            if done >= next_mark:
-                jobs.progress(job_id, min(99, int(100 * done / total)), f"{label} ({_fmt_bytes(done)})")
-                next_mark += _PROGRESS_EVERY
-    return sha.hexdigest()
+    return hashing.digest(path, from_disk=True, progress=_reporter(job_id, path.stat().st_size, 0, 99, label)).sha256
 
 
 def reverify(evidence_id: str, actor: str = "", job_id: str | None = None) -> dict:
