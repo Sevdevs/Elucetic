@@ -1,9 +1,13 @@
-# Elucetic Platform
+# Elucetic V3
 
-A local security workbench for Windows: digital forensics, authorised
-penetration testing, serial console access to network gear, and evidence
-collection, behind one launcher. Everything runs on this computer and listens
-on 127.0.0.1 only.
+A free security centre that runs on your own PC: it collects logs, finds attacks, checks
+devices, and handles incidents and evidence. One sign-in, one menu, and everybody sees
+only what their job includes.
+
+- **3,023 detection rules** (open Sigma format), plus your own in KQL, the language of Microsoft Sentinel
+- **Windows, Linux, firewalls and switches, web servers, and cloud accounts** (AWS, Microsoft, Google Cloud, Okta, GitHub)
+- **Known weaknesses** in Windows, common programs and Linux packages, and **129 device checks** sorted by ISO 27001, PCI DSS, CIS, NIST and POPIA
+- **Incidents** with guided steps, **forensics** on memory and disks, an encrypted **vault**, and a serial **console**
 
 ## Get it
 
@@ -11,69 +15,43 @@ on 127.0.0.1 only.
 git clone https://github.com/Sevdevs/Elucetic.git
 ```
 
-Then install Docker Desktop and double-click `Elucetic.exe` in the folder.
-(Elucetic Offense, the first Elucetic app, now lives in `Elucetic Offense/`, with its full history.)
+You need Windows 10 or 11, and Docker Desktop for Forensics and Offense. V3 has no release yet: what is under Releases is version 2.
 
-Or download `elucetic-<version>.zip` from the latest
-[release](https://github.com/Sevdevs/Elucetic/releases/latest) and unzip it.
+**Start:** double-click `Elucetic.exe`. The browser opens http://127.0.0.1:8760.
+**Stop:** Settings, General, **Stop Elucetic**.
 
-## Updates
+Only one Elucetic can run at a time, because they use the same ports: stop the other one first.
+The first start builds Forensics in Docker, which takes some minutes.
 
-When a new version is released, Elucetic Home shows it with what changed, and
-you choose: **Update now**, **Later**, or stay on the version you have.
-Nothing is installed without that click. Updates are signed; Elucetic checks the
-signature and every file before installing, backs up the current version
-first, never touches your cases, evidence or settings, and goes back by
-itself if the new version doesn't start. The ↻ button in Home checks now or
-turns automatic checks off. (`release/` has how releases are made.)
-
-## Start and stop
-
-- **Start:** double-click `Elucetic.exe`. The browser opens Elucetic Home at
-  http://127.0.0.1:8760 straight away, and each app comes online on its tile.
-  (Docker Desktop is started if needed; the first start after an update builds
-  the apps, which takes a few minutes.)
-- **Move between apps:** the **Apps** button in every app's top bar, or
-  **Alt+W**; **Alt+1** to **Alt+5** jump to Home, Forensics, Offense, Console, Vault.
-- **Stop:** **Stop Elucetic** in Elucetic Home. It warns if work is still running,
-  stops every app and closes Elucetic. Cases, evidence and records are kept.
-
-## The apps
-
-| Folder | What it is | Runs as |
+| Folder | What it is | What it keeps there |
 |---|---|---|
-| `Elucetic Home` | The start page, app switcher, Stop button, Collect dialog | served by `Elucetic.exe` |
-| `Elucetic Forensics` | Cases, evidence intake with chain of custody, memory (Volatility 3), disk and triage (Dissect), event logs (Hayabusa), fraud analysis, PDF/Word reports | Docker, port 8770 |
-| `Elucetic Offense` | Authorised penetration testing: engagements and scope, scanning engines, findings, reports | Docker, port 8765 |
-| `Elucetic Console` | Serial console for switches and routers (for example Cisco over USB or RJ45 console cables) | Windows program, port 8790 |
-| `Elucetic Vault` | Encrypted secrets for engagements and cases: test accounts, VPN and Wi-Fi keys, API tokens, recovered passwords; auto-lock, self-clearing clipboard, generator, breach check | Windows program, port 8780 |
-| `Elucetic Collect` | Evidence collector for Windows PCs: memory, triage artefacts, full disk images, every file hashed | run on the PC being examined |
+| `Elucetic Home` | The start page, people, sign-in and settings | accounts, settings |
+| `Elucetic Watch` | Devices, logs, alerts, weaknesses, device checks, compliance, blocking, cloud accounts | `watch-data` |
+| `Elucetic Respond` | Incidents, from alert to report | `respond-data` |
+| `Elucetic Forensics` | Cases, evidence and memory analysis (Docker) | `evidence-inbox`, and Docker storage named `elucetic-v3_forensics` |
+| `Elucetic Offense` | Authorised penetration testing: scope, scans, findings, reports (Docker) | Docker storage named `elucetic-v3_offense` |
+| `Elucetic Vault` | Passwords and keys, encrypted | `vault` |
+| `Elucetic Console` | Serial console for switches and routers | `console-logs` |
+| `Elucetic Collect` | Collects evidence from a Windows PC | |
 | `Elucetic Launcher` | Source of `Elucetic.exe` | |
 
-## Collecting evidence
+Every app has a README with what it does, its limits and how to build it. The code of the Windows programs is in their `source` folder.
 
-In Elucetic Home, click **Collect**:
-- **This PC:** answer three questions; Windows asks for administrator rights
-  and Elucetic Collect saves the collection where Forensics finds it.
-- **Another PC:** pick a USB drive; Elucetic puts Elucetic Collect and your answers
-  on it. On the other PC: double-click, choose Yes, done.
+- Every app is its own folder: leave one out and the menu leaves it out too.
+- V3 keeps its Docker storage under its own name, so cases and scans of version 2 don't show in it. Keep version 2 until you have finished with them.
 
-Forensics then shows **New collection from <computer>**: one click adds every
-file to a case, each checked against the hash recorded at collection.
+## First steps
 
-## Requirements
+1. Settings, People: add yourself and turn on sign-in.
+2. Detection rules, Sigma rules, **Turn it on**: Windows then writes down which programs start, which most rules need.
+3. If you want: Automation, Blocking. Settings, Other computers. Add a device.
 
-Windows 10 or 11 and Docker Desktop. The Go programs (`Elucetic.exe`, Elucetic
-Console, Elucetic Collect) use the standard library only; see each folder's README
-for building and testing.
+## Not tested yet
+
+Blocking and "who changed a file" on a real Windows PC, a real cloud account, and the agent on a real second Windows PC.
 
 ## Safety
 
-- Every app listens on 127.0.0.1 only and refuses requests addressed to any
-  other host name (DNS rebinding).
-- Changes need a per-launch token held only by the app's own page, and requests
-  from other websites are refused (`Sec-Fetch-Site`).
-- Forensics never modifies evidence: it hashes, copies or verifies in place,
-  makes copies read-only, and seals every step into an HMAC hash chain.
-- Offense refuses to scan anything outside the scope of an active, dated
-  engagement, checked both when a scan is submitted and again just before it runs.
+- Every page listens on 127.0.0.1 only. Opening Elucetic to other computers, receiving logs from the network and blocking are all off until you turn them on.
+- Agents only read. Forensics never changes evidence. Offense refuses anything outside the scope of an active engagement.
+- Only scan and watch what is yours, or what you have permission for.
