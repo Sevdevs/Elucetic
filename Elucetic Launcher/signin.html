@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in to Elucetic</title>
+<link rel="icon" href="/elucetic.svg">
+<link rel="stylesheet" href="/shell/shell.css"><link rel="stylesheet" href="/shell/look.css">
+<script nonce="{{NONCE}}">/* the person's own colours, without the bar of apps */
+(function () { var m = /(?:^|; )elucetic-look=(\w+)/.exec(document.cookie), s = m && /^(ops|portal|graphite|gold|contrast|violet|violetlight|fluent|fluentlight)$/.test(m[1]) ? m[1] : "ops", d = document.documentElement.dataset; d.skin = s; d.theme = /^(portal|violetlight|fluentlight)$/.test(s) ? "light" : "dark"; })();
+</script>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.5 "Inter Tight", system-ui, sans-serif; }
+main { width: min(400px, calc(100vw - 40px)); padding: 32px 0; } main > img { width: 44px; height: 44px; } h1 { font-size: 28px; line-height: 1.15; font-weight: 600; margin: 18px 0 6px; } p { margin: 0 0 18px; color: var(--text-weak); }
+label { display: block; margin: 0 0 14px; } label span { display: block; margin-bottom: 5px; } input { box-sizing: border-box; width: 100%; height: 46px; padding: 0 13px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+input:focus-visible, button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; } button { width: 100%; height: 46px; border: 0; border-radius: 8px; background: var(--primary); color: var(--on-primary, #101418); font: inherit; font-weight: 600; cursor: pointer; } button:disabled { opacity: .6; cursor: default; }
+#err { min-height: 24px; margin: 12px 0 0; color: var(--danger); } [hidden] { display: none !important; } small { color: var(--text-weak); display: block; margin-top: 5px; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<img src="/elucetic.svg" alt="">
+<h1 id="t">Sign in to Elucetic</h1><p id="s">With the name and password your administrator set up for you.</p>
+<form id="f" novalidate>
+<div id="a"><label><span>Name</span><input id="name" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="60"></label><label><span>Password</span><input id="pw" type="password" autocomplete="current-password" maxlength="256"></label></div>
+<div id="b" hidden><label><span>Code</span><input id="code" inputmode="text" autocomplete="one-time-code" maxlength="20" spellcheck="false"><small>From the authenticator app on your phone, or one of your backup codes.</small></label></div>
+<div id="c" hidden><label><span>New password</span><input id="fresh" type="password" autocomplete="new-password" maxlength="256"><small>At least 12 characters. Three or four unrelated words are easy to remember.</small></label><label><span>The same again</span><input id="again" type="password" autocomplete="new-password" maxlength="256"></label></div>
+<button id="go">Sign in</button><p id="err" role="alert"></p>
+</form>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+const $ = id => document.getElementById(id), next = new URLSearchParams(location.search).get("next") || "";
+let step = "a", twice = false;
+function show(to, title, sub, button, field) { step = to; for (const x of ["a", "b", "c"]) $(x).hidden = x !== to; $("t").textContent = title; $("s").textContent = sub; $("go").textContent = button; $("err").textContent = ""; $(field).focus(); }
+const start = () => { $("pw").value = $("code").value = $("fresh").value = $("again").value = ""; twice = false; show("a", "Sign in to Elucetic", "With the name and password your administrator set up for you.", "Sign in", $("name").value ? "pw" : "name"); };
+$("f").addEventListener("submit", async e => {
+  e.preventDefault(); const err = t => { $("err").textContent = t.charAt(0).toUpperCase() + t.slice(1) + "."; };
+  if (step === "a" && (!$("name").value.trim() || !$("pw").value)) return err("fill in your name and your password");
+  if (step === "b" && !$("code").value.trim()) return err("fill in the code");
+  if (step === "c" && $("fresh").value !== $("again").value) return err("the two new passwords aren't the same");
+  if (step === "c" && !$("fresh").value) return err("choose a new password");
+  $("go").disabled = true; $("err").textContent = "";
+  try {
+    const r = await fetch("/api/signin", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", body: JSON.stringify({ name: $("name").value, password: $("pw").value, code: $("code").value, fresh: step === "c" ? $("fresh").value : "", next }) });
+    const d = await r.json();
+    if (d.ok) { location.replace(d.next); return; }
+    if (d.need === "code") { twice = true; show("b", "One more step", "Show that you have your phone with you.", "Continue", "code"); }
+    else if (d.need === "fresh") show("c", "Choose your own password", "The one you were given works only once.", "Save and sign in", "fresh");
+    else if (step === "a") { err(d.error); $("pw").value = ""; $("pw").focus(); }
+    else if (step === "b") { err(d.error); $("code").value = ""; $("code").focus(); }
+    else if (/^that name/.test(d.error) && twice) { show("b", "One more step", "That code ran out in the meantime. Fill in the next one.", "Continue", "code"); }
+    else err(d.error);
+  } catch (x) { err("Elucetic Home isn't answering. Is Elucetic running?"); }
+  $("go").disabled = false;
+});
+$("name").focus();
+</script>
+</body>
+</html>
