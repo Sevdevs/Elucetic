@@ -16,13 +16,13 @@ def ctx(tmp_path, **kw):
 
 # ---- registry & pipeline ------------------------------------------------
 
-def test_all_nine_engines_registered_with_sane_stages():
+def test_all_engines_registered_with_sane_stages():
     assert set(ENGINE_CLASSES) == {
-        "subfinder", "nmap", "httpx", "dnsx", "katana", "sslyze", "gowitness", "nuclei", "ffuf"}
+        "subfinder", "nmap", "httpx", "dnsx", "katana", "sslyze", "gowitness", "nuclei", "ffuf", "zap"}
     stage = lambda i: ENGINE_CLASSES[i].stage
     assert stage("subfinder") == stage("nmap") == stage("httpx") == 1
     assert stage("dnsx") == stage("katana") == stage("sslyze") == stage("gowitness") == 2
-    assert stage("nuclei") == stage("ffuf") == 3  # run after the crawl
+    assert stage("nuclei") == stage("ffuf") == stage("zap") == 3  # run after the crawl
 
 
 def test_web_targets_merge_base_and_crawl_dedup_samehost(tmp_path):

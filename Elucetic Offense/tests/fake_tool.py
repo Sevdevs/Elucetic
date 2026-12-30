@@ -31,8 +31,8 @@ VERSIONS = {
     "sslyze": "usage: sslyze [options] - sslyze version 5.2.0",
     "gowitness": "gowitness: v3.0.5",
     "msfconsole": "Framework Version: 6.4.0-dev",
-    "zap.sh": "ZAP 2.15.0",
-    "zap": "ZAP 2.15.0",
+    "zap.sh": "Found Java version 21.0.1\n2.15.0",
+    "zap": "2.15.0",
 }
 # Version probes differ by tool: most use -version, sslyze uses --help,
 # gowitness uses `version`.
@@ -181,15 +181,36 @@ elif tool == "msfconsole":
         Path(out).write_text(text, encoding="utf-8")
     print(text)
 elif tool in ("zap.sh", "zap"):
-    report = arg("-quickout")
+    report = arg("-quickout")  # old exploit path: -quickurl + -quickout <file>
+    plan = arg("-autorun")     # scan engine path: automation plan names the report
+    scanned = ""
+    if plan and Path(plan).is_file():
+        text = Path(plan).read_text(encoding="utf-8")
+        import re as _re
+        rd = _re.search(r'reportDir:\s*"?([^"\n]+)"?', text)
+        rf = _re.search(r'reportFile:\s*"?([^"\n]+)"?', text)
+        if rd and rf:
+            report = str(Path(rd.group(1).strip()) / (rf.group(1).strip() + ".xml"))
+        urls = _re.search(r'fileName:\s*"?([^"\n]+)"?', text)
+        if urls and Path(urls.group(1).strip()).is_file():
+            scanned = Path(urls.group(1).strip()).read_text()
+    # One flaw that needs active input (so tests prove the active scan surfaced
+    # it), reported at a crawled URL when one is known.
+    at = next((u for u in scanned.split() if "search" in u or "item" in u or "?" in u), "http://target.test/")
     if report:
         Path(report).write_text(
             "<?xml version='1.0'?><OWASPZAPReport>"
-            "<site name='target.test'>"
-            "<alerts><alertitem><alert>SQL Injection</alert>"
-            "<riskcode>3</riskcode><riskdesc>High (Medium)</riskdesc></alertitem>"
+            "<site name='target.test'><alerts>"
+            "<alertitem><pluginid>40018</pluginid><alert>SQL Injection</alert>"
+            "<riskcode>3</riskcode><cweid>89</cweid><desc>SQL injection may be possible.</desc>"
+            f"<solution>Use parameterised queries.</solution><instances><instance><uri>{at}</uri></instance></instances>"
+            "</alertitem>"
+            "<alertitem><pluginid>40012</pluginid><alert>Cross Site Scripting (Reflected)</alert>"
+            f"<riskcode>3</riskcode><cweid>79</cweid><desc>Reflected XSS.</desc><instances><instance><uri>{at}</uri></instance></instances>"
+            "</alertitem>"
             "</alerts></site></OWASPZAPReport>",
             encoding="utf-8",
         )
-    print("Active scan complete")
+    print("Job activeScan started")
+    print("Job activeScan finished")
 sys.exit(0)
