@@ -8,6 +8,7 @@ env/
 
 # Runtime state (never commit)
 data/
+!tests/data/
 .env
 *.sqlite
 *.sqlite3
