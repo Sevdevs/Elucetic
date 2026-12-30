@@ -1,8 +1,8 @@
 /* The shared half of every Elucetic page, loaded early in <head>. It puts the chosen theme on
  * <html> before anything is drawn, the bar of apps along the top, and the search box (Ctrl K).
  *
- * A theme is only colours; a setup (full, minimal, focus, classic, daylight, original, windows or soc) is where things are and how
- * much there is of them. Both go with each other. What was chosen in Settings, Customise is kept in two cookies, because cookies are shared by
+ * The colours follow the time of day (Daylight), unless somebody turned that off: then they are dark or
+ * light. What was chosen in Settings, Look is kept in two cookies, because cookies are shared by
  * everything on 127.0.0.1 and each app has its own port: choose once, and every app follows.
  * The list of apps comes from Elucetic Home. When Home can't be asked, the apps are shown
  * without saying how they are.
@@ -19,20 +19,20 @@
   var root = document.documentElement, HOME = "http://127.0.0.1:8760";
   // On another computer the apps are at the same numbers plus a thousand, encrypted (remote.go).
   var AWAY = location.protocol === "https:", PORTNO = String(AWAY ? location.port - 1000 : location.port);
-  var SKINS = ["ops", "cycle", "portal", "graphite", "gold", "contrast", "violet", "violetlight", "fluent", "fluentlight"], OLD = { auto: "cycle", day: "portal", night: "ops" };
-  var TUNE = { accent: ["own", "blue", "green", "violet", "rose"], density: ["roomy", "compact"], size: ["normal", "large"], charts: ["own", "show", "hide"], setup: ["soc", "full", "minimal", "focus", "classic", "daylight", "original", "windows"] }, LIGHT = ["portal", "dawn", "day", "violetlight", "fluentlight"], trying = null;
+  var SKINS = ["cycle", "ops", "portal"]; // Daylight, dark, light
+  var TUNE = { accent: ["own", "blue", "green", "violet", "rose"], density: ["roomy", "compact"], size: ["normal", "large"], charts: ["show", "hide"] }, LIGHT = ["portal", "dawn", "day"], trying = null;
   function cookie(n) { var m = new RegExp("(?:^|; )" + n + "=([\\w.]+)").exec(document.cookie); return m ? m[1] : ""; }
-  function chosen() { var c = cookie("elucetic-v3-look"); c = OLD[c] || c; return SKINS.indexOf(c) >= 0 ? c : SKINS[0]; }
+  function chosen() { var c = cookie("elucetic-v3-look"); return SKINS.indexOf(c) >= 0 ? c : SKINS[0]; }
   function tuned() { var c = cookie("elucetic-v3-tune").split("."), o = {}; Object.keys(TUNE).forEach(function (k, i) { o[k] = TUNE[k].indexOf(c[i]) >= 0 || k === "accent" && /^x[0-9a-f]{6}$/.test(c[i]) ? c[i] : TUNE[k][0]; }); return o; } // x and six digits: a colour of one's own
   function part(h) { return h >= 5 && h < 9 ? "dawn" : h >= 9 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night"; }
   // A colour of one's own, for the accent. It is also used for words, so where it would be hard to
   // read on this theme it is made lighter or darker, as little as that takes. GROUND is what it stands on.
-  var GROUND = { ops: "#121820", portal: "#f3f5f8", graphite: "#17191c", gold: "#15110b", contrast: "#000000", violet: "#1b1924", violetlight: "#f5f4f9", fluent: "#2b2b2b", fluentlight: "#f3f3f3", dawn: "#fbf4f2", day: "#eef4f5", dusk: "#261e45", night: "#112a37" };
+  var GROUND = { ops: "#121820", portal: "#f3f5f8", dawn: "#fbf4f2", day: "#eef4f5", dusk: "#261e45", night: "#112a37" };
   function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
   function light(c) { var f = c.map(function (v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; }
   function apart(a, b) { a = light(a); b = light(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }
   function readable(hex, skin) {
-    var out = rgb(hex), g = rgb(GROUND[skin]), up = light(g) < .4, need = skin === "contrast" ? 7 : 5.5;
+    var out = rgb(hex), g = rgb(GROUND[skin]), up = light(g) < .4, need = 5.5;
     var c = out.map(function (v) { return v / 255; }), hi = Math.max.apply(0, c), lo = Math.min.apply(0, c), l = (hi + lo) / 2, d = hi - lo, sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
     var hue = !d ? 0 : hi === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : hi === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
     while (apart(out, g) < need && l >= 0 && l <= 1) { // the same colour, only lighter or darker
@@ -61,7 +61,7 @@
     put("skin", l); put("theme", LIGHT.indexOf(l) >= 0 ? "light" : "dark");
     Object.keys(t).forEach(function (k) { put(k, t[k]); });
     own(t.accent, l);
-    put("plain", String(t.charts === "hide" || t.charts === "own" && (t.setup === "minimal" || t.setup === "focus"))); // without the numbers and graphs
+    put("plain", String(t.charts === "hide")); // without the numbers and graphs
   }
   paint();
   setInterval(paint, 60000);
@@ -95,7 +95,7 @@
   function draw() {
     if (!rail) return;
     var at = spot(), link = function (k, href, name, more) { return '<a href="' + HOME + href + '" data-to="' + k + '"' + (at === k ? ' class="on" aria-current="true"' : "") + ">" + ICON[k] + "<span>" + name + "</span>" + (more || "") + "</a>"; };
-    var html = '<button type="button" class="lapps" aria-expanded="' + rail.classList.contains("open") + '">' + MARK + '<span>Apps</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><a class="lmark" href="' + HOME + '/#" aria-label="Elucetic, overview">' + MARK + "<span>Elucetic</span></a>" + link("home", "/#", "Overview") +
+    var html = '<a class="lmark" href="' + HOME + '/#" aria-label="Elucetic, home">' + MARK + "<span>Elucetic</span></a>" + link("home", "/#", "Home") +
       apps.map(function (a) {
         var on = here(a.url), up = a.state === "up", tip = a.line || (up ? "" : a.state === "starting" ? "Starting" : "Not running");
         return '<a href="' + esc(a.url) + '" data-to="' + esc(a.id) + '" class="' + (on ? "on" : up ? "" : "off") + '" title="' + esc(tip) + '"' + (on ? ' aria-current="true"' : "") + ">" + (ICON[a.id] || ICON.other) + "<span>" + esc(a.name) + "</span>" + (a.need && !on ? '<u role="img" aria-label="needs attention"></u>' : "") + "</a>";
@@ -103,10 +103,10 @@
     if (html !== was && !going) { rail.innerHTML = was = html; mark(rail, rail.querySelector(".on")); }
     drawSide();
   }
-  /* ---- the security centre: one menu for everything, whichever app it is in ---- */
+  /* ---- one menu for everything, whichever app it is in ---- */
   var PORT = { "8760": "home", "8795": "watch", "8775": "respond", "8770": "forensics", "8765": "offense", "8790": "console", "8780": "vault" }, side;
   // group, then: app, its page, the name
-  var MENU = [["General", ["home", "", "Overview"], ["watch", "boards", "Dashboards"], ["watch", "logs", "Logs"], ["watch", "kql", "Search with KQL"]],
+  var MENU = [["General", ["home", "overview", "Overview"], ["watch", "boards", "Dashboards"], ["watch", "logs", "Logs"], ["watch", "kql", "Search with KQL"]],
     ["Threat management", ["respond", "incidents", "Incidents"], ["watch", "alerts", "Alerts"], ["forensics", "", "Investigations"], ["offense", "", "Security scans"]],
     ["Devices", ["watch", "devices", "All devices"], ["watch", "weak", "Weaknesses"], ["watch", "checks", "Device checks"], ["watch", "report", "Compliance"], ["watch", "map", "Network map"]],
     ["Configuration", ["watch", "rules", "Detection rules"], ["watch", "autos", "Automation"], ["watch", "settings", "Log collection"]],
@@ -117,20 +117,30 @@
     if (root.dataset.app === "home") return location.hash.replace(/^#/, "").replace(/^people$/, "settings/people");
     var b = document.querySelector(".nav .nav-item.active"); return b ? b.dataset.view || b.dataset.page || "" : location.hash.replace(/^#/, "");
   }
+  function appOf(m) { return m[0] === "home" ? { url: HOME + "/", state: "up" } : apps.filter(function (x) { return x.id === m[0]; })[0]; }
+  function rowsOf(g) { // what of a group is here, and this person may open
+    return g.slice(1).filter(function (m) {
+      if (m[1] === "collect") return collect;
+      if (m[1] === "settings/people" && known && job && job !== "admin") return false;
+      return !!appOf(m);
+    });
+  }
+  function calls(m) { return !!appOf(m).need && (m[1] === "alerts" || m[1] === "incidents" || m[0] === "forensics"); }
+  // The groups, for the bar along the bottom of the Home page: each leads to its first page that is running.
+  function sections() {
+    return MENU.map(function (g) {
+      var rows = rowsOf(g), up = rows.filter(function (m) { return appOf(m).state === "up"; })[0];
+      return { name: g[0], url: up ? appOf(up).url + "#" + up[1] : "", pages: rows.map(function (m) { return m[2]; }) };
+    }).filter(function (g) { return g.pages.length; });
+  }
   function menuOf() {
-    var app = root.dataset.app, page = now(), best = "", group = "", out = "";
+    var app = root.dataset.app, page = now(), best = "", group = "", out = '<a class="lhome" href="' + HOME + '/#"><span>Home</span></a>';
     MENU.forEach(function (g) {
-      var rows = g.slice(1).filter(function (m) {
-        if (m[1] === "collect") return collect;
-        if (m[1] === "settings/people" && known && job && job !== "admin") return false;
-        return m[0] === "home" || apps.some(function (a) { return a.id === m[0]; });
-      });
-      var html = rows.map(function (m) {
-        var a = m[0] === "home" ? { url: HOME + "/", state: "up" } : apps.filter(function (x) { return x.id === m[0]; })[0], same = m[0] === app;
+      var html = rowsOf(g).map(function (m) {
+        var a = appOf(m), same = m[0] === app;
         var on = same && (m[1] === page || !m[1] && app !== "home" || m[1] === "settings" && /^settings/.test(page) && page !== "settings/people" || app === "respond");
         if (on && !best) { best = m[2]; group = g[0]; } else on = false;
-        var need = a.need && (m[1] === "alerts" || m[1] === "incidents" || m[0] === "forensics");
-        return '<a href="' + esc(a.url) + "#" + m[1] + '"' + (on ? ' class="on" aria-current="page"' : a.state !== "up" ? ' class="off"' : "") + "><span>" + m[2] + "</span>" + (need ? '<u role="img" aria-label="needs attention"></u>' : "") + "</a>";
+        return '<a href="' + esc(a.url) + "#" + m[1] + '"' + (on ? ' class="on" aria-current="page"' : a.state !== "up" ? ' class="off"' : "") + "><span>" + m[2] + "</span>" + (calls(m) ? '<u role="img" aria-label="needs attention"></u>' : "") + "</a>";
       }).join("");
       if (html) out += "<h2>" + g[0] + "</h2>" + html;
     });
@@ -138,14 +148,11 @@
   }
   var sideWas = "";
   function drawSide() {
-    if (root.dataset.setup !== "soc") { if (side) side.hidden = true; return; }
     if (!side) { side = document.createElement("nav"); side.className = "lside"; side.setAttribute("aria-label", "Everything in Elucetic"); root.appendChild(side); }
-    side.hidden = false; var m = menuOf();
+    var m = menuOf();
     if (m.html !== sideWas && !going) { var y = side.scrollTop; side.innerHTML = sideWas = m.html; side.scrollTop = y; }
     var bar = document.querySelector(".topbar") || document.getElementById("view"); if (bar && bar.dataset.crumb !== m.crumb) bar.dataset.crumb = m.crumb;
   }
-  // The menu of apps, in the setup that has one (original).
-  function menu(open) { if (open === rail.classList.contains("open")) return; rail.classList.toggle("open", open); draw(); if (open) load(); else { var b = rail.querySelector(".lapps"); if (b && rail.contains(document.activeElement)) b.focus(); } }
   function load() {
     fetch(HOME + "/api/apps", { cache: "no-store", credentials: "include" }).then(function (r) { return r.json(); }).then(function (d) {
       apps = (d.apps || []).filter(ours); me = typeof d.me === "string" ? d.me : ""; job = d.role || ""; collect = d.collect !== false; known = true;
@@ -222,8 +229,8 @@
 
   /* ---- search: the apps, the pages of this one, what is in the others, and the themes ---- */
   var box, found = [], deaf = false, asked = 0, timer, at = 0, before;
-  var WORDS = [["Customise", "Themes, colours and text size", "/#settings"], ["People", "Who works here", "/#settings/people"], ["Your account", "Password, two-step sign-in, signing out", "/#settings/account"], ["Updates", "", "/#settings/updates"], ["Activity", "What Elucetic has been doing", "/#settings/activity"], ["Stop Elucetic", "Close every app", "/#settings/general"]];
-  var THEMES = { ops: "Operations", cycle: "Day cycle", portal: "Portal", graphite: "Graphite", gold: "Black and gold", contrast: "High contrast", violet: "Violet", violetlight: "Violet light", fluent: "Windows dark", fluentlight: "Windows light" }, SETUPS = { soc: "Security centre", full: "Full", minimal: "Minimalistic", focus: "Focus", classic: "Classic", daylight: "Daylight", original: "Original", windows: "Windows" };
+  var WORDS = [["Look", "Daylight, colours and text size", "/#settings"], ["People", "Who works here", "/#settings/people"], ["Your account", "Password, two-step sign-in, signing out", "/#settings/account"], ["Updates", "", "/#settings/updates"], ["Activity", "What Elucetic has been doing", "/#settings/activity"], ["Stop Elucetic", "Close every app", "/#settings/general"]];
+  var THEMES = { cycle: "Daylight", ops: "Dark", portal: "Light" };
   function shut() { if (!box) return; box.remove(); box = null; if (before && before.focus) before.focus(); }
   function list() {
     var q = box.querySelector("input").value.trim().toLowerCase(), hit = function (t) { return !q || t.toLowerCase().indexOf(q) >= 0; }, out = [], n = 0;
@@ -231,12 +238,11 @@
     var item = function (attr, title, sub, side, need) { n++; return "<a " + attr + ' role="option">' + (need ? "<u></u>" : "") + "<b>" + esc(title) + "</b><span>" + esc(sub || "") + "</span><i>" + esc(side || "") + "</i></a>"; };
     var tabs = [].filter.call(document.querySelectorAll(".nav .nav-item"), function (b) { var s = b.querySelector("span"); return s && hit(s.textContent) && !b.classList.contains("active"); });
     if (q) group("In your apps", found.map(function (f) { return item('href="' + esc(f.url) + '"', f.title, f.sub, f.app, f.need); }));
-    if (q && deaf) group("In your apps", [item('href="' + HOME + "/#find=" + encodeURIComponent(box.querySelector("input").value.trim()) + '"', "Search every app", "This browser only allows that from the Overview", "Overview")]);
+    if (q && deaf) group("In your apps", [item('href="' + HOME + "/#find=" + encodeURIComponent(box.querySelector("input").value.trim()) + '"', "Search every app", "This browser only allows that from Home", "Home")]);
     group("On this page", tabs.map(function (b) { return item('href="#" data-tab-no="' + [].indexOf.call(b.parentNode.children, b) + '"', b.querySelector("span").textContent); }));
-    group("Apps", [{ name: "Overview", url: HOME + "/#" }].concat(apps, [{ name: "Collect", url: HOME + "/#collect" }]).filter(function (a) { return hit(a.name); }).map(function (a, i) { return item('href="' + esc(a.url) + '"', a.name, a.line, i > 0 && i <= apps.length ? "Alt " + i : "", a.need); }));
+    group("Apps", [{ name: "Home", url: HOME + "/#" }, { name: "Overview", url: HOME + "/#overview" }].concat(apps, [{ name: "Collect", url: HOME + "/#collect" }]).filter(function (a) { return hit(a.name); }).map(function (a, i) { return item('href="' + esc(a.url) + '"', a.name, a.line, apps.indexOf(a) >= 0 ? "Alt " + (apps.indexOf(a) + 1) : "", a.need); }));
     group("Settings", WORDS.filter(function (w) { return hit(w[0] + " " + w[1]); }).map(function (w) { return item('href="' + HOME + w[2] + '"', w[0], w[1]); }));
     if (q) group("Themes", Object.keys(THEMES).filter(function (k) { return hit(THEMES[k] + " theme"); }).map(function (k) { return item('href="#" data-skin-to="' + k + '"', THEMES[k], "Change the theme", chosen() === k ? "In use" : ""); }));
-    if (q) group("Setups", Object.keys(SETUPS).filter(function (k) { return hit(SETUPS[k] + " setup"); }).map(function (k) { return item('href="#" data-setup-to="' + k + '"', SETUPS[k], "Change the setup", tuned().setup === k ? "In use" : ""); }));
     box.querySelector(".lpall").innerHTML = out.join("") || "<p>" + (asked ? "Searching" : "Nothing found") + "</p>";
     at = Math.max(0, Math.min(at, n - 1)); point();
   }
@@ -269,7 +275,6 @@
       if (e.target === box) return shut();
       var a = e.target.closest(".lpall a"), b; if (!a) return;
       if (a.dataset.skinTo) { e.preventDefault(); set(a.dataset.skinTo); shut(); return; }
-      if (a.dataset.setupTo) { e.preventDefault(); tune("setup", a.dataset.setupTo); shut(); return; }
       if (a.dataset.tabNo) { e.preventDefault(); b = document.querySelector(".nav").children[a.dataset.tabNo]; shut(); if (b) b.click(); return; }
       if (e.ctrlKey || e.metaKey || e.shiftKey) return;
       setTimeout(shut); // after the click has been dealt with
@@ -283,25 +288,17 @@
   function set(l) { change(function () { trying = null; keep("elucetic-v3-look", l); }); }
   // While somebody turns the colour wheel: kept and shown at once, without a word to the page.
   function accent(hex) { var t = tuned(); t.accent = "x" + hex.slice(1); keep("elucetic-v3-tune", Object.keys(TUNE).map(function (x) { return t[x]; }).join(".")); paint(); }
-  // Two setups come in colours of their own. Whoever leaves one gets back the theme they had, unless they chose another meanwhile.
-  var OWN = { original: ["violet", "violetlight"], windows: ["fluent", "fluentlight"] };
-  function dress(from, to) {
-    if (from === to) return; var c = chosen(), b = cookie("elucetic-before"), had = SKINS.indexOf(b) >= 0 && (OWN[from] || []).indexOf(c) >= 0, base = had ? b : c, own = OWN[to];
-    if (own && own.indexOf(base) < 0) { keep("elucetic-before", base); keep("elucetic-v3-look", own[to === "windows" && matchMedia("(prefers-color-scheme: light)").matches ? 1 : 0]); return; } // Windows itself is light or dark
-    if (had) keep("elucetic-v3-look", base); document.cookie = "elucetic-before=; path=/; max-age=0; SameSite=Strict";
-  }
-  function tune(k, v) { change(function () { var t = tuned(); if (k === "setup") { trying = null; dress(t.setup, v); } t[k] = v; keep("elucetic-v3-tune", Object.keys(TUNE).map(function (x) { return t[x]; }).join(".")); }); }
+  function tune(k, v) { change(function () { var t = tuned(); t[k] = v; keep("elucetic-v3-tune", Object.keys(TUNE).map(function (x) { return t[x]; }).join(".")); }); }
   function start() {
     mark(rail, rail.querySelector(".on"));
     follow();
     { setTimeout(function () { root.classList.add("side"); }, 200); setTimeout(ready, 900); } // shown by then, data or not
     load(); addEventListener("elucetic-me", load); setInterval(function () { if (!document.hidden) load(); }, 10000);
-    document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".lfind")) { menu(false); find(); return; } menu(!!(e.target.closest && e.target.closest(".lapps")) && !rail.classList.contains("open")); });
-    addEventListener("hashchange", draw); addEventListener("elucetic-v3-look", drawSide); new MutationObserver(function (l) { if (root.dataset.setup === "soc" && l.some(function (x) { return x.target.closest && x.target.closest(".nav"); })) drawSide(); }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".lfind")) find(); });
+    addEventListener("hashchange", draw); addEventListener("elucetic-v3-look", drawSide); new MutationObserver(function (l) { if (l.some(function (x) { return x.target.closest && x.target.closest(".nav"); })) drawSide(); }).observe(document.body, { childList: true, subtree: true });
     if (document.fonts) document.fonts.ready.then(marks); // the words have their real width now
     document.addEventListener("keydown", function (e) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyK" && document.activeElement.id !== "term") { e.preventDefault(); find(); return; } // a switch's own Ctrl+K stays its own
-      if (e.key === "Escape") menu(false);
       if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.code === "KeyW") { e.preventDefault(); leave(HOME + "/#"); }
       var m = /^Digit([1-9])$/.exec(e.code), a = m && apps[m[1] - 1];
@@ -312,5 +309,5 @@
   if (!calm.matches) root.classList.add("arriving");
   rail = document.createElement("nav"); rail.className = "lrail"; rail.setAttribute("aria-label", "Elucetic apps"); root.appendChild(rail); draw();
   if (document.body) start(); else addEventListener("DOMContentLoaded", start);
-  window.Look = { chosen: chosen, set: set, tuned: tuned, tune: tune, accent: accent, readable: function (hex) { return readable(hex, root.dataset.skin); }, themes: THEMES, setups: SETUPS, icons: ICON, mark: MARK, part: part, preview: function (h) { trying = h; paint(); }, find: find, apps: function () { return apps; }, ready: ready, turn: turn, wait: wait, from: cameFrom };
+  window.Look = { chosen: chosen, set: set, tuned: tuned, tune: tune, accent: accent, readable: function (hex) { return readable(hex, root.dataset.skin); }, themes: THEMES, sections: sections, icons: ICON, mark: MARK, part: part, preview: function (h) { trying = h; paint(); }, find: find, apps: function () { return apps; }, ready: ready, turn: turn, wait: wait, from: cameFrom };
 })();
