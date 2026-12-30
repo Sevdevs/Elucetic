@@ -1,0 +1,114 @@
+{
+ "about": "What to do for each kind of incident. The steps follow the usual incident response order: understand, contain, remove, recover, learn (as in NIST SP 800-61 and the SANS steps). 'why' explains the step to someone doing it for the first time.",
+ "common": {
+  "learn": [
+   {"do": "Write down what happened, in order", "why": "In a month nobody remembers the details, and the report depends on them. The timeline here does most of it."},
+   {"do": "Name the one cause that made it possible", "why": "Fixing the symptom means it happens again. Keep asking why until the answer is something you can change."},
+   {"do": "Agree on one or two improvements, each with an owner and a date", "why": "A list of twenty improvements gets ignored. Two with names on them get done."}
+  ]
+ },
+ "types": [
+  {"id": "break-in", "name": "Account break-in", "about": "Someone logged in who shouldn't have.", "steps": {
+   "understand": [
+    {"do": "Ask the account's owner whether it was them", "why": "The quickest way to rule out a false alarm. Phone them: the attacker may be reading their email."},
+    {"do": "List every login of that account, with times and addresses", "why": "Shows when it started and where from. The first strange login is the start of the incident."},
+    {"do": "Check which other accounts were used from the same address", "why": "Attackers rarely stop at one account."}],
+   "contain": [
+    {"do": "Change the password and end all open sessions", "why": "A new password alone does not log out someone who is already in."},
+    {"do": "Block the attacker's address", "why": "Slows them down. Don't rely on it: addresses are easy to change."}],
+   "remove": [
+    {"do": "Look for what they left behind: new accounts, mail forwarding rules, scheduled jobs, SSH keys", "why": "This is how attackers come back after the password is changed."},
+    {"do": "Undo every change the account made", "why": "Anything it touched during the break-in is suspect."}],
+   "recover": [
+    {"do": "Turn on two-step login for the account", "why": "With it, a stolen password is not enough to get in."},
+    {"do": "Watch the account closely for two weeks", "why": "If they try again, it is usually soon."}]}},
+  {"id": "phishing", "name": "Phishing", "about": "A message that tricks people into giving something away.", "steps": {
+   "understand": [
+    {"do": "Save the original message with its headers", "why": "The headers show where it really came from. Forwarding it loses them."},
+    {"do": "Find out who else received it", "why": "Phishing is nearly always sent to many people."},
+    {"do": "Ask who clicked, and who typed a password", "why": "Those people need help first. Ask without blame, or nobody will tell you."}],
+   "contain": [
+    {"do": "Change the passwords of everyone who typed theirs in", "why": "Attackers often use stolen passwords within the hour."},
+    {"do": "Block the sender and the link", "why": "Protects the people who haven't opened it yet."},
+    {"do": "Warn everyone, with a picture of the message", "why": "People recognise what they have seen."}],
+   "remove": [
+    {"do": "Delete the message from every mailbox", "why": "Someone will open it next week otherwise."},
+    {"do": "Check the affected accounts for new forwarding rules", "why": "A hidden rule keeps sending mail to the attacker."}],
+   "recover": [
+    {"do": "Report the fake page to its hosting company or your national CERT", "why": "Getting it taken down protects others too."},
+    {"do": "Thank the person who reported it", "why": "Quick reports are your best alarm. Make them feel worth it."}]}},
+  {"id": "malware", "name": "Malware or ransomware", "about": "Harmful software on a device.", "steps": {
+   "understand": [
+    {"do": "Note the exact time, device, user and any message on the screen", "why": "A photo of the screen is fine. It often names the malware."},
+    {"do": "Check other devices for the same signs", "why": "Ransomware spreads. The first device you see is rarely the first one infected."}],
+   "contain": [
+    {"do": "Disconnect the device from the network, but leave it switched on", "why": "Unplugging stops the spread. Switching off destroys evidence in memory, sometimes even the key to unlock files."},
+    {"do": "Disconnect the backups", "why": "Ransomware looks for backups first, so that you have to pay."}],
+   "remove": [
+    {"do": "Collect evidence before cleaning: memory and key files", "why": "Cleaning wipes the traces that show how it got in. Elucetic Collect does this."},
+    {"do": "Reinstall the device instead of cleaning it", "why": "You can rarely be sure that you found everything."},
+    {"do": "Close the way it got in", "why": "Otherwise the new installation is infected the same way."}],
+   "recover": [
+    {"do": "Restore from a backup made before the infection, and test it", "why": "A newer backup may hold the malware too."},
+    {"do": "Change the passwords used on that device", "why": "Many kinds of malware steal saved passwords."},
+    {"do": "Report ransomware to the police or your national CERT before thinking about paying", "why": "They may have a free unlocking tool, and paying may be illegal and doesn't guarantee anything."}]}},
+  {"id": "leak", "name": "Data leak", "about": "Information reached people who shouldn't have it.", "steps": {
+   "understand": [
+    {"do": "Establish exactly which information got out, and about how many people", "why": "Everything else depends on it, including whether the law says you must report it."},
+    {"do": "Find out how long it was open and who saw it", "why": "Access logs may prove that nobody did, or that somebody downloaded all of it."}],
+   "contain": [
+    {"do": "Close the leak: take the file or system offline", "why": "First stop it getting worse."},
+    {"do": "Ask anyone who received it by mistake to delete it, and to confirm that in writing", "why": "Reduces the harm, and the confirmation is proof later."}],
+   "remove": [
+    {"do": "Ask search engines to remove cached copies", "why": "Information can stay findable for weeks after you take it down."},
+    {"do": "Fix the permission or mistake that caused it, and look for the same one elsewhere", "why": "The same mistake is usually made more than once."}],
+   "recover": [
+    {"do": "Tell the people affected what happened and what they can do", "why": "They can only protect themselves if they know. In many countries it is also the law."}]}},
+  {"id": "device", "name": "Lost or stolen device", "about": "A laptop, phone or drive is gone.", "steps": {
+   "understand": [
+    {"do": "Find out when it was last seen and what was on it", "why": "Decides how serious this is."},
+    {"do": "Check whether it was encrypted and locked", "why": "An encrypted, locked device is a lost object. An open one is a data leak."}],
+   "contain": [
+    {"do": "Lock or wipe it from a distance", "why": "Works only until the thief takes it offline, so do it quickly."},
+    {"do": "Sign its accounts out everywhere and change their passwords", "why": "Browsers and mail apps stay logged in."}],
+   "remove": [
+    {"do": "Remove the device from the systems it could reach", "why": "It may still have VPN or Wi-Fi access."}],
+   "recover": [
+    {"do": "Report a theft to the police and keep the case number", "why": "Insurance asks for it, and so may the regulator."},
+    {"do": "Turn on encryption for all similar devices", "why": "So that the next loss is only money."}]}},
+  {"id": "fraud", "name": "Payment fraud", "about": "Money was sent, or nearly sent, to a criminal.", "steps": {
+   "understand": [
+    {"do": "Collect the payment details, emails and invoices", "why": "The bank and the police will ask for all of them."},
+    {"do": "Compare the bank account with an older, real invoice", "why": "A changed account number is the classic sign of a faked invoice."}],
+   "contain": [
+    {"do": "Phone your bank's fraud line now and ask them to recall the payment", "why": "Minutes count. After a day or two the money is usually gone."},
+    {"do": "Stop other payments to the same account", "why": "There are often several, planned over weeks."},
+    {"do": "Phone the real supplier on a number you already had", "why": "The number in the email belongs to the criminal."}],
+   "remove": [
+    {"do": "Check whether a mailbox was broken into", "why": "Fake invoices often start with someone reading your mail."}],
+   "recover": [
+    {"do": "Report it to the police and your insurer", "why": "Insurance usually has a short time limit."},
+    {"do": "Require a phone call for every change of bank details", "why": "This one rule stops most payment fraud."}]}},
+  {"id": "other", "name": "Something else", "about": "Start here if nothing fits, and change the type later.", "steps": {
+   "understand": [
+    {"do": "Write down what you know, and what you only suspect", "why": "Keeping them apart prevents wrong decisions."},
+    {"do": "Find out which devices, accounts and people are involved", "why": "This decides how big the response must be."}],
+   "contain": [
+    {"do": "Stop it getting worse, with the smallest step that works", "why": "Switching everything off can do more damage than the incident."}],
+   "remove": [
+    {"do": "Remove the cause, and check that it is really gone", "why": "Half-removed problems come back."}],
+   "recover": [
+    {"do": "Put everything back to normal, one piece at a time", "why": "If the problem returns, you know which piece brought it."}]}}
+ ],
+ "practice": [
+  {"id": "p-phish", "level": "Beginner", "type": "phishing", "title": "The parcel email", "sev": 2, "summary": "Lindiwe from sales received an email about a parcel that needs a small customs fee. She clicked the link and typed her work email and password on the page that opened. Ten minutes later she had a bad feeling and told you.",
+   "events": ["09:02 Email received from delivery@parce1-track.example, subject 'Your parcel is on hold'", "09:06 Lindiwe opened the link http://parce1-track.example/pay", "09:07 She typed her email address and password", "09:17 She reported it", "09:21 Login to her mailbox from 203.0.113.50, a country she has never been to"],
+   "indicators": ["parce1-track.example", "203.0.113.50"], "hint": "Look closely at the sender's address, and at what happened at 09:21. This is no longer only a phishing email."},
+  {"id": "p-ransom", "level": "Intermediate", "type": "malware", "title": "Monday morning at the clinic", "sev": 4, "summary": "The receptionist of a small clinic can't open the patient list. Every file ends in .locked, and a text file asks for payment. A second computer has just started behaving strangely. The clinic keeps backups on a drive that is always plugged in.",
+   "events": ["Sat 23:40 Remote Desktop login to RECEPTION-PC as 'admin' from 198.51.100.23", "Sat 23:52 Defender's real-time protection was turned off", "Sun 00:10 Files on RECEPTION-PC were changed at great speed", "Mon 07:55 The receptionist found the ransom note", "Mon 08:05 DOCTOR-PC became very slow"],
+   "indicators": ["198.51.100.23", "RECEPTION-PC", ".locked"], "hint": "What do you do in the first two minutes, and in what order? Patient information is involved, so also think about who must be told."},
+  {"id": "p-invoice", "level": "Intermediate", "type": "fraud", "title": "New bank details", "sev": 3, "summary": "Finance paid a large invoice yesterday afternoon. This morning the supplier phoned to ask where the money is. The invoice came by email, in an existing conversation with the supplier, with a note that their bank details had changed.",
+   "events": ["12 days ago: login to the finance mailbox from an unknown address", "12 days ago: a new mail rule moves messages from the supplier to the RSS Feeds folder", "Yesterday 14:20: invoice received with new bank details", "Yesterday 15:05: payment made", "Today 08:30: the supplier phoned"],
+   "indicators": ["Unknown login 12 days ago", "Mail rule to 'RSS Feeds'"], "hint": "The money comes first. After that, ask how the criminal could answer in a real conversation."}
+ ]
+}
