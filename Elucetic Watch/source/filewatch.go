@@ -28,10 +28,15 @@ func (h *Hub) watchFiles() {
 	if b, err := os.ReadFile(fp); err == nil {
 		_ = json.Unmarshal(b, &mem)
 	}
+	var startsAt time.Time
 	for {
 		var evs []Event
 		now := time.Now()
-		next, lines, any := startNews(starts)
+		next, lines, any := starts, []AgentLine(nil), false
+		if now.Sub(startsAt) >= time.Minute {
+			startsAt = now
+			next, lines, any = startNews(starts)
+		}
 		for _, l := range lines {
 			l.T = now
 			evs = append(evs, parseAgent(l, now))
@@ -40,6 +45,7 @@ func (h *Hub) watchFiles() {
 		roots := slices.Clone(h.set.Folders)
 		h.mu.Unlock()
 		m, cs, notes := files.Look(roots, mem, now)
+		pace := files.Pace(time.Since(now))
 		if len(cs) > 0 {
 			time.Sleep(h.whoWait())
 		}
@@ -63,7 +69,7 @@ func (h *Hub) watchFiles() {
 			_ = writeFile(fp, m)
 		}
 		mem = m
-		for range 60 { // or sooner, when somebody changes the folders
+		for range int(pace / time.Second) { // or sooner, when somebody changes the folders
 			time.Sleep(time.Second)
 			h.mu.Lock()
 			same := slices.Equal(roots, h.set.Folders)

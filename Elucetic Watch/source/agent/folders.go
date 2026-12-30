@@ -21,7 +21,9 @@ func folders(dir string, out chan<- Line) {
 		_ = json.Unmarshal(b, &mem)
 	}
 	told := map[string]string{}
-	for ; ; time.Sleep(time.Minute) {
+	pace := time.Minute
+	for ; ; time.Sleep(pace) {
+		pace = time.Minute
 		b, _ := os.ReadFile(list)
 		var l []string
 		for _, s := range strings.Split(strings.TrimPrefix(string(b), "\ufeff"), "\n") {
@@ -40,7 +42,9 @@ func folders(dir string, out chan<- Line) {
 		if len(roots) == 0 && len(mem.Roots) == 0 {
 			continue
 		}
-		m, cs, notes := files.Look(roots, mem, time.Now())
+		began := time.Now()
+		m, cs, notes := files.Look(roots, mem, began)
+		pace = files.Pace(time.Since(began))
 		for r, n := range notes {
 			if told[r] != n {
 				say(r+":", n)

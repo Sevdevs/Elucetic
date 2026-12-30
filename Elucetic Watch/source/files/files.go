@@ -59,8 +59,13 @@ const (
 	MaxRoots = 20
 	maxFiles = 20000    // in all the folders together
 	maxHash  = 64 << 20 // of larger files only the size and date are compared
-	tell     = 25       // more changes at once than this become one
+	tell     = 25       // more changes in a minute than this become one
+	lately   = time.Minute
 )
+
+// Pace is how long to wait before the next look: seconds for a small folder, up to a
+// minute for one that takes long, so that watching stays a small part of the work.
+func Pace(took time.Duration) time.Duration { return min(max(50*took, 5*time.Second), time.Minute) }
 
 type Entry struct {
 	Size int64  `json:"s"`
@@ -70,23 +75,39 @@ type Entry struct {
 
 // Memory is what the folders looked like the last time.
 type Memory struct {
-	Roots map[string]map[string]Entry `json:"roots"` // folder, then the path under it
-	Full  time.Time                   `json:"full"`  // when every file was last read whole
+	Roots map[string]map[string]Entry `json:"roots"`          // folder, then the path under it
+	Full  time.Time                   `json:"full"`           // when every file was last read whole
+	Held  map[string][]Change         `json:"held,omitempty"` // seen, and not told yet, because very much is changing
+
+	told  map[string]time.Time // a file that keeps changing is told once a minute
+	burst map[string]*burst
+}
+
+// burst is what changed in a folder in the last minute.
+type burst struct {
+	at   []time.Time
+	what []Change
+	told time.Time // when it was last told as one; zero: it isn't that much
 }
 
 // Look goes through the folders. The first look at a folder is the starting point.
 // notes says, for a folder that can't be watched as it should, why.
 func Look(roots []string, old Memory, now time.Time) (m Memory, out []Change, notes map[string]string) {
-	m = Memory{Roots: map[string]map[string]Entry{}, Full: old.Full}
+	m = Memory{Roots: map[string]map[string]Entry{}, Full: old.Full, Held: map[string][]Change{}, told: map[string]time.Time{}, burst: map[string]*burst{}}
 	full := now.Sub(old.Full) >= time.Hour // a changed file can be given its old date and size back
 	if full {
 		m.Full = now
+	}
+	for p, t := range old.told {
+		if now.Sub(t) < lately {
+			m.told[p] = t
+		}
 	}
 	notes = map[string]string{}
 	left := maxFiles
 	for _, r := range roots {
 		before, known := old.Roots[r]
-		seen, note, err := walk(r, before, full, &left)
+		seen, note, err := walk(r, before, full, &left, m.told)
 		if note != "" {
 			notes[r] = note
 		}
@@ -94,24 +115,67 @@ func Look(roots []string, old Memory, now time.Time) (m Memory, out []Change, no
 			if known {
 				m.Roots[r] = before
 			}
+			if len(old.Held[r]) > 0 {
+				m.Held[r] = old.Held[r]
+			}
 			continue
 		}
 		m.Roots[r] = seen
 		if known {
-			out = append(out, compare(r, before, seen, note != "")...)
+			cs := compare(r, before, seen, note != "")
+			for _, c := range cs {
+				m.told[c.Path] = now
+			}
+			out = append(out, m.say(r, old, cs, now)...)
 		}
 	}
 	return
 }
 
+// say decides what is told of the changes in a folder: each by itself, or, when it is
+// very many in a minute, all of that minute as one.
+func (m *Memory) say(root string, old Memory, cs []Change, now time.Time) []Change {
+	b := &burst{}
+	if o := old.burst[root]; o != nil {
+		b.told = o.told
+		for i, t := range o.at {
+			if now.Sub(t) < lately {
+				b.at, b.what = append(b.at, t), append(b.what, o.what[i])
+			}
+		}
+	}
+	for _, c := range cs {
+		b.at, b.what = append(b.at, now), append(b.what, c)
+	}
+	held := append(slices.Clone(old.Held[root]), cs...)
+	if len(b.at) > 0 {
+		m.burst[root] = b
+	}
+	switch {
+	case len(b.what) <= tell && len(held) <= tell:
+		b.told = time.Time{}
+		return held
+	case len(held) == 0:
+	case len(b.what) <= tell: // after a restart
+		b.told = now
+		return []Change{asOne(root, held)}
+	case b.told.IsZero() || len(held) > tell || now.Sub(b.told) >= lately:
+		b.told = now
+		return []Change{asOne(root, b.what)}
+	default:
+		m.Held[root] = held
+	}
+	return nil
+}
+
 // Same says whether nothing needs to be written down again.
 func (m Memory) Same(o Memory) bool {
-	return m.Full.Equal(o.Full) && maps.EqualFunc(m.Roots, o.Roots, func(a, b map[string]Entry) bool { return maps.Equal(a, b) })
+	return m.Full.Equal(o.Full) && maps.EqualFunc(m.Held, o.Held, func(a, b []Change) bool { return slices.Equal(a, b) }) && maps.EqualFunc(m.Roots, o.Roots, func(a, b map[string]Entry) bool { return maps.Equal(a, b) })
 }
 
 var errFull = errors.New("full")
 
-func walk(root string, before map[string]Entry, full bool, left *int) (seen map[string]Entry, note string, err error) {
+func walk(root string, before map[string]Entry, full bool, left *int, told map[string]time.Time) (seen map[string]Entry, note string, err error) {
 	if st, e := os.Stat(root); e != nil || !st.IsDir() {
 		return nil, "This folder can't be found or opened now", errors.Join(e, errors.New("no folder"))
 	}
@@ -148,6 +212,10 @@ func walk(root string, before map[string]Entry, full bool, left *int) (seen map[
 		}
 		x, was := before[rel]
 		if was && !full && x.Size == st.Size() && x.Mod == st.ModTime().UnixNano() {
+			seen[rel] = x
+			return nil
+		}
+		if _, just := told[p]; was && just { // it was told less than a minute ago: later
 			seen[rel] = x
 			return nil
 		}
@@ -211,9 +279,10 @@ func compare(root string, before, seen map[string]Entry, part bool) (out []Chang
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
-	if len(out) <= tell {
-		return
-	}
+	return
+}
+
+func asOne(root string, out []Change) Change {
 	n, exts := map[string]int{}, map[string]int{}
 	for _, c := range out {
 		n[c.Act]++
@@ -221,13 +290,13 @@ func compare(root string, before, seen map[string]Entry, part bool) (out []Chang
 			exts[strings.ToLower(filepath.Ext(c.Path))]++
 		}
 	}
-	msg := fmt.Sprintf("%d files changed at once in %s: %d changed, %d deleted, %d added", len(out), root, n[Changed], n[Deleted], n[Added])
+	msg := fmt.Sprintf("%d files changed within a minute in %s: %d changed, %d deleted, %d added", len(out), root, n[Changed], n[Deleted], n[Added])
 	for e, c := range exts { // ransomware gives every file the same new ending
 		if e != "" && c*2 > len(out)/2 && c > tell {
 			msg += fmt.Sprintf(". %d of the new ones end in %s", c, e)
 		}
 	}
-	return []Change{{Path: root, Act: Many, N: n[Changed] + n[Deleted], Msg: msg + ". One of them: " + out[0].Path}}
+	return Change{Path: root, Act: Many, N: n[Changed] + n[Deleted], Msg: msg + ". One of them: " + out[0].Path}
 }
 
 // Clean checks a list of folders a person typed.
