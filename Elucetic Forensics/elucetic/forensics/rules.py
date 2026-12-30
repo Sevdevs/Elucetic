@@ -84,20 +84,19 @@ def _is_global(addr: str) -> bool:
         return False
 
 
-def _osa(a: str, b: str) -> int:
-    """Optimal string alignment distance (Levenshtein + adjacent swaps)."""
-    d = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
-    for i in range(len(a) + 1):
-        d[i][0] = i
-    for j in range(len(b) + 1):
-        d[0][j] = j
-    for i in range(1, len(a) + 1):
-        for j in range(1, len(b) + 1):
-            cost = 0 if a[i - 1] == b[j - 1] else 1
-            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
-            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
-                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
-    return d[len(a)][len(b)]
+def one_apart(a: str, b: str) -> bool:
+    """Do two names differ by exactly one slip: one character changed, added or
+    left out, or two neighbours swapped?"""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    if len(a) < len(b):
+        return a[i:] == b[i + 1:]
+    return a[i + 1:] == b[i + 1:] or (a[i:i + 2] == b[i:i + 2][::-1] and a[i + 2:] == b[i + 2:])
 
 
 def _plausible(p) -> bool:
@@ -275,7 +274,7 @@ def evaluate(processes: list[dict], connections: list[dict], injections: list[di
 
         # 5. Name imitating a system binary.
         if name and name not in IMITATED and name not in LEGIT_NEAR_MISSES:
-            target = next((t for t in sorted(IMITATED) if abs(len(t) - len(name)) <= 1 and _osa(name, t) == 1), None)
+            target = next((t for t in sorted(IMITATED) if abs(len(t) - len(name)) <= 1 and one_apart(name, t)), None)
             if target:
                 findings.append(_f(
                     "masquerade_name", "P1", 94, "high", f"{p['name']} imitates the name {target}",

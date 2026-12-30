@@ -19,6 +19,7 @@ import math
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 # Heading synonyms, lower-case, punctuation-free.
@@ -131,7 +132,11 @@ def parse_date(v, order: str = "dmy") -> dt.datetime | None:
         return v
     if isinstance(v, dt.date):
         return dt.datetime(v.year, v.month, v.day)
-    s = str(v).strip()
+    return _date_from_text(str(v).strip(), order)
+
+
+@lru_cache(maxsize=50_000)  # a ledger has many payments on few days
+def _date_from_text(s: str, order: str) -> dt.datetime | None:
     try:
         return dt.datetime.fromisoformat(s.replace("Z", "+00:00")).replace(tzinfo=None)
     except ValueError:
@@ -206,6 +211,7 @@ def _account_text(v) -> str:
     return re.sub(r"[\s\-]", "", str(v if v is not None else ""))[:64]
 
 
+@lru_cache(maxsize=100_000)
 def _account_key(acc: str) -> str:
     """What two notations of one account have in common: exports drop leading
     zeros or add ".0". Empty for what is no account number ("N/A", "0", "TBC"),
@@ -284,6 +290,7 @@ def load_employees(path: Path) -> list[dict]:
 
 # ---- tests ----------------------------------------------------------------------
 
+@lru_cache(maxsize=100_000)
 def _payee_key(p: str) -> str:
     raw = p
     p = re.sub(r"\b(pty|ltd|limited|cc|inc|llc|co|company|the|t/a|trading as)\b", " ", p.lower())
@@ -355,11 +362,11 @@ def evaluate(txns: list[Txn], employees: list[dict] | None = None) -> tuple[list
                                f"({_money(amt)} each)", "The same invoice paid twice is either an error to recover or fraud"],
                               rows, {"payee": name[k], "amount": amt}))
             elif near:
-                rows = sorted({t.row for pair in near for t in pair})
+                rows = sorted(marked := {t.row for pair in near for t in pair})
                 out.append(_f(f"duplicate_near:{k}:{amt}", f"Possible duplicate payment to {name[k]}: {_money(amt)} "
                               f"paid {len(rows)} times within 30 days", "P2", 76,
                               ["Identical amounts to the same payee on "
-                               + ", ".join(f"{t.date:%Y-%m-%d}" for t in g if t.row in rows)[:200],
+                               + ", ".join(f"{t.date:%Y-%m-%d}" for t in g if t.row in marked)[:200],
                                "Check whether these are separate invoices"], rows, {"payee": name[k], "amount": amt}))
 
     # 2. Split payments just under an approval limit (within 5% of it). Three or
@@ -368,12 +375,14 @@ def evaluate(txns: list[Txn], employees: list[dict] | None = None) -> tuple[list
     #    days, and then as a possible split (P3). Thresholds were chosen by
     #    measuring false alarms on 50 clean simulated ledgers of two sizes.
     def _windows(items, days):
-        best: list[Txn] = []
+        # The payments are in date order, so the end of the window only moves on.
+        first = last = end = 0
         for i, t in enumerate(items):
-            win = [u for u in items[i:] if (u.date - t.date).days <= days]
-            if len(win) > len(best):
-                best = win
-        return best
+            while end < len(items) and (items[end].date - t.date).days <= days:
+                end += 1
+            if end - i > last - first:
+                first, last = i, end
+        return items[first:last]
 
     for k, ts in by_payee.items():
         for limit in THRESHOLDS:
@@ -442,10 +451,12 @@ def evaluate(txns: list[Txn], employees: list[dict] | None = None) -> tuple[list
                       key=lambda x: (x[0], x[1].row))
         if len(nums) < 3:
             continue
-        run, best = [nums[0]], []
-        for prev, cur in zip(nums, nums[1:]):
-            run = run + [cur] if cur[0] - prev[0] == 1 else [cur]
-            best = max(best, run, key=len)
+        start, best = 0, []
+        for i in range(1, len(nums) + 1):
+            if i == len(nums) or nums[i][0] - nums[i - 1][0] != 1:  # the run ends here
+                if i - start > len(best):
+                    best = nums[start:i]
+                start = i
         if len(best) >= 3:
             out.append(_f(f"sequential:{k}", f"{name[k]} issued consecutive invoice numbers", "P3", 55,
                           [f"Invoices {best[0][1].reference} to {best[-1][1].reference} are consecutive",
@@ -477,13 +488,13 @@ def evaluate(txns: list[Txn], employees: list[dict] | None = None) -> tuple[list
                                          + (f" ({e['id']})" if e.get("id") else ""),
                                          f"{len(hits)} payment(s) totalling {_money(sum(t.amount for t in hits))}"],
                               [t.row for t in hits], {"payee": name[k], "employee": e["name"], "account": hits[0].account}))
-    acc_payees = defaultdict(set)
+    by_account: dict[str, list[Txn]] = defaultdict(list)
     for t in pays:
-        if _account_key(t.account):
-            acc_payees[_account_key(t.account)].add(_payee_key(t.payee))
-    for key, ks in acc_payees.items():
+        if key := _account_key(t.account):
+            by_account[key].append(t)
+    for same in by_account.values():
+        ks = {_payee_key(t.payee) for t in same}
         if len(ks) > 1:
-            same = [t for t in pays if _account_key(t.account) == key]
             acc, rows = same[0].account, [t.row for t in same]
             out.append(_f(f"shared_account:{acc}", f"{len(ks)} different payees are paid into the same bank account",
                           "P2", 80, [f"Account {acc}: " + ", ".join(sorted(name[k] for k in ks)),

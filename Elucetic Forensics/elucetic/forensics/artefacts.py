@@ -10,7 +10,7 @@ import re
 from collections import defaultdict
 from urllib.parse import urlparse
 
-from .rules import IMITATED, LEGIT_NEAR_MISSES, _osa
+from .rules import IMITATED, LEGIT_NEAR_MISSES, one_apart
 
 # (Dissect function, category). Order is the order they run in.
 PLUGINS = [
@@ -325,7 +325,7 @@ def evaluate(rows: list[dict]) -> list[dict]:
     for name, hits in _group(executed, lambda r: _base(r["path"])).items():
         if not name.endswith(".exe") or name in IMITATED or name in LEGIT_NEAR_MISSES:
             continue
-        target = next((t for t in IMITATED if _osa(name, t) == 1), None)
+        target = next((t for t in IMITATED if one_apart(name, t)), None)
         if target:
             out.append(_f(f"masquerade:{name}", f"{name} imitates the Windows binary {target}", "P1", 93,
                           [f"'{name}' differs from '{target}' by a single character",

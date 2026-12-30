@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
+from ..models import EvidenceItem
 from .models import Finding
 
 
@@ -17,7 +18,12 @@ def _key(source, rule, title, pid) -> tuple:
 
 
 def remember(s, evidence_id: str) -> dict:
-    """Read the reviews before the old findings are deleted."""
+    """Read the reviews before the old findings are deleted.
+
+    Also makes a second analysis of the same evidence wait here until this one has
+    saved: side by side, neither saw the other's findings to replace, and every
+    finding was there twice."""
+    s.execute(select(EvidenceItem.id).where(EvidenceItem.id == evidence_id).with_for_update())
     rows = s.execute(select(Finding.source, Finding.rule, Finding.title, Finding.pid, Finding.review_status,
                             Finding.review_notes).where(Finding.evidence_id == evidence_id)).all()
     return {_key(source, rule, title, pid): {"review_status": status, "review_notes": notes or ""}
