@@ -9,7 +9,6 @@ package main
 // removes the service and the driver file afterwards.
 
 import (
-	"bufio"
 	"bytes"
 	"compress/gzip"
 	_ "embed"
@@ -197,15 +196,15 @@ func CaptureMemory(dest string, progress func(done, total uint64)) (_ *MemoryRes
 		return nil, err
 	}
 	defer discardOnError(out, &failed)
-	bw := bufio.NewWriterSize(out, 8<<20)
-	hw := NewHashWriter(bw)
+	hw := NewImageWriter(out)
+	defer hw.Finish() // before the file is closed, also when something fails
 	res := &MemoryResult{Ranges: ranges}
 	res.BadPage, err = CopyRanges(hw, ranges, func(p []byte, off uint64) (int, error) { return readAt(dev, p, off) },
 		readChunk, pageSize, progress)
 	if err != nil {
 		return nil, err
 	}
-	if err := bw.Flush(); err != nil {
+	if err := hw.Finish(); err != nil {
 		return nil, err
 	}
 	if err := out.Sync(); err != nil {

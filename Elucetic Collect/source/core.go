@@ -61,6 +61,8 @@ var Targets = []Target{
 		"Users/*/AppData/Local/Google/Chrome/User Data/*/Preferences"}, true},
 	{"Edge", []string{"Users/*/AppData/Local/Microsoft/Edge/User Data/*/History",
 		"Users/*/AppData/Local/Microsoft/Edge/User Data/*/Preferences"}, true},
+	{"Brave", []string{"Users/*/AppData/Local/BraveSoftware/Brave-Browser/User Data/*/History",
+		"Users/*/AppData/Local/BraveSoftware/Brave-Browser/User Data/*/Preferences"}, true},
 	{"Firefox", []string{"Users/*/AppData/Roaming/Mozilla/Firefox/Profiles/*/places.sqlite",
 		"Users/*/AppData/Roaming/Mozilla/Firefox/Profiles/*/downloads.sqlite"}, true},
 	{"Recycle Bin index", []string{"$Recycle.Bin/*/$I*"}, false},
@@ -69,6 +71,11 @@ var Targets = []Target{
 		"ProgramData/Microsoft/Windows Defender/Quarantine/**"}, false},
 	{"Remote access tools", []string{"ProgramData/AnyDesk/*.trace", "Users/*/AppData/Roaming/AnyDesk/*.trace",
 		"Program Files (x86)/TeamViewer/*.log", "Program Files/TeamViewer/*.log"}, false},
+	{"Remote Desktop image cache", []string{"Users/*/AppData/Local/Microsoft/Terminal Server Client/Cache/*"}, true},
+	{"Activity history", []string{"Users/*/AppData/Local/ConnectedDevicesPlatform/*/ActivitiesCache.db",
+		"Users/*/AppData/Local/ConnectedDevicesPlatform/*/ActivitiesCache.db-wal"}, true},
+	{"Device installation log", []string{"Windows/INF/setupapi.dev*.log"}, false}, // first use of every USB device
+	{"Windows Firewall log", []string{"Windows/System32/LogFiles/Firewall/*.log"}, true},
 	{"Hosts file", []string{"Windows/System32/drivers/etc/hosts"}, false},
 }
 
@@ -225,7 +232,18 @@ func (r *Record) Save(file string) error {
 		return err
 	}
 	tmp := file + ".part"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+	f, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if e := f.Sync(); err == nil { // a USB drive is often pulled out right after
+		err = e
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
 		return err
 	}
 	return os.Rename(tmp, file)
@@ -259,7 +277,7 @@ type ReadAtFunc func(p []byte, offset uint64) (int, error)
 
 // CopyRanges writes physical memory as a raw image: every range at its own
 // address, gaps zero-filled, so file offset = physical address. A failed
-// large read is retried page by page, each page into its own place; pages
+// large read is retried in ever smaller parts, each into its own place; pages
 // that still fail are zero-filled and counted.
 func CopyRanges(w io.Writer, ranges []PhysicalRange, read ReadAtFunc, chunk, page uint64,
 	progress func(done, total uint64)) (badPages int, err error) {
@@ -289,13 +307,7 @@ func CopyRanges(w io.Writer, ranges []PhysicalRange, read ReadAtFunc, chunk, pag
 			k := minU(end-offset, chunk)
 			n, rerr := read(buf[:k], offset)
 			if rerr != nil || uint64(n) != k {
-				for p := uint64(0); p < k; p += page {
-					pg := buf[p:minU(p+page, k)]
-					if g, e := read(pg, offset+p); e != nil || g != len(pg) {
-						copy(pg, zero)
-						badPages++
-					}
-				}
+				salvage(buf[:k], offset, page, read, func(uint64) { badPages++ })
 			}
 			if _, err := w.Write(buf[:k]); err != nil {
 				return badPages, err
@@ -309,8 +321,8 @@ func CopyRanges(w io.Writer, ranges []PhysicalRange, read ReadAtFunc, chunk, pag
 	return badPages, nil
 }
 
-// CopyLinear writes a whole device of `total` bytes, retrying failed chunks
-// sector by sector and zero-filling sectors that cannot be read. Returns the
+// CopyLinear writes a whole device of `total` bytes, retrying failed chunks in
+// ever smaller parts and zero-filling sectors that cannot be read. Returns the
 // unreadable sector numbers (at most `keep` of them) and how many there were.
 func CopyLinear(w io.Writer, total uint64, read ReadAtFunc, chunk, sector uint64, keep int,
 	progress func(done, total uint64)) (bad []uint64, badCount int, err error) {
@@ -320,18 +332,12 @@ func CopyLinear(w io.Writer, total uint64, read ReadAtFunc, chunk, sector uint64
 		k := minU(total-offset, chunk)
 		n, rerr := read(buf[:k], offset)
 		if rerr != nil || uint64(n) != k {
-			for s := uint64(0); s < k; s += sector {
-				sec := buf[s:minU(s+sector, k)]
-				if g, e := read(sec, offset+s); e != nil || g != len(sec) {
-					for i := range sec {
-						sec[i] = 0
-					}
-					badCount++
-					if len(bad) < keep {
-						bad = append(bad, (offset+s)/sector)
-					}
+			salvage(buf[:k], offset, sector, read, func(at uint64) {
+				badCount++
+				if len(bad) < keep {
+					bad = append(bad, at/sector)
 				}
-			}
+			})
 		}
 		if _, err := w.Write(buf[:k]); err != nil {
 			return bad, badCount, err

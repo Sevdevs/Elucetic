@@ -9,7 +9,6 @@ package main
 // locked hives are exported with `reg save` and locked logs with `wevtutil epl`.
 
 import (
-	"archive/zip"
 	"bufio"
 	"context"
 	"errors"
@@ -103,8 +102,21 @@ func CollectTriage(dest, drive string, log func(string, ...any)) (_ *Output, _ *
 	bw := bufio.NewWriterSize(out, 4<<20)
 	hw := NewHashWriter(bw)
 	info := &TriageInfo{Source: source, Counts: map[string]int{}}
-	tw := &triageWriter{zw: zip.NewWriter(hw), info: info, log: log}
-	list := func(dir string) ([]os.DirEntry, error) { return os.ReadDir(root + filepath.FromSlash(dir)) }
+	tw := &triageWriter{zw: fastZip(hw), info: info, log: log}
+	// Many patterns go through the same folders: read each only once.
+	type listing struct {
+		es  []os.DirEntry
+		err error
+	}
+	seen := map[string]listing{}
+	list := func(dir string) ([]os.DirEntry, error) {
+		l, ok := seen[dir]
+		if !ok {
+			l.es, l.err = os.ReadDir(root + filepath.FromSlash(dir))
+			seen[dir] = l
+		}
+		return l.es, l.err
+	}
 	tmp, _ := os.MkdirTemp("", "elucetic-triage")
 	defer os.RemoveAll(tmp)
 

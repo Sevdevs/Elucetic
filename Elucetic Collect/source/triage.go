@@ -5,10 +5,19 @@ package main
 
 import (
 	"archive/zip"
+	"compress/flate"
 	"fmt"
 	"io"
 	"time"
 )
+
+// fastZip compresses at the quickest setting: the time spent on the PC under
+// examination matters more than a slightly smaller file.
+func fastZip(w io.Writer) *zip.Writer {
+	z := zip.NewWriter(w)
+	z.RegisterCompressor(zip.Deflate, func(o io.Writer) (io.WriteCloser, error) { return flate.NewWriter(o, flate.BestSpeed) })
+	return z
+}
 
 type triageWriter struct {
 	zw   *zip.Writer
