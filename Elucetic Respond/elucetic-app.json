@@ -1,0 +1,12 @@
+{
+  "id": "respond",
+  "name": "Respond",
+  "description": "Incidents, from alert to report",
+  "order": 6,
+  "icon": "respond",
+  "kind": "native",
+  "exe": "EluceticRespond.exe",
+  "args": ["-background"],
+  "url": "http://127.0.0.1:8775/",
+  "health": "http://127.0.0.1:8775/healthz"
+}
