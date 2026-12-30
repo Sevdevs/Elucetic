@@ -25,9 +25,16 @@ Safety: the page listens on 127.0.0.1 only, every request needs the page's own
 token (except `/healthz`, which only says that it is running), and requests addressed to any other host name are refused, so no website
 can send commands to the device through it.
 
-Build (from any OS, Go standard library only):
+Build (from any OS, Go standard library only). The code is in `source/`; run these there:
 
-    python3 ../Elucetic\ Launcher/make_resources.py 1.2.1 --product "Elucetic Console" --filename EluceticConsole.exe --description "Elucetic Console: serial console" --out .
-    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=1.2.1" -o EluceticConsole.exe .
+    python3 ../../Elucetic\ Launcher/make_resources.py 1.6.10 --product "Elucetic Console" --filename EluceticConsole.exe --description "Elucetic Console: serial console" --out .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=1.6.10" -o ../EluceticConsole.exe .
 
 `go run .` on Linux or macOS serves the same page with a simulated switch.
+
+The bars at the top, colours, icons and fonts in `source/shell/` are shared by every Elucetic app. Change them in
+`Elucetic Home/site/shell` and copy them here; `go test` fails if the copies differ.
+
+**Sign-in.** When it is on (Home, Settings, People), `source/gate.go` stands before every page and call. It asks Home
+who sent the request, and sends strangers to the sign-in page. If Home doesn't answer, the app stays locked. The same
+file is in Watch, Respond, Console and Vault; a test fails if a copy differs.
