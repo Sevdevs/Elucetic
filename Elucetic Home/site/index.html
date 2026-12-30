@@ -5,188 +5,297 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elucetic</title>
 <link rel="icon" href="elucetic.svg" type="image/svg+xml">
-<link rel="stylesheet" href="fonts.css">
-<script>try { const t = localStorage.getItem("elucetic-home-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script src="shell/look.js"></script>
+<link rel="stylesheet" href="shell/shell.css">
 <style>
-  :root {
-    --bg: #0d0b16; --glow: rgba(98, 64, 255, .28); --glow2: rgba(150, 70, 255, .10);
-    --text: #f3f1fb; --weak: #a9a3c2; --hint: #6f6990;
-    --tile: #ffffff; --tile-shadow: 0 10px 30px rgba(0,0,0,.35); --ring: rgba(138,107,255,.55);
-    --chip: rgba(255,255,255,.06); --chip-border: rgba(255,255,255,.10); --panel: #15121f;
-    --ok: #1fbf8f; --bad: #f0466b; --wait: #f2b63b;
-    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  :root[data-theme="light"] {
-    --bg: #f4f2fb; --glow: rgba(98, 64, 255, .16); --glow2: rgba(150, 70, 255, .06);
-    --text: #17142a; --weak: #5b5674; --hint: #8a85a3;
-    --tile: #ffffff; --tile-shadow: 0 8px 24px rgba(40,25,110,.12); --panel: #ffffff;
-    --chip: rgba(23,20,42,.04); --chip-border: rgba(23,20,42,.10);
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body {
-    min-height: 100vh; color: var(--text);
-    background: radial-gradient(1100px 700px at 50% 52%, var(--glow), transparent 70%),
-                radial-gradient(700px 500px at 80% 10%, var(--glow2), transparent 70%), var(--bg);
-    display: flex; flex-direction: column;
-  }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 26px 48px; gap: 16px; }
-  .logo { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 28px; letter-spacing: -.5px; }
-  .mark { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
-    background: linear-gradient(135deg, #8a6bff, #5a32f0); box-shadow: 0 6px 18px rgba(98,64,255,.45); }
-  .mark svg { width: 22px; height: 22px; color: #fff; }
-  .right { display: flex; align-items: center; gap: 12px; }
-  .phase { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--weak); padding: 8px 14px;
-    border-radius: 999px; border: 1px solid var(--chip-border); background: var(--chip); }
-  .phase .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
-  .phase.running .dot { background: var(--ok); }
-  .phase.starting .dot, .phase.stopping .dot { animation: pulse 1.2s infinite; }
-  @keyframes pulse { 50% { opacity: .35; } }
-  .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; color: #8a6bff; cursor: pointer; display: grid; place-items: center; }
-  .icon-btn:hover { background: var(--chip); }
-  .icon-btn { position: relative; }
-  .icon-btn.has::after { content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%;
-    background: #8a6bff; box-shadow: 0 0 0 2px var(--bg); }
-  .icon-btn svg { width: 20px; height: 20px; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 10px; padding: 9px 16px; font: inherit; font-weight: 600; font-size: 14px;
-    cursor: pointer; border: 1px solid var(--chip-border); background: var(--chip); color: var(--text); }
-  .btn:hover { border-color: var(--ring); }
-  .btn svg { width: 16px; height: 16px; }
-  .btn-primary { border: 0; color: #fff; background: linear-gradient(135deg, #8a6bff, #5a32f0); }
-  .btn-stop { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); background: color-mix(in srgb, var(--bad) 8%, transparent); }
-  .btn-stop:hover { border-color: var(--bad); }
-  .btn-danger { border: 0; color: #fff; background: var(--bad); }
-  .btn[disabled] { opacity: .5; cursor: default; }
-
-  main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 56px 24px 30px; }
-  h1 { font-size: 46px; font-weight: 800; letter-spacing: -1px; margin: 0 0 12px; }
-  .lead { color: var(--weak); font-size: 18px; margin: 0 0 60px; }
-
-  .grid { display: flex; flex-wrap: wrap; gap: 44px 40px; justify-content: center; max-width: 960px; width: 100%; }
-  .app { width: 150px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-decoration: none; color: var(--text);
-    border-radius: 18px; padding: 6px; outline: none; cursor: pointer; }
-  .app .tile { width: 92px; height: 92px; border-radius: 22px; background: var(--tile); box-shadow: var(--tile-shadow);
-    display: grid; place-items: center; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, filter .2s, opacity .2s; }
-  .app .tile svg { width: 52px; height: 52px; }
-  .app:hover .tile, .app:focus-visible .tile { transform: translateY(-4px) scale(1.04); box-shadow: var(--tile-shadow), 0 0 0 3px var(--ring); }
-  .app .name { font-weight: 600; font-size: 17px; }
-  .app .desc { font-size: 12.5px; color: var(--weak); text-align: center; max-width: 150px; line-height: 1.4; margin-top: -8px; }
-  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--hint); margin-top: -6px; text-align: center; }
-  .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--wait); flex: none; }
-  .up .status .dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
-  .down .status .dot, .failed .status .dot { background: var(--bad); }
-  .starting .status .dot { animation: pulse 1.2s infinite; }
-  .tool .status .dot { background: #8a6bff; }
-  .app.down .tile, .app.failed .tile, .app.starting .tile { filter: grayscale(.85); opacity: .55; }
-  .app.down, .app.failed, .app.starting { cursor: default; }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-  .cell { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
-  .retry { border: 1px solid var(--chip-border); background: var(--chip); color: var(--text); font: inherit; font-size: 12px; font-weight: 600;
-    padding: 5px 12px; border-radius: 999px; cursor: pointer; }
-  .retry:hover { border-color: var(--ring); }
-  .warn { border: 1px solid color-mix(in srgb, var(--wait) 45%, transparent); background: color-mix(in srgb, var(--wait) 10%, transparent);
-    border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin: 10px 0; }
-
-  .activity { margin-top: 56px; width: 100%; max-width: 680px; }
-  .activity summary { cursor: pointer; color: var(--hint); font-size: 13px; text-align: center; list-style: none; }
-  .activity summary::-webkit-details-marker { display: none; }
-  .activity summary b { color: var(--weak); font-weight: 600; }
-  .log { margin-top: 12px; background: var(--panel); border: 1px solid var(--chip-border); border-radius: 12px; padding: 12px 14px;
-    font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.6; max-height: 260px; overflow: auto; white-space: pre-wrap; }
-  .log .ok { color: var(--ok); } .log .bad { color: var(--bad); } .log .t { color: var(--hint); }
-  footer { display: flex; justify-content: center; padding: 22px; }
-  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
-    border: 1px solid var(--chip-border); background: var(--chip); color: var(--weak); font-size: 13px; }
-  .pill svg { width: 15px; height: 15px; }
-  .toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: #221d3a; color: #fff; padding: 11px 18px;
-    border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.3); max-width: 90vw; z-index: 50; }
-  .toast.show { opacity: 1; }
-
-  dialog { border: 1px solid var(--chip-border); border-radius: 18px; padding: 0; max-width: 520px; width: calc(100% - 40px);
-    background: var(--bg); color: var(--text); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
-  dialog::backdrop { background: rgba(8, 6, 18, .6); backdrop-filter: blur(2px); }
-  .dlg { padding: 24px 26px 22px; }
-  .dlg h2 { margin: 0 0 4px; font-size: 21px; display: flex; align-items: center; gap: 12px; }
-  .dlg h2 .mini { width: 38px; height: 38px; border-radius: 11px; background: var(--tile); display: grid; place-items: center; box-shadow: var(--tile-shadow); flex: none; }
-  .dlg h2 .mini svg { width: 24px; height: 24px; }
-  .dlg p { color: var(--weak); font-size: 14px; line-height: 1.55; margin: 8px 0; }
-  .dlg code { white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--chip); border: 1px solid var(--chip-border); padding: 1px 6px; border-radius: 6px; }
-  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-  .tabs { display: flex; gap: 6px; margin: 16px 0 14px; padding: 4px; border-radius: 12px; background: var(--chip); border: 1px solid var(--chip-border); }
-  .tabs button { flex: 1; border: 0; background: none; color: var(--weak); font: inherit; font-weight: 600; font-size: 13.5px; padding: 8px; border-radius: 9px; cursor: pointer; }
-  .tabs button.on { background: var(--panel); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-  .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 12.5px; color: var(--weak); margin-bottom: 5px; font-weight: 500; }
-  .field input, .field select, .field textarea { width: 100%; font: inherit; font-size: 14px; color: var(--text); background: var(--panel);
-    border: 1px solid var(--chip-border); border-radius: 9px; padding: 9px 11px; outline: none; }
-  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--ring); }
-  .row { display: flex; gap: 12px; } .row .field { flex: 1; }
-  .checks { display: grid; gap: 7px; margin: 4px 0 12px; }
-  .checks label { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; cursor: pointer; }
-  .checks small { display: block; color: var(--hint); font-size: 12px; }
-  .note { font-size: 12.5px; color: var(--hint); line-height: 1.5; margin: 6px 0 0; }
-  .err { color: var(--bad); font-size: 13px; margin-top: 8px; min-height: 18px; }
-
-  .overlay { position: fixed; inset: 0; display: none; place-items: center; z-index: 40;
-    background: radial-gradient(900px 600px at 50% 45%, var(--glow), transparent 70%), var(--bg); text-align: center; padding: 24px; }
-  .overlay.show { display: grid; }
-  .overlay h2 { font-size: 34px; margin: 18px 0 10px; letter-spacing: -.5px; }
-  .overlay p { color: var(--weak); max-width: 460px; line-height: 1.6; margin: 0 auto; }
-  .phase.updating .dot { background: #8a6bff; animation: pulse 1.2s infinite; }
-  .banner { width: 100%; max-width: 680px; margin: -24px 0 40px; border-radius: 14px; padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start;
-    border: 1px solid var(--chip-border); background: var(--panel); box-shadow: var(--tile-shadow); text-align: left; animation: rise .35s both; }
-  .banner .ic { width: 34px; height: 34px; border-radius: 10px; flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #8a6bff, #5a32f0); }
-  .banner .ic svg { width: 18px; height: 18px; }
-  .banner.ok .ic { background: var(--ok); } .banner.bad .ic { background: var(--bad); } .banner.warn .ic { background: var(--wait); }
-  .banner .body { flex: 1; min-width: 0; }
-  .banner b { font-size: 15px; } .banner p { margin: 3px 0 0; color: var(--weak); font-size: 13.5px; line-height: 1.5; }
-  .banner .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .banner .btn { padding: 7px 13px; font-size: 13px; }
-  .linkish { border: 0; background: none; color: #8a6bff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 7px 4px; }
-  .notes { margin: 8px 0 0; padding-left: 18px; color: var(--weak); font-size: 13.5px; line-height: 1.55; max-height: 220px; overflow: auto; }
-  .bar { width: min(420px, 80vw); height: 8px; border-radius: 99px; background: var(--chip); border: 1px solid var(--chip-border); margin: 22px auto 10px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #8a6bff, #5a32f0); transition: width .4s; }
-  .bar.busy i { width: 35%; animation: slide 1.3s ease-in-out infinite; }
-  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
-  .switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--chip-border); }
-  .switch:first-of-type { border-top: 0; }
-  .switch span small { display: block; color: var(--hint); font-size: 12px; margin-top: 2px; }
-  .switch input { width: 18px; height: 18px; accent-color: #8a6bff; }
-  @media (max-width: 680px) { header { padding: 18px; } h1 { font-size: 34px; } .phase { display: none; } main { padding-top: 34px; } .lead { margin-bottom: 40px; } }
+  :root:root { --bad: var(--danger); --ok: var(--success); --wait: var(--warning); --weak: var(--text-weak); --hint: var(--text-weak); }
+  * { box-sizing: border-box; } #view { padding: 16px 18px 24px; } #view h1 { margin: 0; font: 500 22px/1.3 var(--font); letter-spacing: -.3px; } #view > * > h2, #page > h2 { font: 500 17px/1.3 var(--font); margin: 22px 0 10px; }
+  a { color: inherit; } td a { text-decoration: none; } td a:hover { text-decoration: underline; }
+  .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; } .hd > div { flex: 1 1 340px; } .hd p { margin: 1px 0 0; color: var(--weak); }
+  .band { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; background: var(--band); color: var(--band-text); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 12px; } .band > h1 { position: relative; flex: 2 1 290px; padding: 14px 18px; }
+  .kpis { position: relative; flex: 5 1 560px; display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); } :root:is([data-skin="dawn"], [data-skin="day"], [data-skin="dusk"], [data-skin="night"]) .band:not(.cyc) { padding-right: 190px; }
+  .kpi { display: block; padding: 13px 12px; text-decoration: none; color: var(--band-weak); font-size: 14px; } .kpi b { display: block; font: 500 32px/1.2 var(--font); letter-spacing: -.8px; color: var(--band-text); } .kpi:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; } .kpi > span:first-child { white-space: nowrap; } .kpi.need > span:first-child::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--need); margin-left: 6px; }
+  .r1, .r2, .two { display: grid; gap: 12px; margin-bottom: 12px; align-items: stretch; } .r1 { grid-template-columns: minmax(0,1.72fr) minmax(0,1fr); } .r2 { grid-template-columns: minmax(0,1.36fr) minmax(0,1fr); } .two { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); align-items: start; } :is(.r1, .r2, .two) > .panel { margin: 0; }
+  body .panel { min-width: 0; } .panel > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 8px; } .keys { margin-left: auto; display: flex; flex-wrap: wrap; gap: 2px 14px; font-weight: 400; font-size: 14px; color: var(--weak); } .key::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 7px; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; font-weight: 400; border-bottom: 1px solid var(--border); white-space: nowrap; } td { border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: break-word; } tr:last-child td { border-bottom: 0; } body th:last-child, body td:last-child { padding-right: 0; } .r { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; } td small { display: block; color: var(--weak); font-size: 13.5px; }
+  .lamp { display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; } .lamp::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--weak); } .lamp.n::before { background: var(--need); } .lamp.g::before { background: var(--ok); } .lamp.o { color: var(--weak); } .lamp.o::before { background: none; box-shadow: inset 0 0 0 1.5px var(--weak); }
+  .none { color: var(--weak); margin: 18px 0; } .r1 > .panel { display: flex; flex-direction: column; } .plot { position: relative; flex: 1; min-height: 190px; } .plot svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; } .plot path { stroke: var(--surface); stroke-width: 1.5; vector-effect: non-scaling-stroke; } .plot .grid path { stroke: var(--border); fill: none; stroke-width: 1; } .plot .tips rect { fill: transparent; } .plot .tips rect:hover { fill: color-mix(in srgb, var(--text) 12%, transparent); } .plot .top { position: absolute; left: 0; top: 0; font-size: 13px; color: var(--weak); background: var(--surface); padding: 0 6px 0 0; line-height: 1.2; } .axis { display: flex; justify-content: space-between; font-size: 14px; color: var(--weak); margin-top: 6px; }
+  .lost { border-color: var(--need) !important; } .lost > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 7px 0; } .lost b { font-weight: 500; } .lost span { flex: 1; color: var(--weak); }
+  .set { display: grid; grid-template-columns: 200px minmax(0,1fr); min-height: calc(100vh - 92px); margin: -16px -18px -24px; } .snav { border-right: 1px solid var(--border); padding: 14px 10px; } .snav a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: var(--weak); } .snav a:hover { color: var(--text); } .snav a[aria-current] { background: var(--primary-soft); color: var(--text); font-weight: 500; } #page { padding: 18px 24px 28px; min-width: 0; max-width: 1240px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; } .pick { font: inherit; color: var(--text); background: none; border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; min-height: 38px; padding: 0 14px; display: inline-flex; align-items: center; gap: 9px; } .pick:hover { border-color: var(--weak); } .pick[aria-pressed=true] { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); } .pick > i { width: 15px; height: 15px; border-radius: 50%; }
+  .theme { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border-radius: 8px; text-align: left; background: var(--surface); } .theme[aria-pressed=true] { box-shadow: 0 0 0 2px var(--primary); } .minis { display: flex; height: 100px; } .theme .tx { padding: 10px 14px 12px; color: var(--weak); font-size: 14px; } .theme .tx b { display: block; font-weight: 500; font-size: 16px; color: var(--text); }
+  .mini { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); } .mini > i { height: 14px; background: var(--surface); border-bottom: 1px solid var(--border); } .mini > span { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 8px; min-height: 0; } .mini u { height: 6px; width: 62%; border-radius: 2px; background: var(--text); } .mini em { height: 4px; width: 40%; border-radius: 2px; background: var(--text-weak); } .mb { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 3px; padding: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 2px; } .mb s { flex: 1; border-radius: 1px; }
+  .cyc { margin-top: 12px; padding: 14px 18px; } .cyc > div { position: relative; flex: 0 1 620px; } .cyc b { font-weight: 500; font-size: 17px; } .cyc p { margin: 2px 0 8px; color: var(--band-weak); } .cyc label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .cyc input { flex: 1 1 200px; accent-color: var(--primary); } #hourAt { font-variant-numeric: tabular-nums; min-width: 46px; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; } div.line { padding: 12px 0; border-top: 1px solid var(--border); } div.line:first-child { border-top: 0; padding-top: 2px; } .line > div:first-child { flex: 1 1 240px; } .line b { font-weight: 500; font-size: 16px; } .line p { margin: 0; color: var(--weak); font-size: 14px; } .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn svg { width: 16px; } .btn[disabled] { opacity: .5; cursor: default; } .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; } .actions.start { justify-content: flex-start; } .steps { margin: 0; padding-left: 20px; line-height: 1.5; } .steps li { margin: 6px 0; }
+  .panel > p:first-child { margin-top: 0; } #pbox p, #ubox p { line-height: 1.5; } #ubox { max-width: 760px; } #cbox .field, #cbox .checks { max-width: 720px; }
+  dialog { padding: 0; max-width: 560px; width: calc(100% - 40px); } .dlg { padding: 22px 24px 20px; max-height: 88vh; overflow: auto; } .dlg h2 { margin: 0 0 6px; } .dlg p { color: var(--weak); line-height: 1.5; margin: 8px 0; }
+  code { font: 13px var(--mono); background: var(--surface-2); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 2px; margin: -6px 0 16px -11px; border-bottom: 1px solid var(--border); } .tabs button { border: 0; background: none; color: var(--weak); font: 400 15px var(--font); padding: 0 11px; min-height: 42px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; } .tabs button.on { color: var(--text); font-weight: 500; border-color: var(--primary); }
+  .field { margin-bottom: 12px; } .field label { display: block; font-size: 14px; color: var(--weak); margin-bottom: 5px; } :is(.field, .one, .fl) :is(input:not([type=radio]), select, textarea) { width: 100%; font: 15px var(--font); border: 1px solid var(--border-strong); padding: 8px 11px; }
+  .row { display: flex; flex-wrap: wrap; gap: 0 12px; } .row .field { flex: 1 1 220px; } .checks { display: grid; gap: 9px; margin: 4px 0 14px; } .checks label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; } .checks small { display: block; color: var(--weak); font-size: 14px; } input[type=checkbox], input[type=radio] { accent-color: var(--primary); width: 17px; height: 17px; margin: 2px 0 0; }
+  .note { font-size: 14px !important; color: var(--weak) !important; } .err { color: var(--bad); font-size: 14px; margin-top: 8px; min-height: 18px; } .warn { background: color-mix(in srgb, var(--need) 14%, transparent); border-radius: 6px; padding: 10px 12px; line-height: 1.5; margin: 10px 0; }
+  .notes { margin: 10px 0 0; padding-left: 18px; color: var(--weak); line-height: 1.5; } .notes b { color: var(--text); font-weight: 500; } .dlg .notes { max-height: 220px; overflow: auto; } .switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); } .switch span small { display: block; color: var(--weak); font-size: 14px; margin-top: 2px; }
+  body .log { padding: 12px 14px; font: 13px/1.6 var(--mono); max-height: 62vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; } .log .ok { color: #7fd1a0; } .log .bad { color: #ff9aa6; } .log .t { opacity: .65; }
+  .fl { display: block; margin: 0 0 14px; } .fl span { display: block; margin-bottom: 5px; } .fl small { display: block; margin-top: 4px; color: var(--text-weak); } .qr svg { display: block; width: 220px; height: 220px; margin: 4px auto 12px; border-radius: 6px; } .codes { font: 17px/1.7 var(--mono); padding: 14px 18px; background: var(--surface-2); border-radius: 8px; margin: 12px 0; user-select: all; white-space: pre-wrap; }
+  .crew { display: grid; gap: 8px; max-width: 760px; } .one { display: grid; grid-template-columns: auto minmax(0,1fr) 170px auto; gap: 10px; align-items: center; } .crew.in .one { grid-template-columns: minmax(0,1fr) 170px 92px; } .pickme { display: flex; gap: 7px; align-items: center; color: var(--weak); font-size: 14px; cursor: pointer; } .pickme span { visibility: hidden; } .pickme:has(:checked) span { visibility: visible; color: var(--text); }
+  .banner { margin-bottom: 12px; border: 1px solid var(--primary); border-radius: 6px; padding: 13px 16px; display: flex; gap: 14px; background: var(--surface); } .banner.bad, .banner.warn { border-color: var(--need); } .banner .ic { width: 22px; flex: none; color: var(--primary); } .banner:is(.bad, .warn) .ic { color: var(--warning); } .banner .body { flex: 1; min-width: 0; } .banner b { font-weight: 500; } .banner p { margin: 2px 0 0; color: var(--weak); } .banner .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .linkish { border: 0; background: none; color: var(--primary-text); font: 500 15px var(--font); cursor: pointer; padding: 6px; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 11px 18px; opacity: 0; pointer-events: none; max-width: 90vw; z-index: 80; } .toast.show { opacity: 1; }
+  .overlay { position: fixed; inset: 0; display: none; place-items: center; z-index: 95; text-align: center; padding: 24px; background: var(--bg); } .overlay.show { display: grid; } .overlay > div { max-width: 560px; } .overlay h2 { font: 500 26px/1.2 var(--font); margin: 18px 0 8px; letter-spacing: -.4px; } .overlay p { color: var(--weak); line-height: 1.6; margin: 0; } .overlay svg { width: 48px; height: 48px; color: var(--weak); }
+  .bar { height: 6px; border-radius: 9px; background: var(--surface-3); margin: 22px auto 14px; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; border-radius: 9px; background: var(--primary); transition: width .4s; } .bar.busy i { width: 35%; animation: slide 1.3s ease-in-out infinite; } @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+  @media (max-width: 1000px) { .r1, .r2, .two { grid-template-columns: minmax(0,1fr); } }
+  @media (max-width: 760px) { .set { grid-template-columns: minmax(0,1fr); min-height: 0; } .snav { display: flex; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); padding: 6px 10px; } #page { padding: 16px 14px 24px; } .one, .crew.in .one { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .crew.in input { grid-column: 1 / -1; } .crew.in .one { padding-bottom: 10px; } #view { padding: 12px; } .set { margin: -12px; } .panel { overflow-x: auto; } :root .band:not(.cyc) { padding-right: 0 !important; } .band .lsun { opacity: .3; } }
+  .lead { margin: -6px 0 10px; color: var(--weak); } .setups .minis { height: 124px; } .setups .minis svg { display: block; width: 100%; height: 100%; } .setups { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .r0 { margin-bottom: 12px; } .r0 .panel { margin: 0; } #view .only { margin: 4px 0 14px; }
+  /* minimalistic */
+  .calm .lrail { display: none; } .calm body .shell { margin: 0 !important; width: 100% !important; height: 100vh !important; } :root.calm body #view { padding: 0; } #calm { position: relative; isolation: isolate; min-height: 100vh; display: flex; flex-direction: column; color: var(--ink); overflow: hidden; } #sky, .view { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+  #calm header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 22px 28px 0 34px; } .cm { display: flex; align-items: center; gap: 11px; font-weight: 600; font-size: 20px; letter-spacing: -.2px; color: inherit; text-decoration: none; } .cm svg { width: 28px; height: 28px; }
+  #calm header nav { display: flex; flex-wrap: wrap; gap: 2px; padding: 5px; border-radius: 13px; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--text); } #calm header nav :is(a, button) { font: 500 15px/1 var(--font); color: inherit; text-decoration: none; background: none; border: 0; padding: 10px 13px; border-radius: 9px; cursor: pointer; } #calm header nav :is(a, button):hover { background: var(--surface-3); } #calm header #stop { border: 1px solid var(--border-strong); margin-left: 4px; }
+  .cb { flex: 1; display: grid; grid-template-columns: 318px minmax(0,1fr); gap: 20px 46px; align-items: start; padding: 26px 34px 34px; } .cl { display: grid; gap: 3px; padding: 10px; border-radius: 20px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--text); } .cl > div { border-radius: 13px; } .cl a { display: grid; grid-template-columns: 26px minmax(0,1fr); gap: 15px; align-items: center; padding: clamp(8px, 1.35vh, 14px) 14px; border-radius: 13px; text-decoration: none; color: inherit; } .cl a[href]:hover { background: var(--surface-3); } .cl .lico { display: block; width: 25px; height: 25px; } .cl b { display: block; font-weight: 600; font-size: 17px; line-height: 1.25; } .cl small { display: block; font-size: 14px; color: var(--weak); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cl a > span { min-width: 0; } .cl .need, .cl .need a:hover { background: var(--need); color: var(--need-ink); } .cl .need small { color: inherit; } .cl .off a { opacity: .6; } .cl .btn { margin: 0 0 10px 55px; }
+  #view #hi { font: 600 clamp(52px, 7.4vw, 118px)/.96 var(--font); letter-spacing: -.045em; margin: clamp(6px, 4vh, 48px) 0 0; } #calm #line { font-size: 20px; line-height: 1.45; font-weight: 500; margin: 22px 0 0; max-width: 27ch; } #calm .banner { max-width: 520px; margin-top: 22px; color: var(--text); }
+  @media (max-width: 1150px) { .view g { opacity: .38; } }
+  @media (max-width: 860px) { .cb { grid-template-columns: minmax(0,1fr); padding: 18px 16px 26px; } .cb > :last-child { order: -1; } #calm header { padding: 14px 16px 0; } #view #hi { margin-top: 8px; } }
+  /* focus */
+  #focus { max-width: 780px; margin: 0 auto; padding: 5vh 0 20px; } #view #focus h1 { font-size: 34px; line-height: 1.2; letter-spacing: -.7px; margin-bottom: 26px; } #focus h2 { font: 500 15px var(--font); color: var(--weak); margin: 24px 0 8px; }
+  .do { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 16px; align-items: center; padding: 13px 18px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; text-decoration: none; } a.do:hover { border-color: var(--weak); } .do i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-1); } .do.hot i { background: var(--need); } .do b { display: block; font-weight: 500; font-size: 17px; overflow-wrap: anywhere; } .do small { color: var(--weak); font-size: 14.5px; } .do em { font-style: normal; color: var(--primary-text); font-weight: 500; }
+  :root[data-setup="classic"] .set { min-height: calc(100vh - 41px); }
+  @media (min-width: 761px) { :root[data-setup="soc"] body #view { padding: 14px 22px 32px; } :root[data-setup="soc"] #over::before { content: "Elucetic \203A  General \203A  Overview"; display: block; margin-bottom: 8px; font-size: 13px; color: var(--weak); } :root[data-setup="soc"] .set { margin: -14px -22px -32px; min-height: calc(100vh - 48px); } :root[data-setup="soc"] body #view h1 { font-weight: 600; } }
+  .access { margin-top: 18px; } .access h2 { margin: 0 0 4px; font: 500 17px/1.3 var(--font); } .access table { max-width: 860px; margin-top: 8px; } .access :is(th, td) { padding: 8px 10px 8px 0; text-align: center; } .access :is(th, td):first-child { text-align: left; }
+  /* the colour wheel */
+  .wheel { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 32px; padding: 4px 0 18px; } .disc { position: relative; flex: none; width: 188px; height: 188px; border-radius: 50%; cursor: crosshair; touch-action: none; background: linear-gradient(rgba(0,0,0,var(--dim, 0)), rgba(0,0,0,var(--dim, 0))), radial-gradient(closest-side, #fff, rgba(255,255,255,0)), conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  .disc i { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,.65), 0 2px 6px rgba(0,0,0,.4); pointer-events: none; }
+  .wset { flex: 1 1 260px; max-width: 380px; display: grid; gap: 14px; } .wset label { display: grid; gap: 5px; color: var(--weak); font-size: 14px; } .wset input[type=range] { width: 100%; accent-color: var(--primary); } .wset label span { display: flex; align-items: center; gap: 10px; } body .wset #hex { width: 128px; font: 15px var(--mono); padding: 8px 11px; border: 1px solid var(--border-strong); } body .wset #hex[aria-invalid] { border-color: var(--bad); } #chip { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--border-strong); } #wsay { margin: 0; color: var(--weak); font-size: 14px; min-height: 40px; } #wsay b { font-weight: 500; font-family: var(--mono); }
+  /* daylight: the view, the greeting, and the apps along the bottom */
+  #dayl { position: relative; isolation: isolate; min-height: 100vh; display: flex; flex-direction: column; color: var(--ink); overflow: hidden; --glass: color-mix(in srgb, var(--surface) 86%, transparent); } #dayl > :is(#sky, #art) { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+  #dayl header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 24px 44px 0 52px; } #dayl .cm { font: 650 23px var(--head); } #dayl header nav { display: flex; flex-wrap: wrap; gap: 2px; padding: 5px; border-radius: 16px; background: var(--glass); color: var(--text); } #dayl header nav :is(a, button) { font: 600 14.5px/1 var(--font); color: inherit; text-decoration: none; background: none; border: 0; padding: 11px 13px; border-radius: 11px; cursor: pointer; } #dayl header nav :is(a, button):hover { background: var(--surface-3); } #dayl header #stop { border: 1.5px solid var(--border-strong); margin-left: 4px; }
+  #dayl main { flex: 1; padding: clamp(24px, 8vh, 96px) 56px 34px; } #view #dayl h1 { font: 640 clamp(52px, 7.2vw, 128px)/.94 var(--head); letter-spacing: -.045em; } #dayl #line { font-size: 21px; line-height: 1.45; margin: 26px 0 0; max-width: 34ch; font-weight: 600; } #dayl .banner { max-width: 520px; margin-top: 22px; color: var(--text); border-radius: 18px; }
+  #shade { position: absolute; z-index: -1; left: -45%; top: -55%; width: 135%; height: 145%; background: radial-gradient(closest-side, var(--shade, transparent) 50%, transparent); } [data-skin="dawn"] #dayl { --shade: rgba(40,66,116,.7); } [data-skin="dusk"] #dayl { --shade: rgba(48,30,82,.5); } .opening #shade { opacity: 0; } .opening.rising #shade { opacity: 1; transition: opacity 1s; }
+  .blending :is(#calm, #dayl) { transition: color .9s cubic-bezier(.6,0,.4,1), --shade .9s cubic-bezier(.6,0,.4,1); } .blending.flips :is(#calm, #dayl) { transition: color .1s linear .4s, --shade .9s cubic-bezier(.6,0,.4,1); }
+  .dock { margin: 0 44px 34px; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px; padding: 10px; border-radius: 26px; background: var(--glass); color: var(--text); --cut: var(--surface); } [data-skin="contrast"] :is(.dock, #dayl header nav) { border: 1px solid var(--border); }
+  .cell { border-radius: 18px; transition: background .2s, transform .2s; } .app { display: block; padding: 20px 14px 17px 18px; color: inherit; text-decoration: none; border-radius: 18px; } .cell:has(.app[href]):hover { background: var(--surface-3); --cut: var(--surface-3); } .cell:active { transform: scale(.98); } .app svg { width: 40px; height: 40px; display: block; margin-bottom: 14px; transition: transform .22s cubic-bezier(.3,1.4,.5,1); } .app[href]:hover svg { transform: translateY(-4px) scale(1.05); } .cut { fill: var(--cut); } .cuts { stroke: var(--cut); } .app b { display: block; font: 650 20px var(--head); letter-spacing: -.2px; } .app span { display: block; font-size: 13.5px; line-height: 1.35; color: var(--weak); margin-top: 3px; overflow-wrap: anywhere; } .cell .btn { margin: 0 0 14px 18px; }
+  .cell.lit, .cell.lit:has(.app[href]):hover { background: var(--need); --cut: var(--need); color: var(--need-ink); } .cell.lit .app span { color: inherit; font-weight: 600; } .cell.off .app { opacity: .55; }
+  #opening { position: fixed; z-index: 4; left: 56px; top: 17vh; font: 640 clamp(52px, 7.2vw, 128px)/.94 var(--head); letter-spacing: -.045em; color: #fff; opacity: 0; pointer-events: none; } .opening #dayl > :is(header, main, .dock) { opacity: 0; } .opening #dayl main { transform: translateY(26px); } .opening #dayl .dock { transform: translateY(200px); } .opening.rising #dayl > :is(header, main, .dock) { opacity: 1; transform: none; transition: opacity .7s, transform 1s cubic-bezier(.2,.8,.2,1); } .opening.rising #dayl .dock { transition-delay: .2s; }
+  @media (max-width: 1180px) { #art .rays { opacity: .17; } .dock { grid-template-columns: repeat(4, minmax(0,1fr)); } } @media (max-width: 760px) { #dayl header { padding: 14px 16px 0; } #dayl main { padding: 26px 20px; } .dock { margin: 0 12px 14px; grid-template-columns: repeat(2, minmax(0,1fr)); } #opening { left: 20px; } }
+  @media (max-height: 760px) and (min-width: 1181px) { #view #dayl h1, #opening { font-size: clamp(44px, 11vh, 92px); } #dayl #line { font-size: 18px; margin-top: 16px; } .app { padding: 14px 12px 13px 16px; } .app svg { width: 32px; height: 32px; margin-bottom: 9px; } }
+  @media (min-width: 761px) { :root[data-setup="daylight"]:not(.calm) body #view { padding: 26px 32px 40px; } :root[data-setup="daylight"] body #view h1 { font-family: var(--head); font-weight: 640; } :root[data-setup="daylight"] .set { margin: -26px -32px -40px; min-height: 100vh; } :root[data-setup="daylight"] .snav a { border-radius: 10px; } }
+  /* original: the sky, a welcome, and the apps as tiles */
+  #orig { position: relative; isolation: isolate; min-height: 100vh; display: flex; flex-direction: column; color: var(--text); overflow: hidden; background: radial-gradient(1100px 700px at 50% 52%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 70%), var(--bg); --soft-ink: color-mix(in srgb, var(--text) 80%, var(--bg)); } [data-skin="contrast"] #orig { background: var(--bg); } .osky { position: absolute; z-index: -1; inset: 0; } .osky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #orig header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 26px 48px 0; } .ol { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; } .ow { font: 800 28px/1.2 var(--font); letter-spacing: -.5px; } .om { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(135deg, var(--m1), var(--m2)); color: var(--on-primary); box-shadow: 0 6px 18px color-mix(in srgb, var(--m2) 45%, transparent); } .om svg { width: 22px; height: 22px; }
+  #orig header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .oph { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; padding: 8px 14px; font-size: 13.5px; line-height: 1.2; color: var(--soft-ink); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); border-radius: 99px; background: color-mix(in srgb, var(--text) 6%, transparent); } :is(.oph, .os) i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--need); } :is(.oph, .os) i.g { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 24%, transparent); } .os i.t { background: var(--primary-text); } .os i.n { box-shadow: 0 0 0 3px color-mix(in srgb, var(--need) 26%, transparent); }
+  .oi { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--primary-text); cursor: pointer; } .oi[hidden] { display: none; } .oi:hover { background: color-mix(in srgb, var(--text) 9%, transparent); } .oi svg { width: 20px; height: 20px; } body #orig #stop { gap: 8px; margin-left: 4px; border-radius: 10px; font-weight: 600; font-size: 14px; background: color-mix(in srgb, var(--danger) 9%, transparent); }
+  #orig main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: clamp(24px, 6.5vh, 72px) 24px 26px; } #view #orig h1 { font: 800 46px/1.15 var(--font); letter-spacing: -1px; margin: 0 0 12px; } #orig #line { margin: 0 0 clamp(26px, 5.5vh, 56px); max-width: 56ch; text-align: center; font-size: 18px; line-height: 1.45; color: var(--soft-ink); } #orig .banner { max-width: 680px; margin: -18px 0 34px; border-radius: 14px; text-align: left; } #orig #banner { display: contents; }
+  .ogrid { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(18px, 4vh, 40px) 36px; max-width: 800px; width: 100%; } .ogrid > div { width: 158px; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: orise .45s cubic-bezier(.2,.8,.2,1) both; } @keyframes orise { from { opacity: 0; transform: translateY(10px); } } .ot { width: 100%; display: flex; flex-direction: column; align-items: center; padding: 6px; text-align: center; color: inherit; text-decoration: none; border-radius: 18px; }
+  .otile { width: 92px; height: 92px; margin-bottom: 14px; border-radius: 22px; background: #fff; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s; } [data-theme="light"] .otile { box-shadow: 0 8px 24px color-mix(in srgb, var(--primary) 16%, transparent); } .otile svg { width: 52px; height: 52px; } .ot[href]:is(:hover, :focus-visible) .otile { transform: translateY(-4px) scale(1.04); box-shadow: 0 10px 30px rgba(0,0,0,.3), 0 0 0 3px color-mix(in srgb, var(--primary) 60%, transparent); } .need .otile, .need .ot[href]:is(:hover, :focus-visible) .otile { box-shadow: 0 10px 30px rgba(0,0,0,.3), 0 0 0 3px var(--need); }
+  .ot b { font-weight: 600; font-size: 17px; } .od { margin-top: 5px; font-size: 13.5px; line-height: 1.4; color: var(--soft-ink); overflow-wrap: anywhere; } .os { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--soft-ink); } .need .od { color: var(--text); font-weight: 600; } .off .otile { filter: grayscale(.85); opacity: .55; } .oact { margin-top: auto; padding: 26px 12px 0; font-size: 14px; color: var(--soft-ink); text-decoration: none; } .oact:hover { text-decoration: underline; }
+  .intro #orig { background: #0b0914; } .intro #orig .osky { opacity: 0; } .intro #orig :is(.ol > *, header nav, main) { opacity: 0; } .intro #orig :is(header nav, main) { transform: translateY(14px); } .intro .ogrid > div { animation: none; } .intro-out #orig .osky { opacity: 1; transition: opacity .6s; } .intro-out #orig :is(header nav, main) { opacity: 1; transform: none; transition: opacity .6s, transform .8s cubic-bezier(.2,.8,.2,1); } .intro .om svg { visibility: hidden; } .intro-out #orig .om { opacity: 1; animation: oseat .7s cubic-bezier(.2,.8,.2,1); } .intro-landed .om svg { visibility: visible; } .intro-landed #orig .ow { opacity: 1; } @keyframes oseat { from { opacity: 0; transform: scale(.5); } } .intro.intro-out #orig { background: var(--bg); }
+  @media (max-width: 760px) { #orig header { padding: 16px 16px 0; } .oph { display: none; } .ow { font-size: 22px; } #view #orig h1 { font-size: 34px; } .ogrid { gap: 22px 10px; } .ogrid > div { width: 146px; } } @media (max-height: 800px) and (min-width: 761px) { #orig header { padding-top: 18px; } #view #orig h1 { font-size: 38px; margin-bottom: 8px; } .otile { width: 76px; height: 76px; border-radius: 19px; margin-bottom: 10px; } .otile svg { width: 43px; height: 43px; } .od { margin-top: 3px; } .os { margin-top: 5px; } }
+  @media (min-width: 761px) { :root[data-setup="original"]:not(.calm) body #view { padding: 24px 28px 40px; } :root[data-setup="original"] body #view h1 { font-weight: 700; } :root[data-setup="original"] .set { margin: -24px -28px -40px; min-height: 100vh; grid-template-columns: 236px minmax(0,1fr); } :root[data-setup="original"] .snav { padding: 18px 14px; background: color-mix(in srgb, var(--surface) 55%, var(--bg)); } :root[data-setup="original"] .snav a { border-radius: 8px; margin-bottom: 2px; } :root[data-setup="original"] .snav a[aria-current] { color: var(--primary-text); font-weight: 600; } :root[data-setup="original"] .hd { padding-right: 134px; min-height: 48px; } }
+  /* windows: Home like the Settings app */
+  .sicon { display: none; } :root[data-setup="windows"] .sicon { display: block; width: 18px; height: 18px; margin-right: 14px; color: var(--primary-text); } .whome { display: none !important; } :root[data-setup="windows"] .whome { display: flex !important; } .whero { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin: 14px 0 22px; } .whero > div { flex: 1 1 260px; } .whero b { font: 600 18px/1.3 var(--head); } .whero p { margin: 2px 0 0; color: var(--weak); } .wmark { width: 60px; height: 60px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(140deg, var(--primary), color-mix(in srgb, var(--primary) 62%, #000)); color: var(--on-primary); } .wmark svg { width: 34px; height: 34px; }
+  .wtwo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px; align-items: start; } :root[data-setup="windows"] .wtwo .panel { margin: 0; padding: 16px 8px 8px; } :root[data-setup="windows"] .wtwo .panel > h2 { margin: 0 10px 8px; } .wtwo .none { margin: 6px 10px 12px; }
+  .wrow { display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 56px; box-sizing: border-box; padding: 8px 10px; border-radius: 5px; color: inherit; text-decoration: none; } a.wrow:is(:hover, :focus-visible) { background: var(--edge); } .wrow .lico { flex: none; display: block; box-sizing: border-box; width: 34px; height: 34px; padding: 7px; border-radius: 7px; background: var(--chip); color: #fff; } .wrow.off .lico { filter: grayscale(.85); opacity: .7; } .wrow > span:not(.lamp) { flex: 1; min-width: 0; } .wrow b { display: block; font-weight: 400; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; } .wrow.hot b { font-weight: 600; } .wrow small { display: block; margin-top: 1px; font-size: 13px; color: var(--weak); } .wrow :is(em, .lamp) { font-style: normal; font-size: 13px; color: var(--weak); white-space: nowrap; } .wrow.hot em { color: var(--need-text); } .wgo { flex: none; width: 15px; height: 15px; color: var(--weak); }
+  @media (min-width: 761px) { :root[data-setup="windows"] body #view { padding: 20px 28px 36px; } :root[data-setup="windows"] body #view h1 { font: 600 27px/1.25 var(--head); } :root[data-setup="windows"] .set { margin: -20px -28px -36px; min-height: calc(100vh - 48px); grid-template-columns: 248px minmax(0,1fr); } :root[data-setup="windows"] #page { padding: 22px 32px 36px; } :root[data-setup="windows"] .snav { border: 0; padding: 18px 8px; } :root[data-setup="windows"] .snav a { position: relative; border-radius: 5px; color: var(--text); margin-bottom: 3px; min-height: 36px; padding-left: 14px; font-size: 14px; } :root[data-setup="windows"] .snav a:is(:hover, [aria-current]) { background: var(--edge); font-weight: 400; } :root[data-setup="windows"] .snav a[aria-current]::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--primary); } } @media (min-width: 761px) and (max-width: 1100px) { :root[data-setup="windows"] .set { grid-template-columns: 190px minmax(0,1fr); } :root[data-setup="windows"] #page { padding: 20px; } }
 </style>
+<link rel="stylesheet" href="shell/look.css">
 </head>
 <body>
-<header>
-  <div class="logo"><div class="mark"><svg viewBox="-2 0 122 122" fill="#fff" aria-hidden="true"><path d="M17.0 88.5L16.8 84.3L16.8 80.1L16.8 75.9L16.8 71.8L17.0 67.7L17.2 63.6L17.5 59.5L17.9 55.4L18.3 51.4L18.8 47.4L19.3 43.3L19.9 39.3L20.6 35.3L21.4 31.3A7.5 7.5 0 0 0 6.6 28.7L6.0 33.2L5.6 37.6L5.3 42.0L5.2 46.4L5.1 50.8L5.2 55.1L5.5 59.5L5.9 63.9L6.4 68.2L7.1 72.5L7.9 76.8L8.8 81.1L9.9 85.3L11.0 89.5A3.0 3.0 0 0 0 17.0 88.5Z"/><path d="M27.0 91.7L29.0 86.1L31.0 80.5L33.1 75.0L35.3 69.6L37.6 64.2L40.0 58.9L42.4 53.6L45.0 48.4L47.7 43.2L50.4 38.1L53.3 33.1L56.2 28.0L59.2 23.1L62.3 18.2A8.2 8.2 0 0 0 48.1 9.9L45.3 15.3L42.6 20.9L40.1 26.4L37.7 32.0L35.4 37.7L33.3 43.4L31.3 49.1L29.5 54.9L27.7 60.7L26.2 66.5L24.7 72.4L23.4 78.3L22.2 84.3L21.2 90.3A3.0 3.0 0 0 0 27.0 91.7Z"/><path d="M35.2 98.3L39.3 93.4L43.5 88.5L47.8 83.8L52.2 79.2L56.7 74.7L61.2 70.3L65.8 65.9L70.5 61.7L75.3 57.6L80.1 53.6L85.1 49.7L90.1 45.9L95.2 42.2L100.4 38.6A8.5 8.5 0 0 0 90.1 25.1L85.1 29.4L80.1 33.9L75.3 38.4L70.6 43.1L66.0 47.8L61.5 52.7L57.2 57.6L53.0 62.6L48.9 67.8L44.9 73.0L41.1 78.3L37.4 83.8L33.8 89.3L30.3 94.9A3.0 3.0 0 0 0 35.2 98.3Z"/><path d="M40.2 107.0L45.1 104.3L50.1 101.6L55.1 99.1L60.1 96.7L65.1 94.4L70.2 92.2L75.3 90.2L80.5 88.2L85.7 86.4L90.9 84.8L96.2 83.2L101.5 81.7L106.8 80.4L112.2 79.2A8.2 8.2 0 0 0 107.9 63.2L102.3 65.1L96.8 67.1L91.3 69.3L85.9 71.5L80.6 74.0L75.4 76.6L70.3 79.3L65.2 82.1L60.2 85.1L55.4 88.3L50.6 91.5L45.9 94.9L41.3 98.5L36.7 102.1A3.0 3.0 0 0 0 40.2 107.0Z"/><path d="M41.7 117.0L45.9 116.4L50.1 116.0L54.2 115.6L58.3 115.3L62.4 115.2L66.5 115.1L70.6 115.1L74.6 115.1L78.7 115.3L82.7 115.6L86.7 115.9L90.7 116.3L94.8 116.8L98.8 117.4A7.5 7.5 0 0 0 100.8 102.6L96.3 102.2L91.8 101.9L87.4 101.8L82.9 101.9L78.5 102.1L74.1 102.5L69.7 103.1L65.4 103.8L61.1 104.6L56.8 105.7L52.6 106.8L48.4 108.1L44.2 109.6L40.1 111.2A3.0 3.0 0 0 0 41.7 117.0Z"/></svg></div>Elucetic</div>
-  <div class="right">
-    <span class="phase starting" id="phase"><span class="dot"></span><span id="phaseText">Starting…</span></span>
-    <button class="icon-btn" id="updBtn" title="Updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
-    <button class="icon-btn" id="theme" title="Switch light / dark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2v16a8 8 0 0 1 0-16z"/></svg></button>
-    <button class="btn btn-stop" id="stop" title="Stop every Elucetic app and close Elucetic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>Stop Elucetic</button>
-  </div>
-</header>
-
-<main>
-  <h1>Welcome</h1>
-  <p class="lead">Choose where to work</p>
-  <div id="banner"></div>
-  <div class="grid" id="grid"></div>
-  <details class="activity" id="activity">
-    <summary id="actSummary">Activity</summary>
-    <div class="log" id="log"></div>
-  </details>
-</main>
-
-<footer><span class="pill" id="ver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><span>Elucetic Platform · only on this computer</span></span></footer>
-<div class="toast" id="toast"></div>
+<div class="shell"><main class="main"><div class="content" id="view"></div></main></div>
+<div class="toast" id="toast" role="status"></div>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <div class="overlay" id="overlay"><div id="overlayBody"></div></div>
-
+<script src="scene.js"></script>
+<script src="welcome.js"></script>
 <script>
 "use strict";
 const TOKEN = "{{TOKEN}}";
 
+const UPD_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>`;
+const OK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`;
+const BANG_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v8"/><path d="M12 18.5v.5"/></svg>`;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const bytes = n => n >= 1e12 ? (n / 1e12).toFixed(1) + " TB" : n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round(n / 1e6) + " MB";
+let S = null, O = null, lastBanner = "", stopping = false, updating = "", failures = 0, notesOpen = false;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, cache: "no-store",
+    headers: { "X-Elucetic-Token": TOKEN, ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+  if (r.status === 403) { location.reload(); throw new Error("reloading"); } // Elucetic was restarted: new page token
+  if (r.status === 401) { location.replace("/signin"); throw new Error("signed out"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok && !("ok" in data)) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function toast(msg, ms = 3600) {
+  const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+const POWER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>`;
+const list = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+const JOB = { junior: "Junior analyst", senior: "Senior analyst", manager: "Manager", admin: "Administrator" };
+function put(el, html) { if (el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; } }
+function put(el, html) { if (el && el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; } }
+
+/* ---- which page ---------------------------------------------------------- */
+const SETS = { general: "General", customise: "Customise", people: "People", remote: "Other computers", account: "Your account", updates: "Updates", activity: "Activity", about: "About" };
+function at() { const h = location.hash.slice(1); if (h === "people") return "settings/people"; if (h === "collect") return h; const m = /^settings(?:\/(\w+))?$/.exec(h); return m ? "settings/" + (SETS[m[1]] ? m[1] : "customise") : "overview"; }
+const head = (t, sub, x = "") => `<div class="hd"><div><h1>${t}</h1><p>${sub}</p></div>${x}</div>`;
+let where = "", shown = "";
+function go() {
+  const p = at(); if (p === where) return; where = p; if (p !== "overview") document.documentElement.classList.remove("calm"); shown = ""; Look.preview(null); Welcome.stop(); document.documentElement.classList.remove("opening", "rising");
+  document.title = "Elucetic" + (p === "overview" ? "" : p === "collect" ? " Collect" : ", " + SETS[p.slice(9)].toLowerCase());
+  if (p === "overview") { $("#view").innerHTML = `<div id="over"></div>`; if (first === false) askOver(); }
+  else if (p === "collect") $("#view").innerHTML = head("Collect evidence from a Windows PC", "Memory, files Windows leaves behind, or a whole disk. A hash of everything is recorded.") + `<div class="two"><section class="panel" id="cbox"></section><aside class="panel"><h2>How it goes</h2><ol class="steps"><li>Memory first: it is gone when the PC goes off.</li><li>Then triage, and the disk if you asked for it.</li><li>Everything gets a SHA-256 hash, so a change shows later.</li><li>Open Forensics and add the collection to a case.</li></ol><p class="note">It needs administrator rights to read memory. Windows asks for them.</p></aside></div>`;
+  else {
+    const k = p.slice(9);
+    $("#view").innerHTML = `<div class="set">${snav(k)}<div id="page"></div></div>`;
+    ({ general, customise, people: () => { $("#page").innerHTML = head("People", "Who works here, and what each may do in Watch and Respond") + `<section class="panel" id="pbox"></section><section class="panel" id="sbox"></section>`; if (S) people(); }, account: () => { $("#page").innerHTML = head("Your account", "Your password and how you sign in") + `<div id="abox"></div>`; if (S) account(); }, remote: () => { $("#page").innerHTML = head("Other computers", "Let people on your network open Elucetic in their own browser") + `<div id="rbox"></div>`; if (S) remote(); }, updates: () => { $("#page").innerHTML = head("Updates", "Nothing is installed until you say so") + `<section class="panel" id="ubox"></section>`; if (S) updatesPage(); }, activity: () => { $("#page").innerHTML = head("Activity", "What Elucetic has been doing since it started") + `<section class="panel"><div class="log" id="log"></div><p class="note">The whole record is in <code>Elucetic Home\\logs\\elucetic.log</code>.</p></section>`; if (S) drawLog(); }, about })[k]();
+  }
+  if (S && p === "collect") openCollect(S.apps.find(x => x.id === "collect") || {});
+  if (S) render();
+  if (first === false) Look.turn(1); $("#view").scrollTop = 0;
+}
+function drawLog() { const l = $("#log"), html = (S.log || []).map(l => `<div><span class="t">${esc(l.t)}</span>  <span class="${l.level}">${esc(l.text)}</span></div>`).join("") || `<div class="t">Nothing yet.</div>`; if (l.dataset.was !== html) { put(l, html); l.scrollTop = l.scrollHeight; } }
+let fresh = true;
+function render() {
+  if (fresh) { fresh = false; where = ""; go(); return; }
+  if (where === "overview") overview(); else if (where === "settings/general") general(); else if (where === "settings/about") about();
+  if ($("#log")) drawLog();
+  if (where === "settings/account") account();
+  if ($("#sbox")) signinBox();
+  if ($("#stop")) $("#stop").disabled = S.phase === "stopping" || S.phase === "stopped";
+  renderUpdate();
+}
+
+/* ---- overview ------------------------------------------------------------ */
+const SEV = ["", "Low", "Medium", "High", "Critical"], WATCH = "http://127.0.0.1:8795/", RESPOND = "http://127.0.0.1:8775/", FOREN = "http://127.0.0.1:8770/", OFFEN = "http://127.0.0.1:8765/";
+const num = n => Number(n || 0).toLocaleString("en-ZA").replace(/,/g, " "), some = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`;
+const hm = t => { const d = new Date(t); return isNaN(d) || d.getFullYear() < 2000 ? "" : d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }); };
+const lamp = (c, t) => `<span class="lamp ${c}">${esc(t)}</span>`;
+const table = (hs, rows, none) => rows.length ? `<table><thead><tr>${hs.map(h => `<th${h[0] === ">" ? ' class="r"' : ""}>${h.replace(">", "")}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${hs[i][0] === ">" ? ' class="r"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="none">${none}</p>`;
+const link = (u, t) => `<a href="${esc(u)}">${esc(t)}</a>`;
+const SUN = `<svg class="lsun" viewBox="-78 -10 216 116" aria-hidden="true"><defs><radialGradient id="sg" gradientUnits="userSpaceOnUse" cx="30" cy="104" r="108"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#ffe6a0"/><stop offset="1" stop-color="#ffb95c"/></radialGradient></defs><g transform="rotate(-41 30 104)" fill="url(#sg)"><path d="M17.0 88.5L16.8 84.3L16.8 80.1L16.8 75.9L16.8 71.8L17.0 67.7L17.2 63.6L17.5 59.5L17.9 55.4L18.3 51.4L18.8 47.4L19.3 43.3L19.9 39.3L20.6 35.3L21.4 31.3A7.5 7.5 0 0 0 6.6 28.7L6.0 33.2L5.6 37.6L5.3 42.0L5.2 46.4L5.1 50.8L5.2 55.1L5.5 59.5L5.9 63.9L6.4 68.2L7.1 72.5L7.9 76.8L8.8 81.1L9.9 85.3L11.0 89.5A3.0 3.0 0 0 0 17.0 88.5Z"/><path d="M27.0 91.7L29.0 86.1L31.0 80.5L33.1 75.0L35.3 69.6L37.6 64.2L40.0 58.9L42.4 53.6L45.0 48.4L47.7 43.2L50.4 38.1L53.3 33.1L56.2 28.0L59.2 23.1L62.3 18.2A8.2 8.2 0 0 0 48.1 9.9L45.3 15.3L42.6 20.9L40.1 26.4L37.7 32.0L35.4 37.7L33.3 43.4L31.3 49.1L29.5 54.9L27.7 60.7L26.2 66.5L24.7 72.4L23.4 78.3L22.2 84.3L21.2 90.3A3.0 3.0 0 0 0 27.0 91.7Z"/><path d="M35.2 98.3L39.3 93.4L43.5 88.5L47.8 83.8L52.2 79.2L56.7 74.7L61.2 70.3L65.8 65.9L70.5 61.7L75.3 57.6L80.1 53.6L85.1 49.7L90.1 45.9L95.2 42.2L100.4 38.6A8.5 8.5 0 0 0 90.1 25.1L85.1 29.4L80.1 33.9L75.3 38.4L70.6 43.1L66.0 47.8L61.5 52.7L57.2 57.6L53.0 62.6L48.9 67.8L44.9 73.0L41.1 78.3L37.4 83.8L33.8 89.3L30.3 94.9A3.0 3.0 0 0 0 35.2 98.3Z"/><path d="M40.2 107.0L45.1 104.3L50.1 101.6L55.1 99.1L60.1 96.7L65.1 94.4L70.2 92.2L75.3 90.2L80.5 88.2L85.7 86.4L90.9 84.8L96.2 83.2L101.5 81.7L106.8 80.4L112.2 79.2A8.2 8.2 0 0 0 107.9 63.2L102.3 65.1L96.8 67.1L91.3 69.3L85.9 71.5L80.6 74.0L75.4 76.6L70.3 79.3L65.2 82.1L60.2 85.1L55.4 88.3L50.6 91.5L45.9 94.9L41.3 98.5L36.7 102.1A3.0 3.0 0 0 0 40.2 107.0Z"/><path d="M41.7 117.0L45.9 116.4L50.1 116.0L54.2 115.6L58.3 115.3L62.4 115.2L66.5 115.1L70.6 115.1L74.6 115.1L78.7 115.3L82.7 115.6L86.7 115.9L90.7 116.3L94.8 116.8L98.8 117.4A7.5 7.5 0 0 0 100.8 102.6L96.3 102.2L91.8 101.9L87.4 101.8L82.9 101.9L78.5 102.1L74.1 102.5L69.7 103.1L65.4 103.8L61.1 104.6L56.8 105.7L52.6 106.8L48.4 108.1L44.2 109.6L40.1 111.2A3.0 3.0 0 0 0 41.7 117.0Z"/></g></svg>`;
+
+// The sentence at the top: the most urgent thing first.
+function headline(w, r, f) {
+  const up = S.apps.filter(a => a.kind !== "tool"), by = s => up.filter(a => a.status.state === s).map(a => a.name), late = by("starting");
+  if (S.phase === "stopping") return "Elucetic is stopping.";
+  if (S.phase === "starting") return late.length === up.length ? "Your apps are starting." : late.length ? `${list(late)} ${late.length === 1 ? "is" : "are"} still starting.` : "Nearly ready.";
+  if (!O) return "Checking your apps.";
+  const say = [], bad = by("down").concat(by("failed"));
+  if (bad.length) say.push(`${list(bad)} ${bad.length === 1 ? "isn't" : "aren't"} running.`);
+  if (w && w.urgent) say.push(`${some(w.urgent, "alert needs", "alerts need")} you.`);
+  if (r && r.late) say.push(`${some(r.late, "incident is", "incidents are")} late.`); else if (r && r.free) say.push(`${some(r.free, "incident has", "incidents have")} no owner.`);
+  if (say.length < 2 && f && f.urgent) say.push(`${some(f.urgent, "finding", "findings")} to look at first.`);
+  if (late.length) say.push(`${list(late)} ${late.length === 1 ? "is" : "are"} starting.`);
+  return say.slice(0, 2).join("<br>") || "Everything is running.<br>Nothing needs you right now.";
+}
+const kpi = (href, k, v, foot, need) => `<a class="kpi${need ? " need" : ""}" href="${href}"><span>${k}</span><b>${v}</b><span>${foot}</span></a>`;
+function chart(w) {
+  const all = Object.entries(w.lines || {}).map(([id, v]) => ({ id, v, n: v.reduce((a, b) => a + b, 0) })), dev = id => w.devices.find(d => d.id === id);
+  const hot = all.filter(x => (dev(x.id) || {}).worst >= 3).sort((a, b) => b.n - a.n)[0], rest = all.filter(x => x !== hot).sort((a, b) => b.n - a.n), top = rest.shift();
+  const S3 = []; // from the bottom up
+  if (rest.length === 1) S3.push({ c: "--line-2", name: (dev(rest[0].id) || {}).name || "Removed device", v: rest[0].v });
+  else if (rest.length) S3.push({ c: "--line-2", name: "Others", v: rest[0].v.map((_, i) => rest.reduce((a, x) => a + x.v[i], 0)) });
+  if (top) S3.push({ c: "--line-1", name: (dev(top.id) || {}).name || "Removed device", v: top.v });
+  if (hot) S3.push({ c: "--need", name: dev(hot.id).name, v: hot.v });
+  if (!S3.length) return ["", `<p class="none">No log lines in the last 24 hours.</p>`];
+  const n = 48, sum = Array.from({ length: n }, (_, i) => S3.reduce((a, x) => a + x.v[i], 0)), max = Math.max(4, ...sum), X = i => i * 1000 / (n - 1), Y = v => 199 - v / max * 185;
+  let low = Array(n).fill(0), out = "";
+  for (const x of S3) { const hi = low.map((a, i) => a + x.v[i]); out += `<path d="M${hi.map((v, i) => `${X(i).toFixed(0)} ${Y(v).toFixed(1)}`).join("L")}L${low.map((v, i) => `${X(i).toFixed(0)} ${Y(v).toFixed(1)}`).reverse().join("L")}Z" style="fill:var(${x.c})"/>`; low = hi; }
+  const now = Date.now(), clock = i => new Date(now - (47 - i) * 18e5).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const tips = sum.map((v, i) => `<rect x="${(i * 1000 / n).toFixed(1)}" y="0" width="${(1000 / n).toFixed(1)}" height="200"><title>${clock(i)}\n${[...S3].reverse().map(x => `${esc(x.name)}: ${num(x.v[i])}`).join("\n")}</title></rect>`).join("");
+  return [[...S3].reverse().map(x => `<span class="key" style="--c:var(${x.c})">${esc(x.name)}</span>`).join(""), `<div class="plot"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" role="img" aria-label="Log lines per half hour, ${num(sum.reduce((a, b) => a + b, 0))} in 24 hours"><g class="grid"><path d="M0 14H1000M0 106.500H1000M0 199.500H1000"/></g>${out}<g class="tips">${tips}</g></svg><span class="top">${num(max)}</span></div><div class="axis">${[0, 12, 24, 36, 47].map(i => `<span>${i === 47 ? "now" : clock(i)}</span>`).join("")}</div>`];
+}
+/* ---- the other setups of this page ---- */
+const hello = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? "Good morning" : h >= 12 && h < 18 ? "Good afternoon" : h >= 18 && h < 23 ? "Good evening" : "Working late"; };
+const FEATHERS = `<path d="M17.0 88.5L16.8 84.3L16.8 80.1L16.8 75.9L16.8 71.8L17.0 67.7L17.2 63.6L17.5 59.5L17.9 55.4L18.3 51.4L18.8 47.4L19.3 43.3L19.9 39.3L20.6 35.3L21.4 31.3A7.5 7.5 0 0 0 6.6 28.7L6.0 33.2L5.6 37.6L5.3 42.0L5.2 46.4L5.1 50.8L5.2 55.1L5.5 59.5L5.9 63.9L6.4 68.2L7.1 72.5L7.9 76.8L8.8 81.1L9.9 85.3L11.0 89.5A3.0 3.0 0 0 0 17.0 88.5Z"/><path d="M27.0 91.7L29.0 86.1L31.0 80.5L33.1 75.0L35.3 69.6L37.6 64.2L40.0 58.9L42.4 53.6L45.0 48.4L47.7 43.2L50.4 38.1L53.3 33.1L56.2 28.0L59.2 23.1L62.3 18.2A8.2 8.2 0 0 0 48.1 9.9L45.3 15.3L42.6 20.9L40.1 26.4L37.7 32.0L35.4 37.7L33.3 43.4L31.3 49.1L29.5 54.9L27.7 60.7L26.2 66.5L24.7 72.4L23.4 78.3L22.2 84.3L21.2 90.3A3.0 3.0 0 0 0 27.0 91.7Z"/><path d="M35.2 98.3L39.3 93.4L43.5 88.5L47.8 83.8L52.2 79.2L56.7 74.7L61.2 70.3L65.8 65.9L70.5 61.7L75.3 57.6L80.1 53.6L85.1 49.7L90.1 45.9L95.2 42.2L100.4 38.6A8.5 8.5 0 0 0 90.1 25.1L85.1 29.4L80.1 33.9L75.3 38.4L70.6 43.1L66.0 47.8L61.5 52.7L57.2 57.6L53.0 62.6L48.9 67.8L44.9 73.0L41.1 78.3L37.4 83.8L33.8 89.3L30.3 94.9A3.0 3.0 0 0 0 35.2 98.3Z"/><path d="M40.2 107.0L45.1 104.3L50.1 101.6L55.1 99.1L60.1 96.7L65.1 94.4L70.2 92.2L75.3 90.2L80.5 88.2L85.7 86.4L90.9 84.8L96.2 83.2L101.5 81.7L106.8 80.4L112.2 79.2A8.2 8.2 0 0 0 107.9 63.2L102.3 65.1L96.8 67.1L91.3 69.3L85.9 71.5L80.6 74.0L75.4 76.6L70.3 79.3L65.2 82.1L60.2 85.1L55.4 88.3L50.6 91.5L45.9 94.9L41.3 98.5L36.7 102.1A3.0 3.0 0 0 0 40.2 107.0Z"/><path d="M41.7 117.0L45.9 116.4L50.1 116.0L54.2 115.6L58.3 115.3L62.4 115.2L66.5 115.1L70.6 115.1L74.6 115.1L78.7 115.3L82.7 115.6L86.7 115.9L90.7 116.3L94.8 116.8L98.8 117.4A7.5 7.5 0 0 0 100.8 102.6L96.3 102.2L91.8 101.9L87.4 101.8L82.9 101.9L78.5 102.1L74.1 102.5L69.7 103.1L65.4 103.8L61.1 104.6L56.8 105.7L52.6 106.8L48.4 108.1L44.2 109.6L40.1 111.2A3.0 3.0 0 0 0 41.7 117.0Z"/>`;
+// A calm view: sky, hills, and the Wing as the sun behind them, in the colours of the theme. Nothing in it moves.
+const VIEW = { // sky from the top down, hills from far to near, sun from the middle out, words, stars, how high the sun is
+  fluent: [["#0a1118", "#0f2030", "#16395a", "#1f6fa8"], ["#17334a", "#102435", "#0a1722"], ["#f2fbff", "#60cdff", "#1f78b4"], "#ffffff", .6, .8], fluentlight: [["#b9daf5", "#d3e7f8", "#eaf4fc", "#fff7e6"], ["#b5d3ea", "#86b3d8", "#5a8fbe"], ["#ffffff", "#ffe3a3", "#f5b04d"], "#1a1a1a", 0, .76],
+  violet: [["#0b0914", "#171033", "#2a1a5e", "#5a3aa8"], ["#2f2358", "#1e1739", "#110d22"], ["#f6f0ff", "#bda8ff", "#6d4aff"], "#f4f3f8", .8, .8], violetlight: [["#d6cef9", "#e4def9", "#f1ecfd", "#fff6f0"], ["#cfc6ec", "#a99bdb", "#7c69c2"], ["#ffffff", "#e2d6ff", "#a78bff"], "#1b1928", 0, .76],
+  dawn: [["#8f9fd4", "#c9b3d6", "#f7c0b4", "#ffdcae"], ["#c79bb8", "#8d6392", "#553158"], ["#fffbe8", "#ffc26b", "#ff9a5f"], "#2c1833", 0, .82], day: [["#69bfe0", "#a9dcea", "#dcf1f0", "#fff4d2"], ["#a3cfcf", "#5f9fa7", "#28697a"], ["#ffffff", "#ffeaa0", "#ffc64f"], "#0b2f3b", 0, .74],
+  dusk: [["#1b2750", "#5a4278", "#b85f6b", "#ffb56e"], ["#5d4672", "#382f59", "#191a39"], ["#fff0cf", "#ff9a5f", "#e64f5a"], "#ffffff", .3, .84], night: [["#040b16", "#0a1b2d", "#123347", "#1c4a5b"], ["#17394a", "#0d2633", "#06141d"], ["#f4fbff", "#a9cfe0", "#5f8ea6"], "#f1f8fa", 1, .78],
+  ops: [["#070a0e", "#0c131b", "#12202c", "#1c3444"], ["#182633", "#101a24", "#0a1017"], ["#e8f6ff", "#69c3ff", "#24618c"], "#e9eef4", .7, .8], portal: [["#dfe8f3", "#e9eff6", "#f3f6fa", "#ffffff"], ["#cfdcea", "#a9bfd8", "#6f90b5"], ["#ffffff", "#ffdf9e", "#f2a33a"], "#18212e", 0, .76],
+  graphite: [["#0b0c0e", "#121416", "#1a1d20", "#282d31"], ["#24282c", "#191c1f", "#101214"], ["#ffffff", "#c9d3dc", "#6b7884"], "#eef1f3", .45, .8], gold: [["#000000", "#070502", "#171006", "#33240c"], ["#241a0a", "#130d05", "#050402"], ["#fff0c4", "#e9c167", "#a06d18"], "#fbf6ea", .4, .78], contrast: [["#000", "#000", "#000", "#000"], ["#000", "#000", "#000"], ["#ffe500", "#ffe500", "#ffe500"], "#ffffff", 0, .8] };
+function view() {
+  const k = document.documentElement.dataset.skin;
+  const [sky, hill, sun, , stars, high] = skyNow(); let z = 9; const R = () => (z = z * 16807 % 2147483647) / 2147483647;
+  const ridge = (b, a, f, p) => { let d = `M0 900`; for (let x = 0; x <= 1600; x += 40) d += `L${x} ${(b + Math.sin(x / 1600 * Math.PI * f + p) * a + Math.sin(x / 1600 * Math.PI * f * 2.3 + p * 2) * a * .3).toFixed(0)}`; return d + "L1600 900Z"; };
+  return `<svg class="view" viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><defs><linearGradient id="vs" x1="0" y1="0" x2="0" y2="1">${sky.map((c, i) => `<stop offset="${[0, .36, .66, .9][i]}" stop-color="${c}"/>`).join("")}</linearGradient><radialGradient id="vw" gradientUnits="userSpaceOnUse" cx="30" cy="104" r="108">${sun.map((c, i) => `<stop offset="${[0, .45, 1][i]}" stop-color="${c}"/>`).join("")}</radialGradient><radialGradient id="vg"><stop offset="0" stop-color="${sun[1]}" stop-opacity=".55"/><stop offset="1" stop-color="${sun[1]}" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1600" height="900" fill="url(#vs)"/>${stars ? Array.from({ length: 90 }, () => `<circle cx="${(R() * 1600).toFixed(0)}" cy="${(R() * 480).toFixed(0)}" r="${(.7 + R() * 1.2).toFixed(1)}" fill="#fff" opacity="${(stars * (.2 + R() * .6)).toFixed(2)}"/>`).join("") : ""}${k === "contrast" ? "" : `<circle cx="1330" cy="${900 * high}" r="620" fill="url(#vg)"/>`}
+    <g transform="translate(1330 ${900 * high}) rotate(-41) scale(5.5) translate(-30 -104)" fill="url(#vw)">${FEATHERS}</g>${k === "contrast" ? "" : [[640, 46, 1.7, .5], [712, 42, 2.3, 2.1], [790, 32, 1.3, 4.2]].map((q, i) => `<path d="${ridge(...q)}" fill="${hill[i]}"/>`).join("")}</svg>`;
+}
+const APPSAY = a => a.status.state === "up" ? a.line || a.description : a.kind === "tool" ? "Gather evidence" : a.status.state === "starting" ? "Starting" : a.status.why ? "Didn't start: " + a.status.why : "Not running";
+// Who needs somebody, and the sentence about it, for the setups that say it in words.
+function tale() {
+  const f = O && O.forensics, hot = a => a.status.state === "up" && (a.need || a.id === "forensics" && f && f.urgent > 0), tell = a => a.id === "forensics" && hot(a) && !a.need ? some(f.urgent, "urgent finding", "urgent findings") : APPSAY(a), need = S.apps.filter(hot), bad = S.apps.filter(a => ["down", "failed"].includes(a.status.state)), late = S.apps.filter(a => a.status.state === "starting"), low = s => s.charAt(0).toLowerCase() + s.slice(1);
+  const say = S.phase === "stopping" ? "Elucetic is stopping." : S.phase === "starting" || late.length ? `${late.length > 3 ? "Your apps are" : late.length ? list(late.map(a => a.name)) + (late.length === 1 ? " is" : " are") : "Nearly there, everything is"} starting.` : (bad.length ? `${list(bad.map(a => a.name))} ${bad.length === 1 ? "isn't" : "aren't"} running. ` : "") + (need.length ? need.map(a => `${a.name} has ${low(tell(a))}.`).join(" ") + " Nothing else needs you." : bad.length ? "" : O ? "Everything is running, and nothing needs you." : "Everything is running.");
+  return { say, hot, tell };
+}
+// The view in the pictures, on its way from one time of day to the next.
+let sky = null, skyLast = null, skyTurn = 0;
+const mixHex = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+const skyMix = (A, B, k) => A.map((a, i) => Array.isArray(a) ? a.map((c, n) => mixHex(c, B[i][n], k)) : typeof a === "string" ? mixHex(a, B[i], Math.max(0, Math.min(1, (k - .4) * 5))) : a + (B[i] - a) * k);
+const skyNow = () => sky || VIEW[document.documentElement.dataset.skin] || VIEW.ops;
+addEventListener("elucetic-part", () => {
+  const A = skyLast, B = VIEW[document.documentElement.dataset.skin], mine = ++skyTurn; let t0 = 0;
+  if (at() === "overview" && S && document.documentElement.dataset.setup === "daylight") daylight();
+  if (!A || !(at() === "settings/customise" || $("#calm"))) { sky = null; return; }
+  const draw = () => { skyLast = skyNow(); if ($("#calm")) put($("#sky"), view()); else for (const k of ["minimal", "daylight"]) { const el = $(`[data-tune="setup ${k}"] svg`); if (el) el.outerHTML = draft(k); } };
+  const step = ms => { if (mine !== skyTurn) return; t0 = t0 || ms; const k = Math.min(1, (ms - t0) / 900); sky = k < 1 ? skyMix(A, B, k * k * (3 - 2 * k)) : null; draw(); if (k < 1) requestAnimationFrame(step); };
+  if (!document.documentElement.classList.contains("blending")) { sky = null; draw(); if ($("#calm")) calm(); return; } // less movement
+  sky = A; if ($("#calm")) calm(); requestAnimationFrame(step);
+});
+function calm() { // minimalistic
+  const { say, hot, tell } = tale();
+  if (!$("#calm")) $("#over").innerHTML = `<div id="calm"><div id="sky"></div><header><a class="cm" href="#" aria-label="Elucetic">${Look.mark}Elucetic</a><nav aria-label="Elucetic"><button type="button" class="lfind">Search</button><a href="#settings">Customise</a><a href="#settings/activity">Activity</a><a href="#settings/general">Settings</a><button type="button" id="stop">Stop Elucetic</button></nav></header><div class="cb"><nav class="cl" id="cl" aria-label="Apps"></nav><div><h1 id="hi"></h1><p id="line" role="status"></p><div id="banner"></div></div></div></div>`;
+  put($("#sky"), view()); skyLast = skyNow(); $("#calm").style.setProperty("--ink", (VIEW[document.documentElement.dataset.skin] || VIEW.ops)[3]);
+  put($("#hi"), hello().replace(" ", "<br>")); put($("#line"), esc(say));
+  put($("#cl"), S.apps.map(a => { const st = a.status.state, on = st === "up" || a.kind === "tool", bad = ["down", "failed"].includes(st) && S.phase === "running"; return `<div class="${hot(a) ? "need" : on ? "" : "off"}"><a ${on ? `href="${a.kind === "tool" ? "#collect" : esc(a.url)}"` : ""}>${Look.icons[a.id] || Look.icons.other}<span><b>${esc(a.name)}</b><small>${esc(tell(a))}</small></span></a>${bad ? `<button class="btn small" data-start="${esc(a.id)}">Start again</button>` : ""}</div>`; }).join(""));
+}
+// Daylight, the first look: a landscape, and the apps in a bar along the bottom.
 const ICONS = {
+  forensics: `<svg viewBox="0 0 52 52"><circle cx="21" cy="21" r="17" fill="currentColor"/><circle cx="21" cy="21" r="11" class="cut"/>
+    <path d="M15.5 22c0-3.2 2.5-5.6 5.5-5.6s5.5 2.4 5.5 5.6M18.5 22c0-1.5 1.1-2.6 2.5-2.6s2.5 1.1 2.5 2.6v2M15.8 25.8c.4.7.9 1.3 1.5 1.8M21 22v3.5c0 1 .6 1.9 1.5 2.3" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    <path d="M34 34l10 10" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/></svg>`,
+  offense: `<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="18" fill="currentColor"/><circle cx="26" cy="26" r="11" class="cut"/><circle cx="26" cy="26" r="5.5" fill="currentColor"/>
+    <path d="M26 2v10M26 40v10M2 26h10M40 26h10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`,
+  console: `<svg viewBox="0 0 52 52"><rect x="4" y="8" width="44" height="36" rx="8" fill="currentColor"/><rect x="9" y="15" width="34" height="24" rx="4" class="cut"/>
+    <path d="M15 22l5 4-5 4" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 31h10" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+  vault: `<svg viewBox="0 0 52 52"><path d="M16 22v-6a10 10 0 0 1 20 0v6" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="8" y="21" width="36" height="27" rx="7" fill="currentColor"/><circle cx="26" cy="32.5" r="4" class="cut"/><rect x="24.3" y="34" width="3.4" height="7" rx="1.7" class="cut"/></svg>`,
+  collect: `<svg viewBox="0 0 52 52"><rect x="6" y="20" width="40" height="26" rx="7" fill="currentColor"/><rect x="12" y="30" width="28" height="9" rx="3" class="cut"/>
+    <path d="M26 4v18M18 15l8 8 8-8" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  watch: `<svg viewBox="0 0 52 52"><rect x="4" y="7" width="44" height="32" rx="8" fill="currentColor"/><path d="M10 24h8l4-9 7 17 4-8h9" class="cuts" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17 46h18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`,
+  respond: `<svg viewBox="0 0 52 52"><path d="M26 4l19 8v13c0 12-8 20-19 23C15 45 7 37 7 25V12z" fill="currentColor"/><path d="M17 26l6.5 6.5L36 19" class="cuts" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  default: `<svg viewBox="0 0 52 52"><rect x="8" y="8" width="16" height="16" rx="4" fill="currentColor"/><rect x="28" y="8" width="16" height="16" rx="4" fill="currentColor" opacity=".7"/>
+    <rect x="8" y="28" width="16" height="16" rx="4" fill="currentColor" opacity=".7"/><rect x="28" y="28" width="16" height="16" rx="4" fill="currentColor"/></svg>`,
+};
+const INK = { dawn: "#ffffff", day: "#0b2f3b", dusk: "#ffffff", night: "#f1f8fa", gold: "#fbf6ea", ops: "#e9eef4", portal: "#13233a", graphite: "#eef1f3", contrast: "#ffffff", violet: "#f4f3f8", violetlight: "#1b1928", fluent: "#ffffff", fluentlight: "#14222e" };
+let opened = false;
+// Whether an opening may play: once each time Elucetic starts, because every start has a new token.
+function opening() {
+  let id = 7, play = false; if (opened) return false; opened = true; for (const c of TOKEN) id = (id * 31 + c.charCodeAt(0)) >>> 0;
+  try { play = localStorage.getItem("elucetic-intro") !== String(id); localStorage.setItem("elucetic-intro", String(id)); } catch (e) {}
+  return play && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function daylight() {
+  const { say, hot, tell } = tale(), root = document.documentElement;
+  if (!$("#dayl")) {
+    $("#over").innerHTML = `<div id="dayl"><canvas id="sky" aria-hidden="true"></canvas><i id="shade" aria-hidden="true"></i><svg id="art" preserveAspectRatio="none" aria-hidden="true"></svg><header><a class="cm" href="#" aria-label="Elucetic">${Look.mark}Elucetic</a><nav aria-label="Elucetic"><button type="button" class="lfind">Search</button><a href="#settings/people">People</a><a href="#settings/activity">Activity</a><a href="#settings/updates">Updates</a><a href="#settings">Look</a><button type="button" id="stop">Stop Elucetic</button></nav></header><main><h1 id="hi"></h1><p id="line" role="status"></p><div id="banner"></div></main><nav class="dock" id="dk" aria-label="Apps"></nav><div id="opening" aria-hidden="true">Elucetic</div></div>`;
+    Scene.fresh();
+    if (opening()) { root.classList.add("opening"); Look.ready(); document.fonts.load('640 60px "Bricolage"').then(() => $("#dayl") ? Scene.play(() => {}) : root.classList.remove("opening"), () => root.classList.remove("opening")); }
+  }
+  $("#dayl").style.setProperty("--ink", INK[root.dataset.skin] || "#fff"); put($("#hi"), Scene.greeting().replace(" ", "<br>")); put($("#line"), esc(say));
+  put($("#dk"), S.apps.map(a => { const st = a.status.state, on = st === "up" || a.kind === "tool", bad = ["down", "failed"].includes(st) && S.phase === "running"; return `<div class="cell ${hot(a) ? "lit" : on ? "" : "off"}"><a class="app" ${on ? `href="${a.kind === "tool" ? "#collect" : esc(a.url)}"` : ""}>${ICONS[a.icon] || ICONS.default}<b>${esc(a.name)}</b><span>${esc(tell(a))}</span></a>${bad ? `<button class="btn small" data-start="${esc(a.id)}">Start again</button>` : ""}</div>`; }).join(""));
+}
+// Original: how it looked before Elucetic was rewritten. The apps as tiles, in front of a sky of drifting light (welcome.js).
+const TILES = {
   forensics: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b7bff"/><stop offset="1" stop-color="#5a32f0"/></linearGradient></defs>
     <circle cx="21" cy="21" r="17" fill="url(#gf)"/><circle cx="21" cy="21" r="11" fill="#fff"/>
     <path d="M15.5 22c0-3.2 2.5-5.6 5.5-5.6s5.5 2.4 5.5 5.6M18.5 22c0-1.5 1.1-2.6 2.5-2.6s2.5 1.1 2.5 2.6v2M15.8 25.8c.4.7.9 1.3 1.5 1.8M21 22v3.5c0 1 .6 1.9 1.5 2.3" stroke="#6d4aff" stroke-width="1.7" fill="none" stroke-linecap="round"/>
@@ -204,59 +313,249 @@ const ICONS = {
   collect: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5b83d"/><stop offset="1" stop-color="#ef7d2e"/></linearGradient></defs>
     <rect x="6" y="20" width="40" height="26" rx="7" fill="url(#gk)"/><rect x="12" y="30" width="28" height="9" rx="3" fill="#fff"/>
     <path d="M26 4v18M18 15l8 8 8-8" stroke="url(#gk)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  watch: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d56bff"/><stop offset="1" stop-color="#6a3df0"/></linearGradient></defs>
+    <rect x="4" y="7" width="44" height="32" rx="8" fill="url(#gw)"/><path d="M10 24h8l4-9 7 17 4-8h9" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17 46h18" stroke="url(#gw)" stroke-width="5" stroke-linecap="round"/></svg>`,
+  respond: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fb0ff"/><stop offset="1" stop-color="#3a4df0"/></linearGradient></defs>
+    <path d="M26 4l19 8v13c0 12-8 20-19 23C15 45 7 37 7 25V12z" fill="url(#gr)"/><path d="M17 26l6.5 6.5L36 19" stroke="#fff" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   default: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6bff"/><stop offset="1" stop-color="#3ba7e0"/></linearGradient></defs>
     <rect x="8" y="8" width="16" height="16" rx="4" fill="url(#gd)"/><rect x="28" y="8" width="16" height="16" rx="4" fill="url(#gd)" opacity=".7"/>
     <rect x="8" y="28" width="16" height="16" rx="4" fill="url(#gd)" opacity=".7"/><rect x="28" y="28" width="16" height="16" rx="4" fill="url(#gd)"/></svg>`,
-  power: `<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#8a6bff" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>`,
 };
-const UPD_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>`;
-const OK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`;
-const BANG_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v8"/><path d="M12 18.5v.5"/></svg>`;
-const $ = s => document.querySelector(s);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const bytes = n => n >= 1e12 ? (n / 1e12).toFixed(1) + " TB" : n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round(n / 1e6) + " MB";
-let S = null, lastRender = "", lastBanner = "", stopping = false, updating = "", failures = 0, notesOpen = false;
-
-async function api(path, opts = {}) {
-  const r = await fetch(path, { ...opts, cache: "no-store",
-    headers: { "X-Elucetic-Token": TOKEN, ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
-  if (r.status === 403) { location.reload(); throw new Error("reloading"); } // Elucetic was restarted: new page token
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok && !("ok" in data)) throw new Error(data.error || r.statusText);
-  return data;
+function original() {
+  const { say, hot, tell } = tale(), d = document.documentElement.dataset, own = /^violet/.test(d.skin), I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  if (!$("#orig")) {
+    $("#over").innerHTML = `<div id="orig"><header><a class="ol" href="#"><span class="om">${Look.mark}</span><span class="ow">Elucetic</span></a><nav aria-label="Elucetic"><span class="oph" id="oph" role="status"></span><button type="button" class="oi lfind" title="Search (Ctrl K)" aria-label="Search">${I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/>')}</button><a class="oi" href="#settings/updates" title="Updates" aria-label="Updates">${I('<path d="M21 12a9 9 0 1 1-3-6.700"/><path d="M21 4v5h-5"/>')}</a><button type="button" class="oi" id="half" title="Switch light and dark" aria-label="Switch light and dark" hidden>${I('<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>')}</button><a class="oi" href="#settings" title="Settings" aria-label="Settings">${I('<circle cx="12" cy="12" r="3"/><path d="M12 2.500v3M12 18.500v3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M2.500 12h3M18.500 12h3M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/>')}</a><button type="button" class="btn btn-danger" id="stop">${I('<path d="M12 3v8"/><path d="M6.300 7.300a8 8 0 1 0 11.400 0"/>')}Stop Elucetic</button></nav></header><main><h1>Welcome</h1><p id="line"></p><div id="banner"></div><nav class="ogrid" id="og" aria-label="Apps"></nav><a class="oact" href="#settings/activity">Activity</a></main></div>`;
+    Welcome.sky($("#orig"));
+    if (opening()) { Look.ready(); Welcome.play(); }
+  }
+  $("#half").hidden = !own; $("#half").dataset.skinSet = d.skin === "violet" ? "violetlight" : "violet";
+  const PH = { running: ["g", "Running"], starting: ["l", "Starting"], stopping: ["l", "Stopping"], stopped: ["l", "Stopped"] }[S.phase] || ["l", S.phase], ST = { up: ["g", "Online"], starting: ["l", "Starting"], down: ["n", "Not running"], failed: ["n", "Didn't start"], tool: ["t", "Ready"] };
+  put($("#oph"), `<i class="${PH[0]}"></i>${esc(PH[1])}`); put($("#line"), S.apps.some(hot) || S.phase !== "running" || S.apps.some(a => ["down", "failed"].includes(a.status.state)) ? esc(say) : "Choose where to work");
+  put($("#og"), S.apps.map(a => { const st = a.status.state, tool = a.kind === "tool", on = st === "up" || tool, bad = ["down", "failed"].includes(st) && S.phase === "running", s = tool ? ST.tool : ST[st] || ["l", st], h = hot(a); return `<div class="${h ? "need" : on ? "" : "off"}"><a class="ot" ${on ? `href="${tool ? "#collect" : esc(a.url)}"` : ""}><span class="otile">${TILES[a.icon] || TILES.default}</span><b>${esc(a.name)}</b><span class="od">${esc(on ? tell(a) : a.status.why || a.description)}</span><span class="os"><i class="${h ? "n" : s[0]}"></i>${h ? "Needs you" : esc(s[1])}</span></a>${bad ? `<button class="btn small" data-start="${esc(a.id)}">Start again</button>` : ""}</div>`; }).join(""));
+}
+// Windows: Home in the style of the Settings app, with the same menu down the left as the settings.
+const has = id => !!S && S.apps.some(a => a.id === id); // an app is there when its folder is
+const APPOF = [[WATCH, "watch"], [RESPOND, "respond"], [FOREN, "forensics"], [OFFEN, "offense"]];
+const SICON = { remote: '<rect x="2.500" y="4" width="12" height="9" rx="1.500"/><path d="M5.500 17h6M8.500 13v4"/><rect x="16" y="9" width="5.500" height="11" rx="1.200"/>', "": '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>', general: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/>', customise: '<path d="M4 20c0-3 1.500-4.500 3.500-4.500S11 17 11 18.500 9.500 21 7 21c-1.500 0-3-1-3-1zM10.500 15L19 4.500a1.400 1.400 0 0 1 2 2L12.500 17"/>', account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.500-4 4.500-6 8-6s6.500 2 8 6"/>', people: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18.500 14.500a6.500 6.500 0 0 1 3 5.500"/>', updates: '<path d="M21 12a9 9 0 1 1-3-6.700"/><path d="M21 4v5h-5"/>', activity: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>', about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.800v.2"/>' };
+const sicon = a => `<svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SICON[a]}</svg>`;
+const snav = k => `<nav class="snav" aria-label="Settings"><a class="whome" href="#"${k ? "" : ' aria-current="page"'}>${sicon("")}Overview</a>${Object.entries(SETS).map(([a, t]) => `<a href="#settings/${a}"${a === k ? ' aria-current="page"' : ""}>${sicon(a)}${t}</a>`).join("")}</nav>`;
+function winhome() {
+  const { say, hot, tell } = tale(), go = `<svg class="wgo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`, pic = id => (Look.icons[id] || Look.icons.other), again = a => `<button class="btn small" data-start="${esc(a.id)}">Start again</button>`;
+  if (!$("#whome")) $("#over").innerHTML = `<div class="set" id="whome">${snav("")}<div id="page"><h1>Overview</h1><div class="whero"><span class="wmark">${Look.mark}</span><div><b>Elucetic</b><p id="line" role="status"></p></div><button type="button" class="btn" id="stop">Stop Elucetic</button></div><div id="banner"></div><div class="wtwo"><section class="panel"><h2 id="todoT">Needs you</h2><div id="todo"></div></section><section class="panel"><h2>Your apps</h2><div id="wapps"></div></section></div></div></div>`;
+  const row = (h, url, t, sub, side) => { const id = (APPOF.find(([u]) => url.startsWith(u)) || [])[1]; return `<a class="wrow${h ? " hot" : ""}" data-to="${id}" href="${esc(url)}">${pic(id)}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span><em>${esc(side)}</em>${go}</a>`; }, { first, busy, down } = todo(row);
+  put($("#line"), esc(say)); put($("#todoT"), first.length || down.length || !busy.length ? "Needs you" : "Under way");
+  put($("#todo"), [...down.map(a => `<div class="wrow hot" data-to="${esc(a.id)}">${pic(a.id)}<span><b>${esc(a.name)} isn't running</b><small>${esc(a.status.why || "It stopped")}</small></span>${again(a)}</div>`), ...first, ...busy].slice(0, 8).join("") || `<p class="none">${O ? "Nothing right now. When something does, it shows here." : "Checking your apps."}</p>`);
+  put($("#wapps"), S.apps.map(a => { const st = a.status.state, tool = a.kind === "tool", on = st === "up" || tool, s = tool ? "Ready" : { up: "Running", starting: "Starting", down: "Not running", failed: "Didn't start" }[st] || st, in_ = `${pic(a.id)}<span><b>${esc(a.name)}</b><small>${esc(on ? tell(a) : a.status.why || a.description)}</small></span>${hot(a) ? lamp("n", "Needs you") : lamp(on ? "g" : st === "starting" ? "l" : "n", s)}`; return on ? `<a class="wrow" data-to="${esc(a.id)}" href="${tool ? "#collect" : esc(a.url)}">${in_}${go}</a>` : `<div class="wrow off" data-to="${esc(a.id)}">${in_}</div>`; }).join(""));
+  if ($("#banner").dataset.at !== "whome") { $("#banner").dataset.at = "whome"; lastBanner = null; renderUpdate(); }
+}
+// What somebody has to do, and what is under way, each written by it().
+function todo(it) {
+  const w = O && O.watch, r = O && O.respond, f = O && O.forensics, o = O && O.offense, down = S.apps.filter(a => ["down", "failed"].includes(a.status.state) && S.phase === "running");
+  const first = [...(w ? w.alerts.filter(a => a.open && a.sev >= 3).map(a => it(1, `${WATCH}#alert=${a.id}`, a.title, `${SEV[a.sev]} alert on ${a.dev || "a device"}, ${hm(a.last)}`, "Look at it")) : []), ...(r ? r.incidents.filter(i => i.late || !i.lead).map(i => it(1, `${RESPOND}#incident=${i.id}`, i.title, i.late ? "Incident, past its target" : "Incident nobody has taken yet", i.late ? "Go on" : "Take it")) : []), ...(f ? f.cases.filter(c => c.urgent).map(c => it(1, `${FOREN}#case/${c.id}`, c.title, `Case ${c.number}, ${some(c.urgent, "urgent finding", "urgent findings")}`, "Open")) : [])];
+  const busy = [...(r ? r.incidents.filter(i => !i.late && i.lead).map(i => it(0, `${RESPOND}#incident=${i.id}`, i.title, `Incident, ${i.lead} is on it`, `Step ${Math.min(i.done + 1, i.all)} of ${i.all}`)) : []), ...(f ? f.cases.filter(c => c.job).map(c => it(0, `${FOREN}#case/${c.id}`, c.title, "Case, evidence is being analysed", c.job)) : []), ...(o ? o.scans.filter(x => ["queued", "running"].includes(x.status)).map(x => it(0, `${OFFEN}#scan=${x.id}`, "Scan of " + x.target, "Running by itself", `${x.progress | 0}%`)) : [])];
+  return { w, r, f, down, first, busy };
+}
+function focus() { // only what somebody has to do
+  const it = (hot, url, t, sub, side) => `<a class="do ${hot ? "hot" : ""}" href="${esc(url)}"><i></i><span><b>${esc(t)}</b><small>${esc(sub)}</small></span><em>${esc(side)}</em></a>`;
+  const { w, r, f, down, first, busy } = todo(it);
+  const more = w ? w.open - w.alerts.filter(a => a.open && a.sev >= 3).length : 0;
+  put($("#over"), `<div id="focus"><h1 id="line" role="status">${headline(w, r, f)}</h1><div id="banner"></div>${down.map(a => `<div class="do hot"><i></i><span><b>${esc(a.name)} isn't running</b><small>${esc(a.status.why || "It stopped")}</small></span><button class="btn small" data-start="${esc(a.id)}">Start again</button></div>`).join("")}
+    ${first.length ? `<section><h2>Needs you</h2>${first.join("")}</section>` : ""}${busy.length ? `<section><h2>Under way</h2>${busy.join("")}</section>` : ""}${more > 0 ? `<p class="none"><a href="${WATCH}#alerts">${some(more, "other open alert", "other open alerts")}</a> in Watch, not as serious.</p>` : ""}${!first.length && !busy.length && !down.length && O ? `<p class="none">When something does, it shows here. ${"Until then there is nothing to look at."}</p>` : ""}</div>`);
+  lastBanner = null; renderUpdate();
+}
+function overview() {
+  if (!$("#over")) return;
+  const setup = Look.tuned().setup, plain = document.documentElement.dataset.plain === "true";
+  document.documentElement.classList.toggle("calm", ["minimal", "daylight", "original"].includes(setup));
+  if (setup === "windows") { winhome(); return; }
+  if (setup === "original") { original(); return; }
+  if (setup === "daylight") { daylight(); return; }
+  if (setup === "minimal") { calm(); return; }
+  if (setup === "focus") { focus(); return; }
+  const w = O && O.watch, r = O && O.respond, f = O && O.forensics, o = O && O.offense, off = "Not answering", wait = O ? off : "", up = S.apps.filter(a => a.kind !== "tool");
+  const devs = w ? w.devices : [], on = devs.filter(d => d.status === "online").length, down = up.filter(a => ["down", "failed"].includes(a.status.state) && S.phase === "running"), one = r && r.incidents[0];
+  const band = `<section class="band">${SUN}<h1 id="line" role="status">${headline(w, r, f)}</h1><div class="kpis">
+    ${kpi(WATCH + "#alerts", "Open alerts", w ? num(w.open) : "–", w ? (w.urgent ? `${num(w.urgent)} high or critical` : w.open ? "None serious" : "Nothing suspicious") : wait, w && w.urgent)}
+    ${kpi(RESPOND + "#incidents", "Incidents", r ? num(r.open) : "–", r ? (r.late ? `${num(r.late)} late` : r.free ? `${num(r.free)} without an owner` : r.open === 1 ? `Step ${Math.min(one.done + 1, one.all)} of ${one.all}` : r.open ? "All in hand" : "None open") : wait, r && r.late)}
+    ${kpi(FOREN + (f && f.open === 1 ? `#case/${f.cases[0].id}` : "#cases"), "Urgent findings", f ? num(f.urgent) : "–", f ? (f.urgent ? `In ${some(f.urgent_cases, "case", "cases")}` : some(f.open, "open case", "open cases")) : wait, f && f.urgent)}
+    ${kpi(WATCH + "#devices", "Devices", w ? `${on} of ${devs.length}` : "–", w ? "Reporting" : wait, w && devs.some(d => d.status === "offline"))}
+    ${has("offense") ? kpi(OFFEN + "#scans", "Scans", o ? num(o.running) : "–", o ? "Running" : wait) : ""}</div></section>`;
+  const gone = down.length ? `<section class="panel lost"><h2>Not running</h2>${down.map(a => `<div><b>${esc(a.name)}</b><span>${esc(a.status.why || "It stopped")}</span><button class="btn small" data-start="${esc(a.id)}">Start again</button></div>`).join("")}<p class="note"><a href="#settings/activity">See what happened</a></p></section>` : "";
+  const STATE = { online: "Good", offline: "Not reporting", waiting: "Waiting", quiet: "Quiet" }, [keys, plot] = w ? chart(w) : ["", `<p class="none">${O ? "Watch isn't answering." : "Loading"}</p>`];
+  const work = [...(r ? r.incidents.map(i => [link(`${RESPOND}#incident=${i.id}`, i.title), "Respond", i.late ? lamp("n", "Late") : `Step ${Math.min(i.done + 1, i.all)} of ${i.all}`]) : []).slice(0, 3), ...(f ? f.cases.map(c => [link(`${FOREN}#case/${c.id}`, c.title), "Forensics", esc(c.job) || some(c.findings, "finding", "findings")]) : []).slice(0, 3),
+    ...(o ? o.scans.map(x => [link(`${OFFEN}#scan=${x.id}`, "Scan of " + x.target), "Offense", ["queued", "running"].includes(x.status) ? `${x.progress | 0}%` : x.status === "completed" ? "Finished " + hm(x.finished) : esc(x.status.replace("_", " ").replace(/^./, c => c.toUpperCase()))]) : []).slice(0, 2)];
+  put($("#over"), `${plain ? `<h1 id="line" class="only" role="status">${headline(w, r, f)}</h1>` : band}<div id="banner"></div>${gone}<div class="${plain ? "r0" : "r1"}">${plain ? "" : `<section class="panel"><h2>Log lines per half hour<span class="keys">${keys}</span></h2>${plot}</section>`}
+    <section class="panel"><h2>Alerts</h2>${table(["Alert", "Severity", ">Time"], (w ? w.alerts.slice(0, 5) : []).map(a => [link(`${WATCH}#alert=${a.id}`, a.title), a.open ? lamp(a.sev >= 3 ? "n" : "l", SEV[a.sev]) : lamp("o", "Closed"), hm(a.last)]), w ? "No alerts yet. Watch checks every log line as it arrives." : O ? "Watch isn't answering." : "Loading")}</section></div>
+    <div class="r2"><section class="panel"><h2>Devices</h2>${table(["Device", "Address", "System", ">Lines, 24 h", "State"], devs.slice(0, 7).map(d => [link(WATCH + "#devices", d.name), esc(d.ip) || "–", esc(d.system) || "–", num(d.lines), d.status === "offline" ? lamp("n", STATE.offline) : d.worst >= 3 ? lamp("n", some(d.open, "alert", "alerts")) : lamp(d.status === "online" ? "g" : "l", STATE[d.status])]), w ? "No devices yet." : O ? "Watch isn't answering." : "Loading")}</section>
+    <section class="panel"><h2>Work</h2>${table(["Item", "App", "Progress"], work, O ? has("offense") ? "No open incidents, cases or scans." : "No open incidents or cases." : "Loading")}</section></div>`);
+  lastBanner = null; renderUpdate(); // the note about a new version sits in here
+}
+async function askOver() { if (!document.hidden && at() === "overview") try { O = await api("/api/overview"); if (S && where === "overview") overview(); } catch (e) {} }
+async function watchOver() {
+  await askOver();
+  setTimeout(watchOver, S && S.phase === "starting" ? 1500 : 5000);
 }
 
-function toast(msg, ms = 3600) {
-  const el = $("#toast"); el.textContent = msg; el.classList.add("show");
-  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms);
+/* ---- settings: general, customise, about --------------------------------- */
+function general() {
+  const ST = { up: ["g", "Running"], starting: ["l", "Starting"], down: ["n", "Not running"], failed: ["n", "Didn't start"], tool: ["g", "Ready"] };
+  if (!$("#gen")) $("#page").innerHTML = head("General", "The apps on this PC") + `<div id="gen"></div><section class="panel line"><div><b>Stop Elucetic</b><p>Closes every app. Your cases, evidence and settings are kept. To start again, open Elucetic.exe.</p></div><button class="btn btn-danger" id="stop">Stop Elucetic</button></section>`;
+  if (S) put($("#gen"), `<section class="panel"><h2>Apps</h2>${table(["App", "What it does", "Version", "State", ""], S.apps.map(a => [a.kind === "tool" ? link("#collect", a.name) : a.status.state === "up" ? link(a.url, a.name) : esc(a.name), esc(a.description), esc(a.version || "–"), lamp(...(ST[a.status.state] || ["l", a.status.state])) + (a.status.why ? `<small>${esc(a.status.why)}</small>` : ""), ["down", "failed"].includes(a.status.state) && S.phase === "running" ? `<button class="btn small" data-start="${esc(a.id)}">Start again</button>` : ""]), "")}</section>`);
+}
+const LOOKS = { cycle: "Follows the clock: dawn, day, dusk and night", ops: "Dark and dense. The standard look", portal: "Light and calm, for bright rooms", graphite: "Dark without colour, except for alerts", gold: "Warm and dramatic", contrast: "The easiest to read", violet: "The colours Elucetic started with", violetlight: "The same purple, on white", fluent: "The greys and blue of Windows 11", fluentlight: "Windows 11 in light mode" };
+const mini = m => `<span class="mini" data-swatch="${m}"><i></i><span><u></u><em></em><span class="mb">${[30, 44, 38, 56, 92, 70].map((h, i) => `<s style="height:${h}%;background:var(${i === 4 ? "--need" : i === 5 ? "--primary" : "--line-1"})"></s>`).join("")}</span></span></span>`;
+/* the colour wheel: hue around it, stronger towards the edge, and how bright below */
+const Wheel = {
+  h: 205, s: .7, v: .9,
+  hex() { const f = n => { const k = (n + this.h / 60) % 6; return Math.round(255 * (this.v - this.v * this.s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(5) + f(3) + f(1); },
+  from(hex) { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), m = Math.max(r, g, b), d = m - Math.min(r, g, b); this.v = m; this.s = m ? d / m : 0; if (d) this.h = (60 * (m === r ? (g - b) / d : m === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360; },
+  html() { return `<div class="wheel" id="wheel"><div class="disc" id="disc" tabindex="0" role="slider" aria-label="Colour. Left and right change the colour, up and down how strong it is" aria-valuemin="0" aria-valuemax="360"><i></i></div><div class="wset"><label for="bright">Brightness<input id="bright" type="range" min="15" max="100"></label><label for="hex">Colour code<span><input id="hex" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#3f9be0"><b id="chip"></b></span></label><p id="wsay" role="status"></p></div></div>`; },
+  show(but) {
+    if (!$("#wheel")) return; const hex = this.hex(), a = (this.h - 90) * Math.PI / 180, used = Look.readable(hex), k = $("#disc i").style, own = $('[data-tune^="accent x"] > i');
+    k.left = 50 + Math.cos(a) * this.s * 50 + "%"; k.top = 50 + Math.sin(a) * this.s * 50 + "%"; k.background = hex; $("#disc").style.setProperty("--dim", 1 - this.v); $("#disc").setAttribute("aria-valuenow", Math.round(this.h)); $("#disc").setAttribute("aria-valuetext", hex);
+    if (but !== "bright") $("#bright").value = Math.round(this.v * 100); if (but !== "hex") { $("#hex").value = hex; $("#hex").removeAttribute("aria-invalid"); } $("#chip").style.background = hex; if (own) { own.style.background = hex; own.parentNode.dataset.tune = "accent x" + hex.slice(1); }
+    $("#wsay").innerHTML = used === hex ? "Easy to read in this theme." : `Shown as <b style="color:${used}">${used}</b> in this theme, so words in it stay readable.`;
+  },
+  use(but) { const hex = this.hex(); Look.accent(hex); try { localStorage.setItem("elucetic-own", hex); } catch (e) {} this.show(but); },
+  at(e) { const r = $("#disc").getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; this.h = (Math.atan2(y, x) * 180 / Math.PI + 450) % 360; this.s = Math.min(1, Math.hypot(x, y) / (r.width / 2)); this.use(); },
+  last() { let c = ""; try { c = localStorage.getItem("elucetic-own") || ""; } catch (e) {} return /^#[0-9a-f]{6}$/.test(c) ? c : "#3f9be0"; }
+};
+document.addEventListener("pointerdown", e => { const d = e.target.closest && e.target.closest("#disc"); if (!d || e.button) return; e.preventDefault(); d.focus(); d.setPointerCapture(e.pointerId); Wheel.drag = true; Wheel.at(e); });
+document.addEventListener("pointermove", e => { if (Wheel.drag && $("#disc")) Wheel.at(e); });
+for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, () => { Wheel.drag = false; });
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "disc" || !/^Arrow/.test(e.key)) return; e.preventDefault(); const n = e.shiftKey ? 5 : 1;
+  if (e.key === "ArrowLeft") Wheel.h = (Wheel.h + 360 - 2 * n) % 360; if (e.key === "ArrowRight") Wheel.h = (Wheel.h + 2 * n) % 360; if (e.key === "ArrowUp") Wheel.s = Math.min(1, Wheel.s + .02 * n); if (e.key === "ArrowDown") Wheel.s = Math.max(0, Wheel.s - .02 * n); Wheel.use();
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "bright") { Wheel.v = e.target.value / 100; Wheel.use("bright"); }
+  if (e.target.id === "hex") { let c = e.target.value.trim().toLowerCase().replace(/^#?/, "#"); if (/^#[0-9a-f]{3}$/.test(c)) c = "#" + [...c.slice(1)].map(x => x + x).join(""); const ok = /^#[0-9a-f]{6}$/.test(c); e.target.toggleAttribute("aria-invalid", !ok); if (ok) { Wheel.from(c); Wheel.use("hex"); } else $("#wsay").textContent = "A code has six digits, such as #3f9be0."; }
+});
+document.addEventListener("focusout", e => { if (e.target.id === "hex") Wheel.show(); });
+const PART = { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
+function dayText(h) { $("#hourAt").textContent = String(h).padStart(2, "0") + ":00"; $("#partNow").textContent = PART[Look.part(h)]; }
+// What a setup looks like, drawn in the colours that are in use.
+const SETUPS = { soc: "For a company: one menu for everything, lists with details beside them. People see only what their job includes", full: "Everything at a glance: numbers, graphs and tables", minimal: "A calm view and your apps. No numbers or graphs", focus: "Only what needs you, as a short list", classic: "Apps down the left side, pages next to them", daylight: "The first look: a landscape, your apps along the bottom", original: "Before the rewrite: a starry sky, your apps as tiles. Comes in Violet", windows: "Like a Windows 11 app: tabs, a menu and soft cards. Comes in its own colours" };
+const draft = k => { const b = (x, y, w, h, c = "surface-3", q = 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="var(--${c})"/>`, frame = b(0, 0, 260, 120, "bg", 0);
+  const graph = (x, y) => [9, 14, 11, 18, 13, 26, 20].map((h, i) => b(x + i * 11, y - h, 8, h, i === 5 ? "need" : "line-1", 1)).join(""), rows = (x, y, w, n) => Array.from({ length: n }, (_, i) => b(x, y + i * 9, w - (i % 2) * 14, 3)).join("");
+  return `<svg viewBox="0 0 260 120" preserveAspectRatio="xMinYMid slice" aria-hidden="true">${frame}${{
+    full: b(0, 0, 260, 13, "surface", 0) + b(8, 5, 26, 3, "text") + [42, 64, 86, 108, 130].map(x => b(x, 5, 15, 3)).join("") + b(8, 19, 244, 22, "surface") + b(14, 26, 54, 5, "text") + [104, 142, 180, 218].map(x => b(x, 25, 16, 9, "text")).join("") + b(8, 46, 150, 66, "surface") + `<g transform="translate(22 102) scale(1.5)">${graph(0, 0)}</g>` + b(163, 46, 89, 66, "surface") + rows(170, 55, 74, 6),
+    minimal: `<svg width="260" height="120" viewBox="0 0 1600 740" preserveAspectRatio="xMaxYMax slice">${view().replace(/id="v/g, 'id="x').replace(/url\(#v/g, "url(#x")}</svg>` + `<rect x="10" y="16" width="62" height="92" rx="6" fill="var(--surface)" opacity=".93"/>` + [0, 1, 2, 3, 4, 5].map(i => (i === 3 ? b(13, 22 + i * 14, 56, 12, "need", 3) : "") + `<circle cx="20" cy="${28 + i * 14}" r="2.500" fill="var(--${i === 3 ? "need-ink" : "text-weak"})"/><rect x="27" y="${26.5 + i * 14}" width="${30 - i % 3 * 5}" height="3" rx="1.500" fill="var(--${i === 3 ? "need-ink" : "text"})"/>`).join("") + `<g fill="${skyNow()[3]}"><rect x="84" y="28" width="46" height="9" rx="3"/><rect x="84" y="42" width="60" height="9" rx="3"/><rect x="84" y="58" width="74" height="3" rx="1.500"/></g>`,
+    daylight: `<svg width="260" height="120" viewBox="0 0 1600 740" preserveAspectRatio="xMaxYMax slice">${view().replace(/id="v/g, 'id="y').replace(/url\(#v/g, "url(#y")}</svg><g fill="${skyNow()[3]}"><rect x="14" y="18" width="62" height="12" rx="3"/><rect x="14" y="35" width="80" height="12" rx="3"/><rect x="14" y="54" width="74" height="3" rx="1.500"/></g><rect x="10" y="80" width="240" height="32" rx="8" fill="var(--surface)" opacity=".93"/>` + b(148, 83, 32, 26, "need", 5) + [0, 1, 2, 3, 4, 5, 6].map(i => `<circle cx="${23 + i * 34}" cy="91" r="4" fill="var(--${i === 4 ? "need-ink" : "text-weak"})"/><rect x="${19 + i * 34}" y="100" width="18" height="3" rx="1.500" fill="var(--${i === 4 ? "need-ink" : "text"})"/>`).join(""),
+    soc: frame + `<rect width="260" height="13" fill="var(--topbar, #0b3d6e)"/><rect x="88" y="4" width="84" height="5" rx="1" fill="#fff" opacity=".35"/><rect x="8" y="5" width="26" height="3" rx="1" fill="#fff"/>` + b(0, 13, 50, 107, "surface", 0) + [20, 52, 84].map(y => b(7, y, 26, 3, "text") + rows(7, y + 7, 34, 2)).join("") + b(4, 33, 42, 7, "primary-soft", 2) + b(58, 19, 40, 5, "text") + b(58, 29, 194, 12, "surface") + b(62, 33, 8, 4, "text") + b(90, 34, 60, 3, "danger", 0) + b(151, 34, 36, 3, "need", 0) + b(188, 34, 58, 3, "line-1", 0) + b(58, 46, 126, 66, "surface") + rows(64, 53, 112, 6) + b(188, 46, 64, 66, "surface") + b(193, 52, 40, 4, "text") + rows(193, 62, 52, 4) + b(193, 100, 24, 7, "primary"),
+    windows: `<rect width="260" height="120" fill="#171717"/><rect x="8" y="5" width="6" height="6" rx="1.500" fill="#60cdff"/><path d="M20 14V7a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v7z" fill="#202020"/>${["#8a6bff", "#7d5fff", "#f2566b", "#26b8b0", "#33a0d8", "#a354f5"].map((c, i) => `<rect x="${24 + i * 37}" y="6.500" width="5" height="5" rx="1.300" fill="${c}"/><rect x="${32 + i * 37}" y="7.700" width="${18 - i % 3 * 3}" height="2.500" rx="1.200" fill="${i ? "#9a9a9a" : "#fff"}"/>`).join("")}<rect y="14" width="260" height="106" fill="#202020"/><rect x="5" y="22" width="46" height="10" rx="2.500" fill="#333"/><rect x="5" y="24.500" width="1.800" height="5" rx=".9" fill="#60cdff"/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="12" y="${25.7 + i * 12}" width="${26 - i % 3 * 5}" height="2.600" rx="1.300" fill="${i ? "#b5b5b5" : "#fff"}"/>`).join("")}<rect x="60" y="22" width="34" height="6" rx="2" fill="#fff"/><rect x="60" y="35" width="191" height="18" rx="4" fill="#2b2b2b" stroke="#3a3a3a" stroke-width=".7"/><rect x="66" y="39" width="10" height="10" rx="2.500" fill="#60cdff"/><rect x="82" y="42.500" width="60" height="3" rx="1.500" fill="#d8d8d8"/>${[0, 1].map(k => `<rect x="${60 + k * 97.5}" y="58" width="93.500" height="55" rx="4" fill="#2b2b2b" stroke="#3a3a3a" stroke-width=".7"/>` + [0, 1, 2].map(i => `<rect x="${66 + k * 97.5}" y="${64 + i * 16}" width="8" height="8" rx="2" fill="${[["#a354f5", "#7d5fff", "#4c7cf5"], ["#7d5fff", "#f2566b", "#26b8b0"]][k][i]}"/><rect x="${80 + k * 97.5}" y="${64.5 + i * 16}" width="${44 - i * 7}" height="2.800" rx="1.400" fill="#fff"/><rect x="${80 + k * 97.5}" y="${69.500 + i * 16}" width="30" height="2.200" rx="1.100" fill="${k ? "#8f8f8f" : "#f7b03c"}"/>`).join("")).join("")}`,
+    original: `<defs><radialGradient id="og1" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#3d2b8f"/><stop offset=".6" stop-color="#1b1440"/><stop offset="1" stop-color="#0b0914"/></radialGradient></defs><rect width="260" height="120" fill="url(#og1)"/>${[[22, 30], [48, 84], [70, 18], [96, 104], [196, 20], [224, 66], [240, 102], [206, 94], [30, 58], [178, 108]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? .8 : 1.200}" fill="#c8bcff" opacity="${i % 2 ? .5 : .85}"/>`).join("")}<rect x="12" y="9" width="9" height="9" rx="2.500" fill="#7a58ff"/><rect x="25" y="12" width="24" height="3.500" rx="1.700" fill="#fff"/><rect x="101" y="18" width="58" height="9" rx="2.500" fill="#fff"/><rect x="108" y="32" width="44" height="3" rx="1.500" fill="#bdb4e0"/>${["#7d5fff", "#f2566b", "#26b8b0", "#33a0d8", "#a354f5", "#4c7cf5", "#f29a35"].map((c, i) => { const x = i < 4 ? 62 + i * 38 : 81 + (i - 4) * 38, y = i < 4 ? 45 : 82; return `<rect x="${x}" y="${y}" width="22" height="22" rx="6" fill="#fff"/><rect x="${x + 6}" y="${y + 6}" width="10" height="10" rx="3.500" fill="${c}"/><rect x="${x + 3}" y="${y + 26}" width="16" height="2.500" rx="1.200" fill="#e6e1fa"/>`; }).join("")}`,
+    focus: b(0, 0, 260, 13, "surface", 0) + b(8, 5, 26, 3, "text") + [42, 64, 86, 108, 130].map(x => b(x, 5, 15, 3)).join("") + b(60, 27, 96, 7, "text") + [0, 1, 2].map(i => b(60, 44 + i * 22, 140, 17, "surface", 3) + `<circle cx="69" cy="${52.5 + i * 22}" r="3" fill="var(--${i < 2 ? "need" : "line-1"})"/>` + b(78, 51 + i * 22, 62 - i * 9, 3, "text") + b(174, 51 + i * 22, 18, 3, "primary")).join(""),
+    classic: b(0, 0, 26, 120, "surface", 0) + [10, 28, 46, 64, 82, 100].map((y, i) => b(8, y, 10, 10, i === 2 ? "primary" : "surface-3", 3)).join("") + b(27, 0, 46, 120, "surface-2", 0) + b(33, 9, 26, 5, "text") + b(33, 21, 34, 9, "primary", 3) + rows(33, 39, 34, 6) + b(80, 9, 60, 6, "text") + b(80, 22, 172, 20, "surface") + [88, 130, 172, 214].map(x => b(x, 28, 16, 8, "text")).join("") + b(80, 47, 172, 65, "surface") + rows(88, 56, 150, 6) }[k]}</svg>`; };
+function customise() {
+  sky = null; skyTurn++; skyLast = skyNow();
+  const skin = Look.chosen(), t = Look.tuned(), hour = new Date().getHours(), dots = { blue: "#3f9be0", green: "#3fae83", violet: "#8d6fe8", rose: "#e0608a" }, isOwn = t.accent[0] === "x", mine = isOwn ? t.accent : "x" + Wheel.last().slice(1), keep = document.activeElement && document.activeElement.dataset;
+  dots[mine] = "#" + mine.slice(1);
+  const seg = (k, name, sub, opts) => `<div class="line"><div><b>${name}</b><p>${sub}</p></div><div class="seg" role="group" aria-label="${name}">${opts.map(([v, l]) => `<button type="button" class="pick" data-tune="${k} ${v}" aria-pressed="${t[k] === v}">${dots[v] ? `<i style="background:${dots[v]}"></i>` : ""}${l}</button>`).join("")}</div></div>`;
+  $("#page").innerHTML = head("Customise", "Changes apply to every app straight away, in this browser", `<button class="btn" id="standard">Back to standard</button>`) + `<h2>Setup</h2><p class="lead">What is on the screen, and how much of it. Every setup goes with every theme.</p>
+    <div class="themes setups">${Object.keys(SETUPS).map(k => `<button type="button" class="pick theme" data-tune="setup ${k}" aria-pressed="${t.setup === k}"><span class="minis">${draft(k)}</span><span class="tx"><b>${Look.setups[k]}</b>${SETUPS[k]}</span></button>`).join("")}</div>
+    <h2>Theme</h2>
+    <div class="themes">${["cycle", "ops", "portal", "graphite", "gold", "contrast", "violet", "violetlight", "fluent", "fluentlight"].map(k => `<button type="button" class="pick theme" data-skin-set="${k}" aria-pressed="${skin === k}"><span class="minis">${(k === "cycle" ? ["dawn", "day", "dusk", "night"] : [k]).map(mini).join("")}</span><span class="tx"><b>${Look.themes[k]}</b>${LOOKS[k]}</span></button>`).join("")}</div>
+    ${skin === "cycle" ? `<section class="band cyc">${SUN}<div><b>Now showing: <span id="partNow">${PART[Look.part(hour)]}</span></b><p>Changes by itself: dawn at 05:00, day at 09:00, dusk at 17:00, night at 20:00.</p><label for="hour">Try another time<input id="hour" type="range" min="0" max="23" value="${hour}"><span id="hourAt">${String(hour).padStart(2, "0")}:00</span></label></div></section>` : ""}
+    <h2>Details</h2><section class="panel">${seg("charts", "Numbers and graphs", "At the top of pages, in every app", [["own", "As the setup has it"], ["show", "Show"], ["hide", "Hide"]])}${seg("accent", "Accent colour", "Buttons, links and the chosen tab", [["own", "Theme's own"], ["blue", "Blue"], ["green", "Green"], ["violet", "Violet"], ["rose", "Rose"], [mine, "Own colour"]])}${isOwn ? Wheel.html() : ""}${seg("density", "Row height", "How much fits on the screen", [["roomy", "Roomy"], ["compact", "Compact"]])}${seg("size", "Text size", "For everything under the top bar", [["normal", "Normal"], ["large", "Large"]])}</section>
+    <h2>How it looks</h2><section class="panel"><h2>Alerts</h2>${table(["Alert", "Severity", "Device", ">Time"], [["41 failed logins", lamp("n", "High"), "server.local", "17:04"], ["New device joined", lamp("l", "Low"), "Linux lab", "16:41"], ["USB drive connected", lamp("l", "Low"), "This PC", "15:20"]])}<div class="actions start"><span class="btn btn-primary">Open an incident</span><span class="btn">See the log lines</span></div><p class="note">An example, not your alerts.</p></section>`;
+  if (isOwn) { Wheel.from("#" + mine.slice(1)); Wheel.show(); }
+  if (keep && (keep.tune || keep.skinSet)) { const b = $(keep.tune ? `[data-tune="${keep.tune}"]` : `[data-skin-set="${keep.skinSet}"]`); if (b) b.focus(); }
+}
+function about() {
+  if (!$("#ab")) $("#page").innerHTML = head("About", "Elucetic runs only on this computer") + `<div id="ab"></div>`;
+  if (S) put($("#ab"), `<section class="panel"><h2>Versions</h2>${table(["Part", "Version"], [["Elucetic", esc(S.platform || "–")], ...S.apps.map(a => [esc(a.name), esc(a.version || "–")])])}</section><section class="panel"><h2>Shortcuts</h2>${table(["Keys", "What they do"], [["Ctrl K", "Search everything"], ["Alt W", "Home"], ["Alt 1 to Alt 6", "An app, in the order of the bar"]])}</section><section class="panel"><h2>Fonts</h2><p class="note">Inter Tight, JetBrains Mono, Bricolage Grotesque, Instrument Sans and Inter, under the SIL Open Font License. They come with Elucetic; nothing is loaded from the internet.</p></section>`);
 }
 
-const LABEL = { up: "Online", starting: "Starting…", down: "Not running", failed: "Didn't start", tool: "Collect evidence" };
-function render() {
-  const phaseText = { starting: "Starting…", running: "Running", stopping: "Stopping…", stopped: "Stopped", updating: "Updating…" }[S.phase] || S.phase;
-  $("#phase").className = "phase " + S.phase; $("#phaseText").textContent = phaseText;
-  $("#stop").disabled = S.phase === "stopping" || S.phase === "stopped";
-  $("#ver").lastChild.textContent = `Elucetic Platform ${S.platform || ""} · only on this computer`;
-  const html = S.apps.map((a, i) => {
-    const st = a.status.state, why = st === "failed" && a.status.why ? ` (${a.status.why})` : "";
-    const retry = (st === "failed" || st === "down") && S.phase === "running"
-      ? `<button class="retry" data-start="${esc(a.id)}" title="Start ${esc(a.name)} again">Start again</button>` : "";
-    return `<div class="cell" style="animation-delay:${i * 60}ms"><a class="app ${st}" ${st === "up" ? `href="${esc(a.url)}"` : ""} data-id="${esc(a.id)}" tabindex="0"
-        title="${esc(a.name)}${a.version ? " " + esc(a.version) : ""}${esc(why)}">
-      <div class="tile">${ICONS[a.icon] || ICONS.default}</div>
-      <div class="name">${esc(a.name)}</div>
-      ${a.description ? `<div class="desc">${esc(a.description)}</div>` : ""}
-      <div class="status"><span class="dot"></span><span>${LABEL[st] || st}${st === "failed" && a.status.why ? ": " + esc(a.status.why) : ""}</span></div></a>${retry}</div>`;
-  }).join("");
-  if (html !== lastRender) { $("#grid").innerHTML = html; lastRender = html; }
-  const log = S.log || [], bad = log.filter(l => l.level === "bad").length;
-  $("#log").innerHTML = log.map(l => `<div><span class="t">${esc(l.t)}</span>  <span class="${l.level}">${esc(l.text)}</span></div>`).join("") || `<div class="t">Nothing yet.</div>`;
-  const last = log[log.length - 1];
-  $("#actSummary").innerHTML = S.phase === "starting" && last ? `<b>${esc(last.text)}</b> · details`
-    : bad ? `<b style="color:var(--bad)">${bad} problem${bad > 1 ? "s" : ""}</b> · show details` : "Activity";
-  if (bad && S.phase !== "starting" && !render.opened) { $("#activity").open = true; render.opened = true; }
-  const lg = $("#log"); lg.scrollTop = lg.scrollHeight;
-  renderUpdate();
+/* ---- people --------------------------------------------------------------- */
+let T = null;
+const DOES = { junior: "looks at alerts, searches, takes incidents, hands on the serious ones", senior: "all of that, and changes rules, automation and devices, and closes serious incidents", manager: "hands out incidents, sets how fast they must be solved, closes serious ones", admin: "everything" };
+function people() {
+  T = JSON.parse(JSON.stringify(S.team)); peopleForm(); signinBox();
+}
+function peopleForm(focus) {
+  if (S.signin.on && S.signin.me.role !== "admin") { put($("#pbox"), `<p>Only an administrator can change who works here.</p>${table(["Name", "Job"], T.people.map(p => [esc(p.name), JOB[p.role]]))}`); return; }
+  const on = S.signin.on, mine = p => on && p.id === S.signin.me.id, st = p => (S.signin.people || {})[p.id];
+  put($("#pbox"), `<p>Everyone sees Watch and Respond the way their job does. ${on ? "" : "Set up a small team and try each job yourself, or share the work."}</p><form id="peopleForm"><div class="crew${on ? " in" : ""}">${T.people.map((p, i) => `<div class="one">${on ? "" : `<label class="pickme"><input type="radio" name="cur" value="${esc(p.id)}" ${p.id === T.current ? "checked" : ""}><span>Working as</span></label>`}<input data-name="${i}" maxlength="60" value="${esc(p.name)}" aria-label="Name" required><select data-role="${i}" aria-label="Job of ${esc(p.name)}" ${mine(p) ? 'disabled title="Another administrator has to change your job"' : ""}>${Object.entries(JOB).map(([k, v]) => `<option value="${k}" ${k === p.role ? "selected" : ""}>${v}</option>`).join("")}</select>${T.people.length > 1 && !mine(p) ? `<button type="button" class="btn" data-gone="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>` : "<span></span>"}</div>`).join("")}</div>
+    <p style="margin-top:12px"><button type="button" class="btn" id="addOne">Add a person</button>${T.people.length === 1 ? ` <button type="button" class="btn" id="addTeam">Add an example team</button>` : ""}</p>
+    <ul class="notes">${Object.entries(JOB).map(([k, v]) => `<li><b>${v}</b>: ${DOES[k]}.</li>`).join("")}</ul>
+    <div class="access"><h2>What each job may open</h2><p class="note">${on ? "Every app checks this itself, so knowing the address doesn't help." : "This counts once sign-in is on."}</p><table><thead><tr><th>Job</th>${apps().map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>${["junior", "senior", "manager", "admin"].map(r => `<tr><td>${JOB[r]}</td>${apps().map(([a, n]) => `<td><input type="checkbox" data-may="${r} ${a}" aria-label="${JOB[r]} may open ${n}" ${r === "admin" || mayOpen(r).includes(a) ? "checked" : ""} ${r === "admin" ? "disabled" : ""}></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="note">${on ? "Removing somebody signs them out at once. Their name stays on what they did." : "Until you turn on sign-in, this isn't a lock: anyone at this computer can choose who they are."}</p><div class="err" id="uerr"></div><div class="actions start"><button class="btn btn-primary">Save</button><button type="button" class="btn" data-again>Undo changes</button></div></form>`);
+  if (focus !== undefined) { const f = $(`[data-name="${focus}"]`); if (f) { f.focus(); f.select(); } }
+}
+const ALL = [["watch", "Watch"], ["respond", "Respond"], ["forensics", "Forensics"], ["offense", "Offense"], ["console", "Console"], ["vault", "Vault"], ["collect", "Collect"]];
+const apps = () => ALL.filter(a => has(a[0]));
+const mayOpen = r => (T.access && T.access[r]) || (S.access || {})[r] || [];
+function readPeople() { if ($("[data-may]")) { const m = { junior: [], senior: [], manager: [] }; for (const x of document.querySelectorAll("[data-may]:checked")) { const [r, a] = x.dataset.may.split(" "); if (m[r]) m[r].push(a); } T.access = m; } for (const x of document.querySelectorAll("[data-name]")) T.people[+x.dataset.name].name = x.value; for (const x of document.querySelectorAll("[data-role]")) T.people[+x.dataset.role].role = x.value; const c = $("input[name=cur]:checked"); if (c) T.current = c.value; }
+const newOne = (name, role) => ({ id: Math.random().toString(36).slice(2, 10) || "x", name, role });
+async function savePeople() { readPeople(); try { const r = await api("/api/people", { method: "POST", body: JSON.stringify(T) }); if (!r.ok) { $("#uerr").textContent = r.error.charAt(0).toUpperCase() + r.error.slice(1); return; } toast("Saved"); await refreshNow(); people(); } catch (e) { $("#uerr").textContent = e.message; } }
+
+/* ---- other computers ----------------------------------------------------- */
+let R = null;
+async function remote() {
+  if (!$("#rbox")) return;
+  if (S.signin.on && S.signin.me.role !== "admin") return put($("#rbox"), `<section class="panel"><p>An administrator decides this.</p></section>`);
+  if (location.protocol === "https:") return put($("#rbox"), `<section class="panel"><p>You are on another computer now. This can only be changed on the PC that Elucetic runs on.</p></section>`);
+  if (!S.signin.on) return put($("#rbox"), `<section class="panel"><p>First turn on sign-in, under <a href="#settings/people">People</a>. Without it anybody on your network could open everything.</p></section>`);
+  try { R = await api("/api/remote"); } catch (e) { return put($("#rbox"), `<section class="panel"><p>${esc(e.message)}</p></section>`); }
+  if (!$("#rbox")) return;
+  put($("#rbox"), `<section class="panel"><h2>${R.open ? "Open" : "Closed"}</h2><p>${R.open ? "People can open Elucetic at one of these addresses, and sign in with their own name:" : "Only this PC can open Elucetic."}</p>${R.open ? `<p>${R.links.map(l => `<code>${esc(l)}</code>`).join("<br>")}</p>` : ""}${R.error ? `<div class="warn">${esc(R.error)}</div>` : ""}
+      <form id="remoteForm"><fieldset style="border:0;padding:0;margin:14px 0"><legend>Apps they may reach, as far as their job allows</legend>${apps().filter(a => a[0] !== "collect").map(([id, n]) => `<label class="chk" style="display:block;margin:6px 0"><input type="checkbox" data-far="${id}" ${(R.apps || []).includes(id) ? "checked" : ""}> ${n}</label>`).join("")}</fieldset>
+      <label class="fl"><span>Other names of this PC (optional)</span><input id="farNames" value="${esc((R.names || []).join(", "))}" placeholder="elucetic.company.lan" maxlength="600"></label><p class="err" id="rerr"></p><p><button class="btn btn-primary">${R.on ? "Save" : "Open to other computers"}</button>${R.on ? ` <button type="button" class="btn" id="farOff">Close it</button>` : ""}</p></form></section>
+    <section class="panel"><h2>Before you do</h2><ul><li>Everything is encrypted, and only addresses on private networks are answered. Never forward these ports from the internet; use a VPN for people at home.</li><li>Windows Firewall asks once. Allow private networks, not public ones.</li><li>Turn on two steps for everybody who signs in from elsewhere, under Your account.</li><li>Stopping Elucetic, updates, collecting evidence and this page only work on this PC.</li></ul></section>
+    <section class="panel"><h2>The warning in their browser</h2><p>The first time, a browser says it doesn't know this certificate: this PC made it itself. Compare the fingerprint of the certificate called Elucetic with this one:</p><p><code style="word-break:break-all">${esc(R.print || "")}</code></p><p>To make the warning go away for good, an administrator of the other computer can download <code>/elucetic.crt</code> from the address above and add it to Trusted Root Certification Authorities. It can only vouch for addresses on private networks and the names above, so not for any website.</p></section>`);
+}
+async function saveRemote(on) {
+  const apps = [...document.querySelectorAll("[data-far]:checked")].map(x => x.dataset.far), names = $("#farNames").value.split(/[,\s]+/).filter(Boolean);
+  try { const r = await api("/api/remote/set", { method: "POST", body: JSON.stringify({ on, apps, names }) }); if (!r.ok) throw new Error(r.error); toast(on ? "Open to other computers" : "Closed"); await remote(); } catch (e) { const m = $("#rerr"); if (m) m.textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1); }
+}
+
+/* ---- signing in ----------------------------------------------------------- */
+const field = (id, label, type, auto, hint = "") => `<label class="fl"><span>${label}</span><input id="${id}" type="${type}" autocomplete="${auto}" maxlength="256" required>${hint ? `<small>${hint}</small>` : ""}</label>`;
+const HINT = "At least 12 characters. Three or four unrelated words are easy to remember.";
+function signinBox() {
+  const s = S.signin; if (!$("#sbox")) return;
+  if (!s.on) return put($("#sbox"), `<h2>Sign-in</h2><p>Off. With sign-in on, everybody needs their own name and password to open Elucetic, and each app checks who they are.</p><p><button type="button" class="btn btn-primary" id="signOn">Turn on sign-in</button></p>`);
+  if (s.me.role !== "admin") return put($("#sbox"), `<h2>Sign-in</h2><p>On.</p>`);
+  const open = Object.entries(s.locks || {}).filter(([, v]) => !v).map(([k]) => (S.apps.find(a => a.id === k) || {}).name || k);
+  put($("#sbox"), `<h2>Sign-in</h2><p>On. ${open.length ? "" : "Every running app sends strangers to the sign-in page."}</p>${open.length ? `<div class="warn"><b>${esc(list(open))} ${open.length === 1 ? "is" : "are"} still open to anybody at this computer.</b> Stop Elucetic and start it again. If this stays, don't rely on sign-in for ${open.length === 1 ? "it" : "them"}.</div>` : ""}
+    ${table(["Name", "Can sign in", "Two steps", ""], S.team.people.map(p => { const t = (s.people || {})[p.id] || {}; return [esc(p.name), t.ready ? (t.must ? "Has to choose a password" : "Yes") : "No password yet", t.two ? "On" : "Off", p.id === s.me.id ? `<a href="#settings/account">Your account</a>` : `<button type="button" class="btn small" data-give="${esc(p.id)}">${t.ready ? "New password" : "Make a password"}</button>`]; }))}
+    <p class="note">Sign-in protects the pages. Somebody who can open the files of this Windows account can still read what is in them, so lock Windows too.</p><p><button type="button" class="btn" id="signOff">Turn off sign-in</button></p>`);
+}
+function account() {
+  const s = S.signin; if (!$("#abox")) return;
+  if (!s.on) return put($("#abox"), `<section class="panel"><p>Sign-in is off, so nobody has an account yet. An administrator turns it on under <a href="#settings/people">People</a>.</p></section>`);
+  put($("#abox"), `<section class="panel"><h2>${esc(s.me.name)}</h2><p>${JOB[s.me.role] || ""}. Elucetic signs you out after 30 minutes without moving or typing, and always after 12 hours.</p><p><button type="button" class="btn btn-primary" id="signOut">Sign out</button> <button type="button" class="btn" id="newPw">Change your password</button></p></section>
+    <section class="panel"><h2>Two-step sign-in</h2>${s.mine.two ? `<p>On. Signing in takes your password and a code from your phone. You have ${s.mine.codes} backup ${s.mine.codes === 1 ? "code" : "codes"} left.</p><p><button type="button" class="btn" id="twoOn">Set it up again</button> <button type="button" class="btn" id="twoOff">Turn off</button></p>` : `<p>Off. With it on, a stolen password isn't enough: signing in also takes a code from your phone.${s.me.role === "admin" ? " As an administrator you should turn it on." : ""}</p><p><button type="button" class="btn btn-primary" id="twoOn">Turn on two-step sign-in</button></p>`}</section>`);
+}
+// One small form in a dialog. go gets the values and may say what went wrong by throwing.
+let doing = null;
+function ask(title, text, fields, button, go, danger) {
+  doing = go;
+  openDialog(`<h2>${title}</h2>${text}<form id="askForm">${fields}<div class="err" id="aerr" role="alert"></div><div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn ${danger ? "btn-danger" : "btn-primary"}">${button}</button></div></form>`);
+  const f = $("#askForm input"); if (f) f.focus();
+}
+async function call(path, body) { const r = await api(path, { method: "POST", body: JSON.stringify(body) }); if (!r.ok) throw new Error(r.error); return r; }
+const val = id => $("#" + id).value;
+const same = () => { if (val("q2") !== val("q3")) throw new Error("the two new passwords aren't the same"); };
+const SIGN = {
+  signOn: () => ask("Turn on sign-in", `<p>You are ${esc((S.team.people.find(p => p.id === S.team.current) || {}).name)}. Choose your own password. After this, make one for everybody else.</p><p class="note">Nobody can look your password up, also not later.</p>`, field("q2", "Your new password", "password", "new-password", HINT) + field("q3", "The same again", "password", "new-password"), "Turn on sign-in", async () => { same(); await call("/api/signin/on", { password: val("q2") }); closeDialog(); toast("Sign-in is on"); dispatchEvent(new Event("elucetic-me")); await refreshNow(); people(); }),
+  signOff: () => ask("Turn off sign-in?", `<p>Everybody's passwords are deleted, and anyone at this computer can open every app again, except what is locked in the Vault.</p>`, field("q1", "Your password", "password", "current-password"), "Turn off sign-in", async () => { await call("/api/signin/off", { password: val("q1") }); closeDialog(); toast("Sign-in is off"); dispatchEvent(new Event("elucetic-me")); await refreshNow(); if (where === "settings/people") people(); }, true),
+  signOut: async () => { await call("/api/signout", {}); location.replace("/signin"); },
+  newPw: () => ask("Change your password", "", field("q1", "Your password now", "password", "current-password") + field("q2", "New password", "password", "new-password", HINT) + field("q3", "The same again", "password", "new-password"), "Change it", async () => { same(); await call("/api/account/password", { old: val("q1"), fresh: val("q2") }); closeDialog(); toast("Changed. You are signed out everywhere else."); }),
+  twoOn: () => ask("Turn on two-step sign-in", `<p>You need an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or Aegis.</p>`, field("q1", "Your password", "password", "current-password"), "Continue", async () => {
+    const r = await call("/api/account/two/start", { password: val("q1") });
+    ask("Scan this with your app", `<div class="qr">${r.qr}</div><p class="note">Can't scan it? Type this key: <code>${esc(r.key.match(/.{1,4}/g).join(" "))}</code></p>`, field("q4", "The code your app shows", "text", "one-time-code"), "Turn it on", async () => {
+      const d = await call("/api/account/two/finish", { code: val("q4") });
+      openDialog(`<h2>Keep these backup codes</h2><p>Each works once, for when you don't have your phone. Write them down and keep them away from this computer. They aren't shown again.</p><pre class="codes">${d.codes.map(esc).join("\n")}</pre><div class="actions"><button class="btn btn-primary" data-close>I have written them down</button></div>`); await refreshNow();
+    });
+  }),
+  twoOff: () => ask("Turn off two-step sign-in?", `<p>Then your password alone is enough to get in.</p>`, field("q1", "Your password", "password", "current-password"), "Turn off", async () => { await call("/api/account/two/stop", { password: val("q1") }); closeDialog(); toast("Two-step sign-in is off"); await refreshNow(); }, true)
+};
+function givePw(id) {
+  const p = S.team.people.find(x => x.id === id);
+  ask(`A password for ${esc(p.name)}`, `<p>Elucetic makes one that works once. ${esc(p.name)} then chooses their own. This signs them out everywhere and turns off their two-step sign-in.</p>`, "", "Make it", async () => { const r = await call("/api/people/password", { id }); openDialog(`<h2>Give this to ${esc(r.name)}</h2><pre class="codes">${esc(r.password)}</pre><p>Tell them in person or by phone. It isn't shown again.</p><div class="actions"><button class="btn btn-primary" data-close>Done</button></div>`); await refreshNow(); });
 }
 
 /* ---- updates ------------------------------------------------------------- */
@@ -276,7 +575,7 @@ function bannerHTML() {
       <p>You can go back to Elucetic ${esc(u.previous)}, which was running before, or keep this version and try <b>Start again</b> on the app.</p>
       <div class="acts"><button class="btn btn-primary" data-upd="restore">Go back to ${esc(u.previous)}</button><button class="btn" data-upd="dismiss">Keep ${esc(u.current)}</button></div></div></div>`;
   if (p.notice) return `<div class="banner ok"><div class="ic">${OK_ICON}</div><div class="body"><b>${esc(p.notice)}</b>
-      ${u.can_restore ? `<p>If something isn't right, you can go back to ${esc(u.previous)} from Updates (the ↻ button above).</p>` : ""}
+      ${u.can_restore ? `<p>If something isn't right, you can go back to ${esc(u.previous)} from Updates in Settings.</p>` : ""}
       <div class="acts"><button class="btn" data-upd="dismiss">OK</button></div></div></div>`;
   if (u.offer && u.latest && !ACTIVE.includes(p.stage)) {
     const l = u.latest;
@@ -297,14 +596,11 @@ function progressHTML(p, to) {
     : p.stage === "stopping" ? "Waiting for the apps to close cleanly."
     : p.stage === "installing" ? "The files being replaced are backed up first."
     : "This page reconnects by itself. If the new version doesn't start, Elucetic goes back automatically.";
-  return `<div class="mark" style="width:64px;height:64px;border-radius:18px;margin:0 auto">${UPD_ICON.replace("<svg", '<svg style="width:32px;height:32px"')}</div><h2>${what}…</h2><div class="bar ${p.stage === "downloading" && p.total ? "" : "busy"}"><i style="${p.stage === "downloading" && p.total ? `width:${pct}%` : ""}"></i></div>
+  return `<div class="big">${UPD_ICON}</div><h2>${what}…</h2><div class="bar ${p.stage === "downloading" && p.total ? "" : "busy"}"><i style="${p.stage === "downloading" && p.total ? `width:${pct}%` : ""}"></i></div>
     <p>${detail}<br>Please don't close Elucetic or turn off the computer.</p>`;
 }
 function renderUpdate() {
   const u = U(), p = u.progress || {};
-  const ub = $("#updBtn");
-  ub.classList.toggle("has", !!u.latest);
-  ub.title = u.latest ? `Updates: Elucetic ${u.latest.version} is available` : "Updates";
   if (ACTIVE.includes(p.stage)) {
     updating = updating || (p.stage === "restoring" ? (u.previous || "") : ((u.latest && u.latest.version) || ""));
     showOverlay(progressHTML(p, updating));
@@ -313,6 +609,7 @@ function renderUpdate() {
   }
   const html = S.phase === "stopped" ? "" : bannerHTML();
   if (html !== lastBanner) { $("#banner").innerHTML = html; lastBanner = html; }
+  if (at() === "settings/updates" && !$("#checkNow").disabled) updatesPage();
 }
 async function updAction(what) {
   const u = U();
@@ -329,7 +626,7 @@ async function confirmUpdate(l) {
   if (!l) return;
   let work = [];
   try { work = (await api("/api/busy")).work || []; } catch (e) {}
-  openDialog(`<h2><span class="mini" style="color:#5a32f0">${UPD_ICON}</span>Update to Elucetic ${esc(l.version)}?</h2>
+  openDialog(`<h2>Update to Elucetic ${esc(l.version)}?</h2>
     ${notesHTML(l.notes)}
     <p>Elucetic downloads the update from GitHub and checks it against its signature, then closes the apps, installs it and starts again. It takes a few minutes; the apps are rebuilt the first time they start.</p>
     <p>Your cases, evidence, findings, custody records and settings are not touched. The current version is backed up first, and if the new one doesn't start Elucetic goes back to it by itself.</p>
@@ -367,31 +664,32 @@ function when(iso) {
   const mins = Math.round((Date.now() - d) / 60000);
   return mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
-function updatesDialog(msg = "") {
+let checked = "";
+function updatesPage(msg = checked) {
+  checked = msg;
   const u = U(), l = u.latest;
-  const status = l ? `<b>Elucetic ${esc(l.version)} is available.</b>${u.offer ? "" : " You chose to stay on this version for now."}` : "You have the newest version.";
-  openDialog(`<h2><span class="mini" style="color:#5a32f0">${UPD_ICON}</span>Updates</h2>
-    <p>Installed: <b>Elucetic ${esc(u.current)}</b>. Last checked: ${esc(when(u.last_check))}.</p>
+  const status = l ? `<b>Elucetic ${esc(l.version)} is available.</b>${u.offer ? "" : " You chose to stay on this version for now."}` : u.last_check ? "You have the newest version." : "Not checked yet.";
+  put($("#ubox"), `<p>Installed: <b>Elucetic ${esc(u.current)}</b>. Last checked: ${esc(when(u.last_check))}.</p>
     <p id="ustatus">${msg ? esc(msg) : status}</p>
     ${l ? notesHTML(l.notes) : ""}
     <label class="switch"><span>Check for updates automatically<small>Elucetic asks GitHub about once every 6 hours. Nothing is installed until you choose to; nothing about you or your cases is sent.</small></span>
       <input type="checkbox" id="autoChk" ${u.check_updates ? "checked" : ""}></label>
     ${u.can_restore ? `<div class="switch"><span>Go back to Elucetic ${esc(u.previous)}<small>Puts back the version you had before the last update.</small></span><button class="btn" id="goBack">Go back</button></div>` : ""}
     <div class="err" id="uerr"></div>
-    <div class="actions"><button class="btn" id="checkNow">Check now</button>${l ? `<button class="btn btn-primary" data-upd="install">Update to ${esc(l.version)}</button>` : `<button class="btn btn-primary" data-close>Done</button>`}</div>`);
+    <div class="actions start">${l ? `<button class="btn btn-primary" data-upd="install">Update to ${esc(l.version)}</button>` : ""}<button class="btn" id="checkNow">Check now</button></div>`);
 }
 async function checkNow(btn) {
   btn.disabled = true; btn.textContent = "Checking…";
   try {
     const r = await api("/api/update/check", { method: "POST" });
-    await refreshNow();
-    updatesDialog(r.ok ? "" : `Couldn't reach GitHub: ${r.error}`);
+    btn.disabled = false; btn.textContent = "Check now"; delete $("#ubox").dataset.was; checked = r.ok ? "" : `Couldn't reach GitHub: ${r.error}`;
+    await refreshNow(); toast(r.ok ? "Checked" : checked);
   } catch (e) { $("#uerr").textContent = e.message; btn.disabled = false; btn.textContent = "Check now"; }
 }
 
 function stoppedHTML() {
   const err = S && S.stop_error;
-  return `${ICONS.power}<h2>Elucetic has stopped</h2><p>${err
+  return `${POWER}<h2>Elucetic has stopped</h2><p>${err
     ? `These could not be stopped: <b>${esc(err)}</b>. Details are in <b>Elucetic Home\\logs\\elucetic.log</b>; you can stop them in Docker Desktop.`
     : "Every Elucetic app is closed."} Your cases, evidence and custody records are kept.<br><br>You can close this tab. To start Elucetic again, open <b>Elucetic.exe</b>.</p>`;
 }
@@ -400,11 +698,12 @@ function showOverlay(html) { $("#overlayBody").innerHTML = html; $("#overlay").c
 async function refreshNow() {
   try { S = await api("/api/state"); render(); } catch (e) {}
 }
+let first = true;
 async function poll() {
   try {
     S = await api("/api/state");
     failures = 0;
-    render();
+    render(); if (first) { first = false; Look.ready(); }
     if (S.phase === "stopped") {
       showOverlay(stoppedHTML());
       return;
@@ -413,12 +712,12 @@ async function poll() {
     if (e.message === "reloading") return;
     if (updating) { // Elucetic is restarting into the new version; the new one has a new page token, so reload once it answers
       try { const h = await fetch("/healthz.json", { cache: "no-store" }); if (h.ok) { location.reload(); return; } } catch (e2) {}
-      if (++failures > 360) showOverlay(`${ICONS.power}<h2>Elucetic hasn't come back</h2><p>Open <b>Elucetic.exe</b> again. Details are in <b>Elucetic Home\\logs\\elucetic.log</b>.</p>`);
+      if (++failures > 360) showOverlay(`${POWER}<h2>Elucetic hasn't come back</h2><p>Open <b>Elucetic.exe</b> again. Details are in <b>Elucetic Home\\logs\\elucetic.log</b>.</p>`);
       setTimeout(poll, 1000); return;
     }
     if (++failures >= 2) {
       showOverlay(stopping ? stoppedHTML()
-        : `${ICONS.power}<h2>Elucetic isn't running</h2><p>Open <b>Elucetic.exe</b> in your platform folder to start it. This page reconnects by itself.</p>`);
+        : `${POWER}<h2>Elucetic isn't running</h2><p>Open <b>Elucetic.exe</b> in your platform folder to start it. This page reconnects by itself.</p>`);
       if (stopping) return;
     }
   }
@@ -442,8 +741,7 @@ async function doStop() {
     const r = await api("/api/stop", { method: "POST" });
     if (r && r.ok === false) { stopping = false; toast(r.error, 6000); return; }
   } catch (e) {}
-  $("#activity").open = true;
-  toast("Stopping Elucetic…");
+  toast("Stopping Elucetic");
 }
 
 /* ---- collect ------------------------------------------------------------- */
@@ -472,20 +770,18 @@ function readJob(form) {
 }
 
 function openCollect(app, tab = "here") {
-  const head = `<h2><span class="mini">${ICONS.collect}</span>Collect ${app.version ? `<span style="font-size:13px;color:var(--hint);font-weight:500">${esc(app.version)}</span>` : ""}</h2>
-    <p>Elucetic Collect gathers evidence from a Windows PC, records a hash of everything it saves, and needs administrator rights to read memory.</p>
-    <div class="tabs"><button type="button" data-tab="here" class="${tab === "here" ? "on" : ""}">This PC</button><button type="button" data-tab="usb" class="${tab === "usb" ? "on" : ""}">Another PC (USB drive)</button></div>`;
+  const head = `<div class="tabs"><button type="button" data-tab="here" class="${tab === "here" ? "on" : ""}">This PC</button><button type="button" data-tab="usb" class="${tab === "usb" ? "on" : ""}">Another PC (USB drive)</button></div>`;
   if (tab === "here") {
-    openDialog(`${head}<form id="collectForm" data-mode="here">${jobFields()}
+    put($("#cbox"), `${head}<form id="collectForm" data-mode="here">${jobFields()}
       <p class="note">Saved to ${esc(S.collect_to || "Elucetic Forensics' evidence folder")}, where Forensics finds it. Windows will ask for administrator rights: choose Yes (the prompt may flash in the taskbar).</p>
       <div class="err" id="cerr"></div>
-      <div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" id="cgo">Collect from this PC</button></div></form>`);
+      <div class="actions start"><button class="btn btn-primary" id="cgo">Collect from this PC</button></div></form>`);
   } else {
-    openDialog(`${head}<form id="collectForm" data-mode="usb">${jobFields()}
+    put($("#cbox"), `${head}<form id="collectForm" data-mode="usb">${jobFields()}
       <div class="field"><label>USB drive</label><select name="drive" id="drives" required><option value="">Looking for drives…</option></select></div>
       <p class="note">Elucetic copies Elucetic Collect and these settings onto the drive. On the other PC, double-click <code>EluceticCollect.exe</code> in the drive's <code>Elucetic Collect</code> folder and choose Yes when Windows asks: it collects without any questions and saves everything on the drive. Use an exFAT or NTFS drive with room for the PC's memory (and the disk, if imaging).</p>
       <div class="err" id="cerr"></div>
-      <div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" id="cgo">Prepare the drive</button></div></form>`);
+      <div class="actions start"><button class="btn btn-primary" id="cgo">Prepare the drive</button></div></form>`);
     loadDrives();
   }
 }
@@ -495,7 +791,7 @@ async function loadDrives() {
     const r = await api("/api/drives");
     sel.innerHTML = r.drives.length
       ? r.drives.map(d => `<option value="${esc(d.letter)}">${esc(d.letter)} ${esc(d.label || (d.removable ? "USB drive" : "Drive"))} · ${esc(d.fs)} · ${bytes(d.free)} free of ${bytes(d.size)}</option>`).join("")
-      : `<option value="">No drives found: plug in a USB drive and reopen this</option>`;
+      : `<option value="">No drives found: plug in a USB drive and open this again</option>`;
     if (r.error) $("#cerr").textContent = r.error;
   } catch (e) { sel.innerHTML = `<option value="">Couldn't list drives</option>`; }
 }
@@ -509,7 +805,6 @@ async function submitCollect(form) {
       btn.textContent = "Waiting for Windows…";
       const r = await api("/api/collect/local", { method: "POST", body: JSON.stringify(job) });
       if (!r.ok) { err.textContent = r.error; return; }
-      closeDialog();
       toast("Elucetic Collect is running in its own window. When it says Collection complete, open Forensics to add it to a case.", 7000);
     } else {
       const drive = new FormData(form).get("drive");
@@ -517,7 +812,7 @@ async function submitCollect(form) {
       btn.textContent = "Preparing…";
       const r = await api("/api/collect/usb", { method: "POST", body: JSON.stringify({ drive, job }) });
       if (!r.ok) { err.textContent = r.error; return; }
-      openDialog(`<h2><span class="mini">${ICONS.collect}</span>The drive is ready</h2>
+      openDialog(`<h2>The drive is ready</h2>
         <p>Elucetic Collect and your settings are in <code>${esc(r.where)}</code>. A <code>READ ME.txt</code> beside it explains the steps.</p>
         <p>On the other PC: double-click <code>EluceticCollect.exe</code> there and choose Yes when Windows asks. When it's done, bring the drive back and copy its <code>Elucetic-Collections</code> folder into Forensics' evidence folder.</p>
         <div class="actions"><button class="btn btn-primary" data-close>Done</button></div>`);
@@ -538,19 +833,6 @@ document.addEventListener("click", async e => {
     } catch (err) { toast(err.message); }
     return refreshNow();
   }
-  const tile = t.closest(".app");
-  if (tile) {
-    const a = S && S.apps.find(x => x.id === tile.dataset.id);
-    if (!a) return;
-    if (a.kind === "tool") { e.preventDefault(); if (a.id === "collect") openCollect(a); return; }
-    if (a.status.state !== "up") {
-      e.preventDefault();
-      toast(a.status.state === "starting" ? `${a.name} is still starting, one moment…`
-        : a.status.state === "failed" ? `${a.name} didn't start: ${a.status.why || "see Activity below"}.`
-        : `${a.name} isn't running. Choose Start again under it.`);
-    }
-    return;
-  }
   const ua = t.closest("[data-upd]");
   if (ua) { if (ua.closest("dialog")) closeDialog(); return updAction(ua.dataset.upd); }
   // The second half of a double-click must not confirm a dialog that has just appeared.
@@ -559,17 +841,22 @@ document.addEventListener("click", async e => {
   if (t.closest("#restoreYes")) return doRestore(t.closest("#restoreYes"));
   if (t.closest("#goBack")) return confirmRestore();
   if (t.closest("#checkNow")) return checkNow(t.closest("#checkNow"));
-  if (t.closest("#updBtn")) return updatesDialog();
+  if (t.closest("#farOff")) return saveRemote(false);
   if (t.closest("#stop")) return confirmStop();
   if (t.closest("#stopYes")) return doStop();
   if (t.closest("[data-close]") || t.id === "dlg") return closeDialog();
   const tab = t.closest("[data-tab]");
   if (tab) { const a = S.apps.find(x => x.id === "collect"); readJob($("#collectForm")); return openCollect(a, tab.dataset.tab); }
-  if (t.closest("#theme")) {
-    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("elucetic-home-theme", next); } catch (err) {}
-  }
+  if (t.closest("[data-again]")) return people();
+  const sg = t.closest("button[id]"); if (sg && SIGN[sg.id]) return SIGN[sg.id]();
+  if (t.closest("[data-give]")) return givePw(t.closest("[data-give]").dataset.give);
+  const pick = t.closest("[data-skin-set], [data-tune]");
+  if (pick) return pick.dataset.skinSet ? Look.set(pick.dataset.skinSet) : Look.tune(...pick.dataset.tune.split(" "));
+  if (t.closest("#standard")) { Look.set("ops"); for (const [k, v] of [["accent", "own"], ["density", "roomy"], ["size", "normal"], ["charts", "own"], ["setup", "full"]]) Look.tune(k, v); return; }
+  if (t.closest("#addOne")) { readPeople(); T.people.push(newOne("New person", "junior")); return peopleForm(T.people.length - 1); }
+  if (t.closest("#addTeam")) { readPeople(); T.people.push(newOne("Lerato Dube", "senior"), newOne("Jo Naidoo", "junior"), newOne("Mia Smit", "manager")); return peopleForm(); }
+  const gone = t.closest("[data-gone]");
+  if (gone) { readPeople(); const x = T.people.splice(+gone.dataset.gone, 1)[0]; if (T.current === x.id) T.current = T.people[0].id; return peopleForm(); }
 });
 document.addEventListener("change", async e => {
   if (e.target.name === "disk") $("#diskWhich").hidden = !e.target.checked;
@@ -579,10 +866,12 @@ document.addEventListener("change", async e => {
     refreshNow();
   }
 });
-document.addEventListener("submit", e => { if (e.target.id === "collectForm") { e.preventDefault(); submitCollect(e.target); } });
-document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("app")) e.target.click(); });
-
-poll();
+document.addEventListener("submit", async e => { if (e.target.id === "remoteForm") { e.preventDefault(); return saveRemote(true); } if (e.target.id === "askForm") { e.preventDefault(); const b = e.target.querySelector(".actions button:last-child"); b.disabled = true; try { await doing(); } catch (x) { const m = $("#aerr"); if (m) m.textContent = x.message.charAt(0).toUpperCase() + x.message.slice(1); } b.disabled = false; return; } if (e.target.id === "collectForm") { e.preventDefault(); submitCollect(e.target); } else if (e.target.id === "peopleForm") { e.preventDefault(); savePeople(); } });
+document.addEventListener("input", e => { if (e.target.id === "hour") { Look.preview(+e.target.value); dayText(+e.target.value); } });
+addEventListener("elucetic-look", () => { if (at() === "settings/customise") customise(); else if (at() === "overview" && S) { $("#over").innerHTML = ""; delete $("#over").dataset.was; overview(); } });
+function wanted() { const m = /^#find=(.+)/.exec(location.hash); if (!m) return; let q = ""; try { q = decodeURIComponent(m[1]).slice(0, 100); } catch (e) {} history.replaceState(null, "", location.pathname); go(); Look.find(q); }
+addEventListener("hashchange", () => { wanted(); go(); });
+go(); poll(); watchOver(); wanted();
 </script>
 </body>
 </html>
