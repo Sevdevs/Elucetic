@@ -13,6 +13,7 @@ import (
 // Outside Windows (for development): no native clipboard, the page copies
 // with the browser. ELUCETIC_VAULT_FILE and ELUCETIC_VAULT_TOKEN may be set.
 func main() {
+	homeFolder = os.Getenv("ELUCETIC_HOME_FOLDER")
 	path := os.Getenv("ELUCETIC_VAULT_FILE")
 	if path == "" {
 		path = "vault/elucetic.vault"

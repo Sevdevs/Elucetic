@@ -26,6 +26,7 @@ func main() {
 		k32.NewProc("SetConsoleTitleW").Call(uintptr(unsafe.Pointer(t)))
 	}
 	exe, _ := os.Executable()
+	homeFolder = filepath.Join(filepath.Dir(filepath.Dir(exe)), "Elucetic Home")
 	path := filepath.Join(filepath.Dir(exe), "vault", "elucetic.vault")
 	app := &App{v: NewVault(path), clip: newClipboard(), pwned: NewPwned(), token: newToken()}
 	l, err := listen()

@@ -5,73 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elucetic Vault</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0yIDAgMTIyIDEyMiIgZmlsbD0iIzliODBmZiI+PHBhdGggZD0iTTE3LjAgODguNUwxNi44IDg0LjNMMTYuOCA4MC4xTDE2LjggNzUuOUwxNi44IDcxLjhMMTcuMCA2Ny43TDE3LjIgNjMuNkwxNy41IDU5LjVMMTcuOSA1NS40TDE4LjMgNTEuNEwxOC44IDQ3LjRMMTkuMyA0My4zTDE5LjkgMzkuM0wyMC42IDM1LjNMMjEuNCAzMS4zQTcuNSA3LjUgMCAwIDAgNi42IDI4LjdMNi4wIDMzLjJMNS42IDM3LjZMNS4zIDQyLjBMNS4yIDQ2LjRMNS4xIDUwLjhMNS4yIDU1LjFMNS41IDU5LjVMNS45IDYzLjlMNi40IDY4LjJMNy4xIDcyLjVMNy45IDc2LjhMOC44IDgxLjFMOS45IDg1LjNMMTEuMCA4OS41QTMuMCAzLjAgMCAwIDAgMTcuMCA4OC41WiIvPjxwYXRoIGQ9Ik0yNy4wIDkxLjdMMjkuMCA4Ni4xTDMxLjAgODAuNUwzMy4xIDc1LjBMMzUuMyA2OS42TDM3LjYgNjQuMkw0MC4wIDU4LjlMNDIuNCA1My42TDQ1LjAgNDguNEw0Ny43IDQzLjJMNTAuNCAzOC4xTDUzLjMgMzMuMUw1Ni4yIDI4LjBMNTkuMiAyMy4xTDYyLjMgMTguMkE4LjIgOC4yIDAgMCAwIDQ4LjEgOS45TDQ1LjMgMTUuM0w0Mi42IDIwLjlMNDAuMSAyNi40TDM3LjcgMzIuMEwzNS40IDM3LjdMMzMuMyA0My40TDMxLjMgNDkuMUwyOS41IDU0LjlMMjcuNyA2MC43TDI2LjIgNjYuNUwyNC43IDcyLjRMMjMuNCA3OC4zTDIyLjIgODQuM0wyMS4yIDkwLjNBMy4wIDMuMCAwIDAgMCAyNy4wIDkxLjdaIi8+PHBhdGggZD0iTTM1LjIgOTguM0wzOS4zIDkzLjRMNDMuNSA4OC41TDQ3LjggODMuOEw1Mi4yIDc5LjJMNTYuNyA3NC43TDYxLjIgNzAuM0w2NS44IDY1LjlMNzAuNSA2MS43TDc1LjMgNTcuNkw4MC4xIDUzLjZMODUuMSA0OS43TDkwLjEgNDUuOUw5NS4yIDQyLjJMMTAwLjQgMzguNkE4LjUgOC41IDAgMCAwIDkwLjEgMjUuMUw4NS4xIDI5LjRMODAuMSAzMy45TDc1LjMgMzguNEw3MC42IDQzLjFMNjYuMCA0Ny44TDYxLjUgNTIuN0w1Ny4yIDU3LjZMNTMuMCA2Mi42TDQ4LjkgNjcuOEw0NC45IDczLjBMNDEuMSA3OC4zTDM3LjQgODMuOEwzMy44IDg5LjNMMzAuMyA5NC45QTMuMCAzLjAgMCAwIDAgMzUuMiA5OC4zWiIvPjxwYXRoIGQ9Ik00MC4yIDEwNy4wTDQ1LjEgMTA0LjNMNTAuMSAxMDEuNkw1NS4xIDk5LjFMNjAuMSA5Ni43TDY1LjEgOTQuNEw3MC4yIDkyLjJMNzUuMyA5MC4yTDgwLjUgODguMkw4NS43IDg2LjRMOTAuOSA4NC44TDk2LjIgODMuMkwxMDEuNSA4MS43TDEwNi44IDgwLjRMMTEyLjIgNzkuMkE4LjIgOC4yIDAgMCAwIDEwNy45IDYzLjJMMTAyLjMgNjUuMUw5Ni44IDY3LjFMOTEuMyA2OS4zTDg1LjkgNzEuNUw4MC42IDc0LjBMNzUuNCA3Ni42TDcwLjMgNzkuM0w2NS4yIDgyLjFMNjAuMiA4NS4xTDU1LjQgODguM0w1MC42IDkxLjVMNDUuOSA5NC45TDQxLjMgOTguNUwzNi43IDEwMi4xQTMuMCAzLjAgMCAwIDAgNDAuMiAxMDcuMFoiLz48cGF0aCBkPSJNNDEuNyAxMTcuMEw0NS45IDExNi40TDUwLjEgMTE2LjBMNTQuMiAxMTUuNkw1OC4zIDExNS4zTDYyLjQgMTE1LjJMNjYuNSAxMTUuMUw3MC42IDExNS4xTDc0LjYgMTE1LjFMNzguNyAxMTUuM0w4Mi43IDExNS42TDg2LjcgMTE1LjlMOTAuNyAxMTYuM0w5NC44IDExNi44TDk4LjggMTE3LjRBNy41IDcuNSAwIDAgMCAxMDAuOCAxMDIuNkw5Ni4zIDEwMi4yTDkxLjggMTAxLjlMODcuNCAxMDEuOEw4Mi45IDEwMS45TDc4LjUgMTAyLjFMNzQuMSAxMDIuNUw2OS43IDEwMy4xTDY1LjQgMTAzLjhMNjEuMSAxMDQuNkw1Ni44IDEwNS43TDUyLjYgMTA2LjhMNDguNCAxMDguMUw0NC4yIDEwOS42TDQwLjEgMTExLjJBMy4wIDMuMCAwIDAgMCA0MS43IDExNy4wWiIvPjwvc3ZnPg==">
+<script nonce="{{NONCE}}" src="/shell/look.js"></script>
+<link rel="stylesheet" href="/shell/shell.css">
+<script nonce="{{NONCE}}" src="/shell/shell.js"></script>
 <style>
-  :root {
-    --bg: #0d0b16; --panel: #15121f; --panel2: #1c1829; --line: rgba(255,255,255,.09); --text: #f3f1fb; --weak: #a9a3c2; --hint: #6f6990;
-    --brand: #8a6bff; --brand2: #5a32f0; --ok: #1fbf8f; --bad: #f0466b; --wait: #f2b63b; --ring: rgba(138,107,255,.55);
-    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  :root { /* this page's names for the shared colours */
+    --panel: var(--surface); --panel2: var(--surface-2); --line: var(--border); --weak: var(--text-weak); --hint: var(--text-weak); --brand: var(--primary); --ring: var(--primary);
+    --ok: var(--success); --bad: var(--danger); --wait: var(--warning); --s1: var(--sev-low); --s2: var(--sev-medium); --s3: var(--sev-high); --s4: var(--sev-critical);
   }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  html, body { margin: 0; height: 100%; }
-  body { color: var(--text); background: radial-gradient(900px 600px at 50% 40%, rgba(98,64,255,.18), transparent 70%), var(--bg); display: flex; flex-direction: column; }
-  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: rgba(21,18,31,.85); }
-  .mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, #3ad0c0, #2a6fdb); box-shadow: 0 6px 18px rgba(42,111,219,.35); }
-  .mark svg { width: 19px; height: 19px; }
-  header b { font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
-  header .sub { color: var(--hint); font-size: 13px; }
   .grow { flex: 1; }
-  .chip { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--weak); padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); }
-  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hint); }
-  .chip.open .dot { background: var(--ok); }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 9px; padding: 8px 14px; font: inherit; font-weight: 600; font-size: 13.5px;
-    cursor: pointer; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); white-space: nowrap; }
-  .btn:hover { border-color: var(--ring); }
-  .btn svg { width: 15px; height: 15px; }
-  .btn.primary { border: 0; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand2)); }
-  .btn.danger { border: 0; color: #fff; background: var(--bad); }
-  .btn.ghost { background: none; border-color: transparent; color: var(--weak); }
-  .btn.ghost:hover { color: var(--text); background: rgba(255,255,255,.05); }
-  .btn.small { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
-  .btn[disabled] { opacity: .5; cursor: default; }
   input, select, textarea { width: 100%; font: inherit; font-size: 14px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; outline: none; }
   input:focus, select:focus, textarea:focus { border-color: var(--ring); }
   textarea { min-height: 80px; resize: vertical; font-family: inherit; }
   label.f { display: block; font-size: 12.5px; color: var(--weak); margin: 12px 0 5px; font-weight: 500; }
-  .mono { font-family: ui-monospace, Consolas, "Cascadia Mono", monospace; }
+  .mono { font-family: var(--mono); }
   .hint { color: var(--hint); font-size: 12.5px; line-height: 1.5; }
   .err { color: var(--bad); font-size: 13px; min-height: 18px; margin-top: 8px; }
   .warn { border: 1px solid color-mix(in srgb, var(--wait) 45%, transparent); background: color-mix(in srgb, var(--wait) 9%, transparent); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin: 12px 0; }
 
   /* gate (setup / unlock) */
-  .gate { flex: 1; display: grid; place-items: center; padding: 30px; }
-  .card { width: min(440px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,.4); }
+  .gate { min-height: 100%; display: grid; place-items: center; }
+  .card { width: min(440px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,.4); }
   .card h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.4px; display: flex; align-items: center; gap: 12px; }
-  .card h1 .mark { width: 40px; height: 40px; }
+  .mark { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--on-primary); background: var(--primary); }
+  .mark svg { width: 20px; height: 20px; }
   .card p { color: var(--weak); font-size: 14px; line-height: 1.55; margin: 8px 0; }
-  .meter { height: 6px; border-radius: 99px; background: rgba(255,255,255,.07); margin-top: 8px; overflow: hidden; }
+  .meter { height: 6px; border-radius: 99px; background: var(--surface-3); margin-top: 8px; overflow: hidden; }
   .meter i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .25s, background .25s; }
   .meterlbl { font-size: 12px; color: var(--hint); margin-top: 5px; }
 
-  /* main */
-  main { flex: 1; display: grid; grid-template-columns: 250px 1fr; min-height: 0; }
-  aside { border-right: 1px solid var(--line); padding: 16px 12px; overflow: auto; background: rgba(21,18,31,.6); display: flex; flex-direction: column; gap: 4px; }
-  aside h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--hint); margin: 14px 8px 6px; font-weight: 600; }
-  .nav { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 9px; cursor: pointer; color: var(--weak); font-size: 14px; border: 0; background: none; font: inherit; text-align: left; width: 100%; }
-  .nav:hover { background: rgba(255,255,255,.05); color: var(--text); }
-  .nav.on { background: rgba(138,107,255,.16); color: var(--text); }
-  .nav .n { margin-left: auto; font-size: 12px; color: var(--hint); }
-  .nav svg { width: 15px; height: 15px; flex: none; }
-  section.list { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .bar { display: flex; gap: 10px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); }
-  .bar input { max-width: 380px; }
-  .rows { overflow: auto; padding: 8px 12px 30px; }
-  .row { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 10px; border-radius: 11px; }
-  .row:hover { background: rgba(255,255,255,.04); }
-  .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(138,107,255,.14); color: #b7a6ff; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+  
+  .split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); gap: 12px; align-items: start; } .split.empty1 { grid-template-columns: minmax(0,1fr); } .split.empty1 #one, .split.empty1 .bar { display: none; } @media (max-width: 860px) { .split { grid-template-columns: minmax(0,1fr); } }
+  .row { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 12px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 9px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .row:hover { background: var(--surface-2); } .row[aria-current] { background: var(--primary-soft); }
+  .entry h2 { font-size: 22px; margin: 0 0 8px; overflow-wrap: anywhere; } .entry > p { margin: 0; } .entry > p + .btn { margin-top: 12px; } .fd + p { margin-top: 14px !important; } .fd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 58px; padding: 8px 0; border-bottom: 1px solid var(--line); } .fd > span { flex: 1 1 180px; min-width: 0; font-size: 16px; overflow-wrap: anywhere; } .fd small { display: block; font-size: 14px; color: var(--weak); } .dots { letter-spacing: 3px; } .nt { white-space: pre-wrap; font-size: 15px; }
+  .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); }
   .ic svg { width: 17px; height: 17px; }
-  .ic.secret { background: rgba(58,208,192,.14); color: #6fe3d6; }
-  .ic.note { background: rgba(242,182,59,.14); color: #f5c76a; }
+  .ic.secret { background: rgba(58,208,192,.14); color: var(--success); }
+  .ic.note { background: rgba(242,182,59,.14); color: var(--warning); }
   .t { min-width: 0; }
   .t b { font-weight: 600; font-size: 14.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .t small { color: var(--weak); font-size: 12.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
@@ -80,9 +52,7 @@
   .tag.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
   .tag.weak { color: var(--wait); border-color: color-mix(in srgb, var(--wait) 45%, transparent); }
   .acts { display: flex; gap: 4px; }
-  .revealed { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--text); background: rgba(255,255,255,.06); padding: 2px 7px; border-radius: 6px; word-break: break-all; }
-  .empty { text-align: center; color: var(--weak); padding: 70px 20px; line-height: 1.6; }
-  .empty b { color: var(--text); font-size: 17px; display: block; margin-bottom: 6px; }
+  .revealed { font-family: var(--mono); font-size: 13px; color: var(--text); background: var(--surface-3); padding: 2px 7px; border-radius: 6px; word-break: break-all; }
 
   dialog { border: 1px solid var(--line); border-radius: 18px; padding: 0; width: min(560px, calc(100% - 30px)); background: var(--panel); color: var(--text); box-shadow: 0 24px 60px rgba(0,0,0,.5); }
   dialog::backdrop { background: rgba(8,6,18,.6); backdrop-filter: blur(2px); }
@@ -90,28 +60,26 @@
   .dlg h2 { margin: 0 0 4px; font-size: 20px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .secretrow { display: flex; gap: 6px; }
-  .gen { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.03); }
+  .gen { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2); }
   .gen .opts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13px; color: var(--weak); }
   .gen .opts label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
   .gen input[type=checkbox], .gen input[type=range] { width: auto; accent-color: var(--brand); }
   .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   .actions .left { margin-right: auto; }
-  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #221d3a; color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 14px;
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 11px 18px; font-size: 14px;
     opacity: 0; transition: opacity .2s; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.35); z-index: 60; max-width: 90vw; }
   .toast.show { opacity: 1; }
-  @media (max-width: 760px) { main { grid-template-columns: 1fr; } aside { display: none; } header .sub { display: none; } }
 </style>
+<link rel="stylesheet" href="/shell/look.css">
 </head>
 <body>
-<header>
-  <div class="mark"><svg viewBox="-2 0 122 122" fill="#fff" aria-hidden="true"><path d="M17.0 88.5L16.8 84.3L16.8 80.1L16.8 75.9L16.8 71.8L17.0 67.7L17.2 63.6L17.5 59.5L17.9 55.4L18.3 51.4L18.8 47.4L19.3 43.3L19.9 39.3L20.6 35.3L21.4 31.3A7.5 7.5 0 0 0 6.6 28.7L6.0 33.2L5.6 37.6L5.3 42.0L5.2 46.4L5.1 50.8L5.2 55.1L5.5 59.5L5.9 63.9L6.4 68.2L7.1 72.5L7.9 76.8L8.8 81.1L9.9 85.3L11.0 89.5A3.0 3.0 0 0 0 17.0 88.5Z"/><path d="M27.0 91.7L29.0 86.1L31.0 80.5L33.1 75.0L35.3 69.6L37.6 64.2L40.0 58.9L42.4 53.6L45.0 48.4L47.7 43.2L50.4 38.1L53.3 33.1L56.2 28.0L59.2 23.1L62.3 18.2A8.2 8.2 0 0 0 48.1 9.9L45.3 15.3L42.6 20.9L40.1 26.4L37.7 32.0L35.4 37.7L33.3 43.4L31.3 49.1L29.5 54.9L27.7 60.7L26.2 66.5L24.7 72.4L23.4 78.3L22.2 84.3L21.2 90.3A3.0 3.0 0 0 0 27.0 91.7Z"/><path d="M35.2 98.3L39.3 93.4L43.5 88.5L47.8 83.8L52.2 79.2L56.7 74.7L61.2 70.3L65.8 65.9L70.5 61.7L75.3 57.6L80.1 53.6L85.1 49.7L90.1 45.9L95.2 42.2L100.4 38.6A8.5 8.5 0 0 0 90.1 25.1L85.1 29.4L80.1 33.9L75.3 38.4L70.6 43.1L66.0 47.8L61.5 52.7L57.2 57.6L53.0 62.6L48.9 67.8L44.9 73.0L41.1 78.3L37.4 83.8L33.8 89.3L30.3 94.9A3.0 3.0 0 0 0 35.2 98.3Z"/><path d="M40.2 107.0L45.1 104.3L50.1 101.6L55.1 99.1L60.1 96.7L65.1 94.4L70.2 92.2L75.3 90.2L80.5 88.2L85.7 86.4L90.9 84.8L96.2 83.2L101.5 81.7L106.8 80.4L112.2 79.2A8.2 8.2 0 0 0 107.9 63.2L102.3 65.1L96.8 67.1L91.3 69.3L85.9 71.5L80.6 74.0L75.4 76.6L70.3 79.3L65.2 82.1L60.2 85.1L55.4 88.3L50.6 91.5L45.9 94.9L41.3 98.5L36.7 102.1A3.0 3.0 0 0 0 40.2 107.0Z"/><path d="M41.7 117.0L45.9 116.4L50.1 116.0L54.2 115.6L58.3 115.3L62.4 115.2L66.5 115.1L70.6 115.1L74.6 115.1L78.7 115.3L82.7 115.6L86.7 115.9L90.7 116.3L94.8 116.8L98.8 117.4A7.5 7.5 0 0 0 100.8 102.6L96.3 102.2L91.8 101.9L87.4 101.8L82.9 101.9L78.5 102.1L74.1 102.5L69.7 103.1L65.4 103.8L61.1 104.6L56.8 105.7L52.6 106.8L48.4 108.1L44.2 109.6L40.1 111.2A3.0 3.0 0 0 0 41.7 117.0Z"/></svg></div>
-  <b>Elucetic Vault</b><span class="sub">secrets for your engagements and cases, encrypted on this PC</span>
-  <span class="grow"></span>
-  <span class="chip" id="state"><span class="dot"></span><span id="stateText">Locked</span></span>
-  <button class="btn" id="lockBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Lock</button>
-  <span id="elucetic-switcher"></span>
-</header>
-<div id="app" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+<div class="shell">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <header class="topbar"></header>
+    <div class="content" id="app"></div>
+  </main>
+</div>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <div class="toast" id="toast"></div>
 <script nonce="{{NONCE}}">
@@ -134,9 +102,11 @@ const I = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   dice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>'
 };
+const { ICON, page, stat } = Shell;
+Shell.start("Vault", "New entry", 'data-new');
 const KIND = { login: "Login", secret: "Key or token", note: "Secure note" };
 
-let S = { exists: false, unlocked: false }, entries = [], folders = [], view = "all", query = "", revealed = {};
+let S = { exists: false, unlocked: false }, entries = [], folders = [], view = "all", query = "", revealed = {}, sel = "";
 
 async function api(path, body) {
   const opts = { headers: { "X-Token": TOKEN, "X-Session": SESSION }, cache: "no-store" };
@@ -155,7 +125,7 @@ function strengthInfo(bits) {
   if (!bits) return { pct: 0, color: "transparent", label: "" };
   if (bits < 40) return { pct: 18, color: "var(--bad)", label: `Weak (about ${bits} bits)` };
   if (bits < 60) return { pct: 42, color: "var(--wait)", label: `Fair (about ${bits} bits)` };
-  if (bits < 80) return { pct: 68, color: "#8bd450", label: `Good (about ${bits} bits)` };
+  if (bits < 80) return { pct: 68, color: "color-mix(in srgb, var(--ok) 60%, var(--wait))", label: `Good (about ${bits} bits)` };
   return { pct: 100, color: "var(--ok)", label: `Strong (about ${bits} bits)` };
 }
 let meterTimer;
@@ -170,15 +140,18 @@ function meter(input, bar, lbl) {
 }
 
 function setChip() {
-  $("#state").className = "chip" + (S.unlocked ? " open" : "");
-  $("#stateText").textContent = !S.exists ? "No vault yet" : S.unlocked ? `Unlocked · locks after ${S.lock_minutes} min idle` : "Locked";
-  $("#lockBtn").hidden = !S.unlocked;
+  Shell.status(S.unlocked ? "ok" : "wait", !S.exists ? "No vault yet" : S.unlocked ? `Unlocked, locks after ${S.lock_minutes} min` : "Locked");
+  $("#mainAction").hidden = !S.unlocked;
+  if (!S.unlocked) {
+    page(S.exists ? "Vault locked" : "Create your vault", "Secrets for your engagements and cases, encrypted on this PC");
+    Shell.nav([{ id: "gate", label: S.exists ? "Unlock" : "Set up", icon: "lock", attr: "data-focus" }], "gate");
+  }
 }
 
 /* ---- setup and unlock ---- */
 function renderSetup() {
   $("#app").innerHTML = `<div class="gate"><form class="card" id="setupForm">
-    <h1><span class="mark">${I.shield.replace('currentColor', '#fff')}</span>Create your vault</h1>
+    <h1><span class="mark">${I.shield.replace('currentColor', '#fff')}</span>Choose a master password</h1>
     <p>Elucetic Vault keeps the secrets of your engagements and cases: client test accounts, VPN and Wi-Fi keys, API tokens, passwords you recover during an investigation. Everything is encrypted on this PC and never leaves it.</p>
     <label class="f">Master password</label><input type="password" id="m1" autocomplete="new-password" required minlength="12">
     <div class="meter"><i id="m1bar"></i></div><div class="meterlbl" id="m1lbl">At least 12 characters. A few unrelated words works well.</div>
@@ -191,7 +164,7 @@ function renderSetup() {
 }
 function renderUnlock() {
   $("#app").innerHTML = `<div class="gate"><form class="card" id="unlockForm">
-    <h1><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>Vault locked</h1>
+    <h1><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>Unlock your vault</h1>
     <p>Enter your master password to open it.</p>
     <label class="f">Master password</label><input type="password" id="pw" autocomplete="current-password" required>
     <div class="err" id="uerr"></div>
@@ -199,7 +172,7 @@ function renderUnlock() {
   $("#pw").focus();
 }
 function lockedNow() {
-  entries = []; folders = []; revealed = {}; closeDialog(); lastMode = "locked"; SESSION = "";
+  entries = []; folders = []; revealed = {}; sel = ""; closeDialog(); lastMode = "locked"; SESSION = "";
   S.unlocked = false; setChip(); renderUnlock();
 }
 
@@ -220,47 +193,50 @@ function visible() {
 }
 function renderMain() {
   if (!$("#mainView")) {
-    $("#app").innerHTML = `<main id="mainView"><aside id="side"></aside><section class="list">
-      <div class="bar"><input id="q" placeholder="Search titles, usernames, sites, notes" autocomplete="off"><span class="grow"></span>
-        <button class="btn" id="breachAll" title="Check every secret against Have I Been Pwned">${I.shield}Check for breaches</button>
-        <button class="btn primary" id="addBtn">${I.plus}New entry</button></div>
-      <div class="rows" id="rows"></div></section></main>`;
+    $("#app").innerHTML = `<div id="mainView"><div id="stats"></div><div class="split"><section class="panel"><div class="bar"><input id="q" placeholder="Search titles, usernames, sites, notes" aria-label="Search" autocomplete="off"></div><div id="rows"></div></section><section class="panel" id="one"></section></div></div>`;
     $("#q").addEventListener("input", e => { query = e.target.value; renderRows(); });
   }
   renderSide(); renderRows();
 }
 function renderSide() {
-  const c = counts();
-  const nav = (id, icon, label, n) => `<button class="nav ${view === id ? "on" : ""}" data-view="${esc(id)}">${icon}<span>${esc(label)}</span><span class="n">${n}</span></button>`;
-  $("#side").innerHTML = nav("all", I.all, "All entries", c.all) +
-    (c.breached ? nav("breached", I.alert, "Found in breaches", c.breached) : "") +
-    (c.weak ? nav("weak", I.alert, "Weak secrets", c.weak) : "") +
-    `<h3>Engagements and cases</h3>` + folders.map(f => nav("f:" + f, I.folder, f, c["f:" + f])).join("") +
-    `<button class="nav" id="addFolder">${I.plus}<span>New folder</span></button>` +
-    `<span class="grow"></span><button class="nav" id="settingsBtn">${I.gear}<span>Settings</span></button>`;
+  const c = counts(), titles = { all: ["All entries", "Every secret in this vault"], breached: ["Found in breaches", "Change these: they appear in known data breaches"], weak: ["Weak secrets", "Easy to guess. Replace them with generated ones"] };
+  Shell.nav([{ id: "all", label: "All entries", icon: "dashboard", count: c.all }, ...(c.breached || c.weak ? [{ section: "Needs attention" }] : []), ...(c.breached ? [{ id: "breached", label: "Found in breaches", icon: "findings", count: c.breached, hot: true }] : []),
+    ...(c.weak ? [{ id: "weak", label: "Weak secrets", icon: "alerts", count: c.weak }] : []), { section: "Engagements and cases" }, ...folders.map(f => ({ id: "f:" + f, label: f, icon: "folder", count: c["f:" + f] })),
+    { id: "+folder", label: "New folder", icon: "plus", attr: 'id="addFolder"' }, { section: "Configuration" }, { id: "+settings", label: "Settings", icon: "settings", attr: 'id="settingsBtn"' }], view);
+  const [title, sub] = titles[view] || [view.slice(2), "Secrets of this engagement or case"];
+  page(title, sub, `<button class="btn" id="breachAll" title="Check every secret against Have I Been Pwned">${I.shield}Check for breaches</button><button class="btn" id="lockBtn">${ICON.lock}Lock</button>`);
+  const checked = entries.filter(e => e.breach_state === "found" || e.breach_state === "safe").length;
+  $("#stats").innerHTML = view !== "all" ? "" : `<div class="stats">${stat("lock", "Entries", c.all, "Encrypted on this PC")}${stat("findings", "Found in breaches", c.breached, `${checked} checked so far`, c.breached > 0)}
+    ${stat("alerts", "Weak secrets", c.weak, "Easy to guess")}${stat("folder", "Folders", folders.length, "Engagements and cases")}</div>`;
 }
+const tagsOf = (e, folder) => [folder && e.folder ? `<span class="tag">${esc(e.folder)}</span>` : "",
+  e.breach_state === "found" ? `<span class="tag bad" title="This secret appears in known data breaches: don't use it">In ${(e.breach.count).toLocaleString()} breaches</span>` : "",
+  e.has_secret && e.kind !== "note" && e.strength < 50 ? `<span class="tag weak">Weak</span>` : ""].join("");
 function renderRows() {
-  const list = visible();
+  const list = visible(), one = list.find(e => e.id === sel) || list[0], split = $(".split");
+  split.classList.toggle("empty1", !entries.length);
   if (!entries.length) {
-    $("#rows").innerHTML = `<div class="empty"><b>Your vault is empty</b>Add the secrets of an engagement or case with <b style="display:inline;font-size:inherit">New entry</b>.<br>Make a folder per engagement or case to keep them apart.</div>`;
-    return;
+    $("#rows").innerHTML = `<div class="empty">${ICON.lock}<b>Your vault is empty</b>Add the secrets of an engagement or case with <b style="display:inline;font-size:inherit">New entry</b>.<br>Make a folder per engagement or case to keep them apart.</div>`;
+    $("#one").innerHTML = ""; return;
   }
-  if (!list.length) { $("#rows").innerHTML = `<div class="empty">Nothing matches.</div>`; return; }
-  $("#rows").innerHTML = list.map(e => {
-    const tags = [];
-    if (e.folder && !view.startsWith("f:")) tags.push(`<span class="tag">${esc(e.folder)}</span>`);
-    if (e.breach_state === "found") tags.push(`<span class="tag bad" title="This secret appears in known data breaches: don't use it">In ${(e.breach.count).toLocaleString()} breaches</span>`);
-    else if (e.breach_state === "safe") tags.push(`<span class="tag ok" title="Not found in known breaches (checked ${esc(e.breach.checked.slice(0, 10))})">Not in breaches</span>`);
-    if (e.has_secret && e.kind !== "note" && e.strength < 50) tags.push(`<span class="tag weak">Weak</span>`);
-    const sub = revealed[e.id] !== undefined ? `<span class="revealed">${esc(revealed[e.id])}</span>` : esc(e.username || e.url || KIND[e.kind]);
-    return `<div class="row" data-id="${esc(e.id)}"><div class="ic ${esc(e.kind)}">${I[e.kind] || I.login}</div>
-      <div class="t"><b>${esc(e.title)}</b><small>${sub}${tags.join("")}</small></div>
-      <div class="acts">
-        ${e.username ? `<button class="btn ghost small" data-copy="username" title="Copy the username">${I.copy}User</button>` : ""}
-        ${e.has_secret ? `<button class="btn ghost small" data-copy="secret" title="Copy the ${e.kind === "note" ? "note" : "secret"}">${I.copy}${e.kind === "note" ? "Note" : "Secret"}</button>
-          <button class="btn ghost small" data-reveal title="Show for 15 seconds">${I.eye}</button>` : ""}
-        <button class="btn ghost small" data-edit title="Edit">${I.edit}</button></div></div>`;
-  }).join("");
+  sel = one ? one.id : "";
+  const held = document.activeElement && document.activeElement.closest && document.activeElement.closest("#rows .row") ? sel : "";
+  $("#rows").innerHTML = list.length ? list.map(e => `<button type="button" class="row" data-pick="${esc(e.id)}" ${e.id === sel ? 'aria-current="true"' : ""}><span class="ic ${esc(e.kind)}">${I[e.kind] || I.login}</span>
+      <span class="t"><b>${esc(e.title)}</b><small>${esc(e.username || e.url || KIND[e.kind])}${tagsOf(e, !view.startsWith("f:"))}</small></span></button>`).join("") : `<div class="empty">Nothing matches.</div>`;
+  if (held) { const b = $("#rows [aria-current]"); if (b) b.focus(); }
+  renderOne(one);
+}
+// The chosen entry. Its secret is not in this page until Show is pressed.
+function renderOne(e) {
+  if (!e) { $("#one").innerHTML = `<div class="empty">Choose an entry to see it here.</div>`; return; }
+  const field = (k, v, b = "") => `<div class="fd"><span><small>${k}</small>${v}</span>${b}</div>`, open = revealed[e.id] !== undefined, bits = strengthInfo(e.strength);
+  const safe = !e.has_secret ? "" : e.breach_state === "found" ? `Found in ${(e.breach.count).toLocaleString()} known data breaches. Change it` : e.breach_state === "safe" ? `Not in a known breach, checked ${esc(e.breach.checked.slice(0, 10))}` : "Not checked against breaches yet";
+  $("#one").innerHTML = `<div class="entry" data-id="${esc(e.id)}"><p class="hint">${KIND[e.kind]}${e.folder ? ` for ${esc(e.folder)}` : ""}</p><h2>${esc(e.title)}</h2>
+    ${e.username ? field("Username", esc(e.username), `<button class="btn" data-copy="username">Copy</button>`) : ""}
+    ${e.has_secret ? field(e.kind === "note" ? "Secret text" : e.kind === "secret" ? "Key or token" : "Password", open ? `<span class="revealed">${esc(revealed[e.id])}</span>` : `<span class="dots" aria-label="hidden">\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022</span>`, `<button class="btn" data-reveal ${open ? "disabled" : ""} title="Show for 15 seconds">Show</button><button class="btn primary" data-copy="secret">Copy</button>`) : ""}
+    ${e.url ? field("Address", `<span class="mono">${esc(e.url)}</span>`) : ""}${e.notes ? field("Notes", `<span class="nt">${esc(e.notes)}</span>`) : ""}
+    ${e.has_secret && e.kind !== "note" ? field("Strength", esc(bits.label || "Unknown")) : ""}${e.has_secret && e.kind !== "note" ? field("Data breaches", safe) : ""}
+    <p class="hint">What you copy is cleared from the clipboard by itself.</p><button class="btn" data-edit>Edit or delete</button></div>`;
 }
 
 async function refresh() {
@@ -423,12 +399,14 @@ document.addEventListener("submit", async ev => {
 document.addEventListener("click", async ev => {
   const t = ev.target;
   try {
-    const row = t.closest(".row"), id = row && row.dataset.id;
+    if (t.closest("[data-pick]")) { sel = t.closest("[data-pick]").dataset.pick; return renderRows(); }
+    const row = t.closest(".entry"), id = row && row.dataset.id;
     if (t.closest("[data-copy]")) return await copy(id, t.closest("[data-copy]").dataset.copy);
     if (t.closest("[data-reveal]")) return await reveal(id);
     if (t.closest("[data-edit]")) return entryDialog(entries.find(e => e.id === id));
     if (t.closest("[data-view]")) { view = t.closest("[data-view]").dataset.view; return renderMain(); }
-    if (t.closest("#addBtn")) return entryDialog(null);
+    if (t.closest("[data-new]")) return entryDialog(null);
+    if (t.closest("[data-focus]")) return ($("#pw") || $("#m1")).focus();
     if (t.closest("#addFolder")) return folderDialog();
     if (t.closest("#settingsBtn")) return settingsDialog();
     if (t.closest("#breachAll")) return breachAll();
@@ -469,11 +447,11 @@ async function poll(force) {
       else if (mode === "locked") lockedNow();
       else await refresh();
     } else if (was && !s.unlocked) lockedNow();
-  } catch (e) {}
+    Look.ready();
+  } catch (e) { if (e.message !== "reloading") Shell.status("bad", "Vault is not responding"); }
 }
 poll();
 setInterval(poll, 5000);
 </script>
-<script nonce="{{NONCE}}" src="/nav.js" async></script>
 </body>
 </html>

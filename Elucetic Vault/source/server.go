@@ -28,6 +28,9 @@ type Clipboard interface {
 
 const clipClear = 30 * time.Second
 
+// homeFolder is Elucetic Home's, beside this app. Without it there is no sign-in.
+var homeFolder string
+
 type App struct {
 	v     *Vault
 	clip  Clipboard
@@ -146,18 +149,15 @@ func (a *App) Server() http.Handler {
 			return
 		}
 		// Only scripts from this page (with this load's nonce) and Vault's own
-		// copy of the app switcher run; nothing is loaded from anywhere else.
+		// copies of the app switcher and the shared sidebar run; nothing is loaded from anywhere else.
 		// The switcher only reads the app list from Elucetic Home.
 		nonce := newToken()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; connect-src 'self' http://127.0.0.1:8760; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' http://127.0.0.1:8760; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		_, _ = io.WriteString(w, strings.ReplaceAll(page, "{{NONCE}}", nonce))
 	})
-	mux.HandleFunc("/nav.js", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		_, _ = io.WriteString(w, navJS)
-	})
+	serveShell(mux)
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	// For Elucetic.exe and Elucetic Home: says only that it is running.
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -434,7 +434,7 @@ func (a *App) Server() http.Handler {
 		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="elucetic-vault-backup-%s.vault"`, time.Now().Format("2006-01-02")))
 		_, _ = w.Write(b)
 	})
-	return guard(mux)
+	return guard(newGate(homeFolder).wrap(fmt.Sprintf("http://127.0.0.1:%d/", port), mux))
 }
 
 func (a *App) checkBreach(ctx context.Context, id string) (int, error) {
