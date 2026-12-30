@@ -1,5 +1,109 @@
 # Changelog
 
+## 3.0.0.dev37
+
+- Works through Elucetic from other computers, and the menu has Compliance.
+
+## 3.0.0.dev36
+
+- **Security centre**, the standard setup now: one menu for all apps down the left side.
+- With sign-in on, only people whose job includes this app can open it.
+
+## 3.0.0.dev35
+
+- The bar of apps no longer squeezes together on a narrow screen.
+
+## 3.0.0.dev34
+
+- **Sign-in.** When it is turned on in Home (Settings, People), this app opens only for people who signed in, and
+  sends others to the sign-in page. If Home doesn't answer, it stays locked.
+
+## 3.0.0.dev33
+
+- **Windows**, a setup under Settings, Customise: the apps as tabs in a title bar, and pages like those of Windows 11.
+  With it come two themes, Windows dark and Windows light.
+
+## 3.0.0.dev32
+
+- **Original**, a setup under Settings, Customise: how Elucetic looked before the rewrite. With it come two themes,
+  Violet and Violet light.
+
+## 3.0.0.dev31
+
+- **The day cycle blends** from one time of day into the next, instead of changing all at once.
+
+## 3.0.0.dev30
+
+- **Daylight is back**, as a setup in Settings, Customise: the landscape with the apps along the bottom, the opening, and
+  the pages under a strip of sky. It goes with every theme.
+
+## 3.0.0.dev29
+
+- **Any accent colour**, from a colour wheel or a code, in Settings, Customise. Each theme keeps it readable.
+
+## 3.0.0.dev28
+
+- **Setups**, next to the themes in Settings, Customise: Full, Minimalistic (a calm view, no numbers or graphs), Focus
+  (only what needs you) and Classic (the apps down the left side). Numbers and graphs can also be switched by themselves.
+
+## 3.0.0.dev27
+
+- **A picture above the timeline** of a case: how much happened when, with the findings in it. It shows the time around
+  the findings, so files that are years older don't flatten it. Click a bar to see only that part.
+- **New look.** The apps are in a bar along the top and the pages of this app in the row under it. Choose a theme in
+  Settings, Customise: Operations (the standard), Day cycle, Portal, Graphite, Black and gold, or High contrast.
+- **Ctrl K searches everything**: alerts, devices, incidents, cases, scans and pages. The Vault is left out on purpose.
+
+## 3.0.0.dev26
+
+- **Opens at once.** The page used to wait a full second for a check of the services before showing anything.
+- **Moving between apps, and back to Home, is quicker**: shorter movements, and files the browser already has are not fetched again.
+- **A page you have already opened shows at once** and is brought up to date behind.
+
+## 3.0.0.dev25
+
+- **Moving between apps is one movement**: the row of apps, the sidebar and the sky stay, and only the contents change.
+- A page appears when its data is there. It no longer says "nothing" for a moment first.
+
+## 3.0.0.dev24
+
+- **Pages fit in half a screen**: buttons and columns no longer run off the edge.
+- The row of apps at the left also shows when Elucetic Home can't be asked.
+
+## 3.0.0.dev23
+
+- **New look, called Daylight**, with day, night and black and gold. The other apps are in a
+  row at the left edge.
+- **Add to an incident**: a case can go into an incident in Respond, and into its report. From
+  an incident, "Examine evidence" opens a new case with its title and number filled in.
+
+## 3.0.0.dev22
+
+- **No more double findings** when two analyses of the same evidence run at once, for
+  example after adding an employee list and payments together.
+
+## 3.0.0.dev21
+
+- **Ranking a large disk image is about 20 times faster.** Same results.
+
+## 3.0.0.dev20
+
+- **Hashing and copying evidence is faster**: SHA-256, MD5 and writing the copy happen
+  at the same time.
+- **A working copy is checked against the disk**, not against what was still in memory
+  from writing it. Re-verifying does the same.
+- **Memory and disk analysis run up to three plugins at a time.** Results, warnings and
+  fingerprints keep their fixed order. `ELUCETIC_PLUGINS_AT_ONCE=1` in `.env` turns this off
+  on a PC with little memory.
+- **Fraud analysis of large ledgers takes seconds instead of minutes.** Same findings.
+
+## 3.0.0.dev19
+
+- **A drive without Windows is no longer a failed analysis.** A second drive used
+  only for files now finishes with a note saying what was and wasn't looked at.
+- Every library is installed at the exact version that was tested
+  (`requirements.lock`), so a rebuild can't bring in an untested one.
+
 ## 3.0.0.dev18
 
 - **Reports describe evidence handling truthfully.** Evidence analysed in place was

@@ -1,6 +1,6 @@
 # Elucetic platform. Started by Elucetic.exe (or: docker compose up -d --build).
 # The UI is published to 127.0.0.1 only. Database and queue are internal.
-name: elucetic-forensics
+name: elucetic-v3-forensics
 
 # Docker keeps container output forever unless told otherwise.
 x-logging: &logging
@@ -9,13 +9,15 @@ x-logging: &logging
 
 x-app: &app
   build: .
-  image: elucetic-forensics:local
+  image: elucetic-v3-forensics:local
   restart: unless-stopped
   logging: *logging
   environment:
     ELUCETIC_DATABASE_URL: postgresql+psycopg://${ELUCETIC_DB_NAME:-elucetic}:${ELUCETIC_DB_PASSWORD:-elucetic}@postgres:5432/${ELUCETIC_DB_NAME:-elucetic}
     ELUCETIC_REDIS_URL: redis://redis:6379/0
+    ELUCETIC_SIGNIN: ${ELUCETIC_SIGNIN:-off}   # set by Elucetic.exe
     ELUCETIC_EXTERNAL_DIR: /external
+    ELUCETIC_PLUGINS_AT_ONCE: ${ELUCETIC_PLUGINS_AT_ONCE:-3}
     # Real free space on the drive holding Docker's disk, measured by Elucetic.exe.
     ELUCETIC_HOST_FREE_BYTES: ${ELUCETIC_HOST_FREE_BYTES:-0}
     ELUCETIC_HOST_FREE_AT: ${ELUCETIC_HOST_FREE_AT:-0}
@@ -76,15 +78,15 @@ services:
     <<: *app
     command: ["celery", "-A", "elucetic.worker:celery_app", "beat", "--loglevel=WARNING", "--schedule=/app/data/celerybeat-schedule"]
 
-# ELUCETIC_STORE and ELUCETIC_DB_NAME (in .env) use existing storage under another name.
+# ELUCETIC_STORE and ELUCETIC_DB_NAME (in .env) give the storage another name.
 volumes:
   elucetic-pg:
-    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-pg
+    name: ${ELUCETIC_STORE:-elucetic-v3_forensics}-pg
   elucetic-redis:
-    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-redis
+    name: ${ELUCETIC_STORE:-elucetic-v3_forensics}-redis
   elucetic-data:
-    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-data
+    name: ${ELUCETIC_STORE:-elucetic-v3_forensics}-data
   elucetic-evidence:
-    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-evidence
+    name: ${ELUCETIC_STORE:-elucetic-v3_forensics}-evidence
   elucetic-volcache:
-    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-volcache
+    name: ${ELUCETIC_STORE:-elucetic-v3_forensics}-volcache

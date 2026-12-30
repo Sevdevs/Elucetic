@@ -6,7 +6,7 @@
   "icon": "forensics",
   "url": "http://127.0.0.1:8770/",
   "health": "http://127.0.0.1:8770/healthz",
-  "project": "elucetic-forensics",
+  "project": "elucetic-v3-forensics",
   "optional_paths": {
     "ELUCETIC_EXTERNAL_EVIDENCE": "./evidence-external"
   }
