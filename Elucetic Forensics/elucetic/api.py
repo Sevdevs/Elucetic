@@ -114,7 +114,7 @@ def health(s: Session = Depends(get_session)):
         try:
             from .worker import celery_app
 
-            worker_ok = bool(celery_app.control.ping(timeout=1.0))
+            worker_ok = bool(celery_app.control.ping(timeout=1.0, limit=1))  # limit: the first answer will do; without it this always takes the full second
         except Exception:  # noqa: BLE001
             worker_ok = False
     return {"version": __version__, "build": __build__, "database": db_ok, "queue": queue_ok, "worker": worker_ok,
@@ -629,6 +629,45 @@ def case_timeline(case_id: int, evidence_id: str | None = None, kind: str | None
 
     return {"total": total, "events": [{"id": e.id, "evidence_id": e.evidence_id, "ts": _iso(e.ts), "source": e.source,
                                         "kind": e.kind, "summary": e.summary, "details": details(e)} for e in rows]}
+
+
+NOTABLE = ("finding", "transaction", "log_alert")
+
+
+@router.get("/cases/{case_id}/timeline/shape")
+def case_timeline_shape(case_id: int, evidence_id: str | None = None, kind: str | None = None, q: str | None = None,
+                        steps: int = Query(72, ge=12, le=200), s: Session = Depends(get_session)):
+    """How busy each part of the case was, and the findings in it: the picture above the
+    timeline. Old files can be years older than what happened, so it shows the time around
+    the findings, or without any the middle 96% of the events."""
+    _get_case(s, case_id)
+    where = [TimelineEvent.case_id == case_id]
+    if evidence_id:
+        where.append(TimelineEvent.evidence_id == evidence_id)
+    if kind:
+        where.append(TimelineEvent.kind.in_(kind.split(",")))
+    if q:
+        where.append(func.lower(TimelineEvent.summary).like(f"%{q.lower()}%"))
+    total = s.scalar(select(func.count()).select_from(TimelineEvent).where(*where)) or 0
+    if not total:
+        return {"total": 0, "shown": 0, "from": None, "to": None, "steps": [], "marks": []}
+    first, last = s.execute(select(func.min(TimelineEvent.ts), func.max(TimelineEvent.ts)).where(*where, TimelineEvent.kind == "finding")).one()
+    if first:
+        pad = max((last - first) * 0.2, dt.timedelta(minutes=20))
+        first, last = first - pad, last + pad
+    else:
+        at = lambda n: s.scalar(select(TimelineEvent.ts).where(*where).order_by(TimelineEvent.ts).offset(n).limit(1))  # noqa: E731
+        first, last = at(int(total * 0.02)), at(min(total - 1, int(total * 0.98)))
+        last = max(last, first + dt.timedelta(minutes=20))
+    width, counts, marks, shown = (last - first) / steps, [0] * steps, [], 0
+    inside = (*where, TimelineEvent.ts >= first, TimelineEvent.ts <= last)
+    for ts in s.scalars(select(TimelineEvent.ts).where(*inside).execution_options(yield_per=5000)):
+        counts[min(steps - 1, int((ts - first) / width))] += 1
+        shown += 1
+    for e in s.scalars(select(TimelineEvent).where(*inside, TimelineEvent.kind.in_(NOTABLE)).order_by(
+            sql_case({k: i for i, k in enumerate(NOTABLE)}, value=TimelineEvent.kind), TimelineEvent.ts).limit(60)):
+        marks.append({"ts": _iso(e.ts), "at": round((e.ts - first) / (last - first), 4), "kind": e.kind, "summary": e.summary, "source": e.source})
+    return {"total": total, "shown": shown, "from": _iso(first), "to": _iso(last), "steps": counts, "marks": marks}
 
 
 def _started_during_capture(s: Session, case_id: int) -> set[tuple[str, int]]:

@@ -12,10 +12,12 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import DataError
 
-from . import __version__
+from . import __version__, brief
 from .api import router
 from .config import ROOT, get_settings
 from .db import init_db
+from .gate import Gate
+from .saying import Saying
 
 FRONTEND = ROOT / "frontend"
 # Fresh per launch; injected into the page and required on every mutating
@@ -59,6 +61,9 @@ async def local_only_guard(request: Request, call_next):
     return response
 
 
+app.add_middleware(Gate, port=get_settings().port)  # outside everything else
+
+
 @app.exception_handler(DataError)
 async def unusable_value(_: Request, __: DataError):
     """A number too large, or text the database can't hold: the request is at
@@ -73,9 +78,50 @@ async def invalid_request(_: Request, exc: RequestValidationError):
                         status_code=422)
 
 
+def _what_is_going_on() -> str:
+    from sqlalchemy import func, select
+
+    from .db import session_scope
+    from .models import Case, Job
+
+    with session_scope() as s:
+        jobs = s.scalar(select(func.count()).select_from(Job).where(Job.status.in_(("queued", "running")))) or 0
+        n = s.scalar(select(func.count()).select_from(Case).where(Case.status == "open")) or 0
+    if jobs:
+        return "Analysing evidence"
+    return f"{n} open {'case' if n == 1 else 'cases'}" if n else "No open cases"
+
+
+saying = Saying(_what_is_going_on)
+
+
+class Frontend(StaticFiles):
+    """The page's own files. Their addresses carry Elucetic's version, so the
+    browser may keep them; anything without one it checks again each time."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304):
+            versioned = f"v={__version__}".encode() in scope.get("query_string", b"").split(b"&")
+            keep = "max-age=31536000, immutable" if versioned else "max-age=604800" if path.endswith(".woff2") else "no-cache"
+            response.headers["Cache-Control"] = keep
+        return response
+
+
 @app.get("/healthz", include_in_schema=False)
 async def healthz():
-    return {"ok": True, "version": __version__}
+    return {"ok": True, "version": __version__, "line": saying.line()}
+
+
+@app.get("/brief", include_in_schema=False)
+def brief_for_home(request: Request, q: str = ""):
+    """What Elucetic Home shows about this app, and what the search box finds in it.
+    Home asks from the control centre; a browser says where a request comes from, so
+    one that does is a page and is refused."""
+    if request.headers.get("sec-fetch-site") or request.headers.get("origin"):
+        return JSONResponse({"detail": "Only Elucetic Home may ask for this."}, status_code=403)
+    q = q.strip().lower()[:100]
+    return {"items": brief.find(q)} if q else brief.brief()
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -86,7 +132,7 @@ async def favicon():
 
 
 app.include_router(router)
-app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
+app.mount("/static", Frontend(directory=str(FRONTEND)), name="static")
 
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)

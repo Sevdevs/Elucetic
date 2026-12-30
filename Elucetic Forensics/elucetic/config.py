@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     vol_cache_dir: Path = ROOT / "data" / "volatility-cache"
     vol_offline: bool = False
     plugin_timeout_seconds: int = 3600
+    # Volatility and Dissect plugins that may run at the same time. Each needs up
+    # to about 1 GB of memory: set ELUCETIC_PLUGINS_AT_ONCE=1 on a small PC.
+    plugins_at_once: int = 3
 
     # Hayabusa (event-log threat hunting, Sigma + Hayabusa rules).
     hayabusa_path: str = "hayabusa"
