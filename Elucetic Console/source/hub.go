@@ -169,7 +169,7 @@ func (h *Hub) note(s string) { h.add([]byte(s)) }
 func (h *Hub) add(b []byte) {
 	h.mu.Lock()
 	h.buf = append(h.buf, b...)
-	if len(h.buf) > keep {
+	if len(h.buf) > 2*keep { // now and then, not for every few bytes that arrive
 		h.buf = append([]byte(nil), h.buf[len(h.buf)-keep:]...)
 	}
 	h.total += int64(len(b))
@@ -189,8 +189,8 @@ func (h *Hub) Since(from int64) ([]byte, int64, chan struct{}) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	start := h.total - int64(len(h.buf))
-	if from < start {
-		from = start
+	if from < start || from < h.total-keep {
+		from = max(start, h.total-keep)
 	}
 	if from > h.total {
 		from = h.total
@@ -250,7 +250,11 @@ func (h *Hub) closeLocked() {
 	h.mu.Unlock()
 	if p != nil {
 		_ = p.Close()
-		h.note(fmt.Sprintf("\r\n[Elucetic Console: disconnected from %s]\r\n", name))
+		end := fmt.Sprintf("\r\n[Elucetic Console: disconnected from %s]\r\n", name)
+		if lf != nil { // the log says how the session ended too
+			_, _ = lf.WriteString(end)
+		}
+		h.note(end)
 	}
 	if lf != nil {
 		_ = lf.Close()
@@ -271,6 +275,9 @@ func newToken() string {
 	return hex.EncodeToString(b)
 }
 
+// homeFolder is Elucetic Home's, beside this app. Without it there is no sign-in.
+var homeFolder string
+
 // Server serves the page and API on 127.0.0.1 only. Every API call needs the
 // page's token, and the Host header must be local, so no website can drive
 // the switch through this page.
@@ -286,6 +293,7 @@ func Server(h *Hub, token string, port int) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = io.WriteString(w, page)
 	})
+	serveShell(mux)
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	// Health check for Elucetic.exe and Elucetic Home: says only that it is running.
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -377,7 +385,7 @@ func Server(h *Hub, token string, port int) http.Handler {
 		}
 		writeJSON(w, map[string]any{"data": string(data), "next": total})
 	})
-	return hostGuard(mux, port)
+	return hostGuard(newGate(homeFolder).wrap(fmt.Sprintf("http://127.0.0.1:%d/", port), mux), port)
 }
 
 func hostGuard(next http.Handler, port int) http.Handler {

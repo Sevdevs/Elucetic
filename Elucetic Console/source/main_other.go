@@ -10,6 +10,7 @@ import (
 
 // Outside Windows: a simulated switch on port "SIM", to try the page.
 func main() {
+	homeFolder = os.Getenv("ELUCETIC_HOME_FOLDER")
 	sim := newSim()
 	hub := NewHub(Platform{
 		Ports: func() ([]PortInfo, error) { return []PortInfo{{Name: "SIM", Device: `\Device\Simulated`}}, nil },

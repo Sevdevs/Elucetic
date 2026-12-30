@@ -2,53 +2,61 @@ package main
 
 const pageHTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Elucetic Console</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0yIDAgMTIyIDEyMiIgZmlsbD0iIzliODBmZiI+PHBhdGggZD0iTTE3LjAgODguNUwxNi44IDg0LjNMMTYuOCA4MC4xTDE2LjggNzUuOUwxNi44IDcxLjhMMTcuMCA2Ny43TDE3LjIgNjMuNkwxNy41IDU5LjVMMTcuOSA1NS40TDE4LjMgNTEuNEwxOC44IDQ3LjRMMTkuMyA0My4zTDE5LjkgMzkuM0wyMC42IDM1LjNMMjEuNCAzMS4zQTcuNSA3LjUgMCAwIDAgNi42IDI4LjdMNi4wIDMzLjJMNS42IDM3LjZMNS4zIDQyLjBMNS4yIDQ2LjRMNS4xIDUwLjhMNS4yIDU1LjFMNS41IDU5LjVMNS45IDYzLjlMNi40IDY4LjJMNy4xIDcyLjVMNy45IDc2LjhMOC44IDgxLjFMOS45IDg1LjNMMTEuMCA4OS41QTMuMCAzLjAgMCAwIDAgMTcuMCA4OC41WiIvPjxwYXRoIGQ9Ik0yNy4wIDkxLjdMMjkuMCA4Ni4xTDMxLjAgODAuNUwzMy4xIDc1LjBMMzUuMyA2OS42TDM3LjYgNjQuMkw0MC4wIDU4LjlMNDIuNCA1My42TDQ1LjAgNDguNEw0Ny43IDQzLjJMNTAuNCAzOC4xTDUzLjMgMzMuMUw1Ni4yIDI4LjBMNTkuMiAyMy4xTDYyLjMgMTguMkE4LjIgOC4yIDAgMCAwIDQ4LjEgOS45TDQ1LjMgMTUuM0w0Mi42IDIwLjlMNDAuMSAyNi40TDM3LjcgMzIuMEwzNS40IDM3LjdMMzMuMyA0My40TDMxLjMgNDkuMUwyOS41IDU0LjlMMjcuNyA2MC43TDI2LjIgNjYuNUwyNC43IDcyLjRMMjMuNCA3OC4zTDIyLjIgODQuM0wyMS4yIDkwLjNBMy4wIDMuMCAwIDAgMCAyNy4wIDkxLjdaIi8+PHBhdGggZD0iTTM1LjIgOTguM0wzOS4zIDkzLjRMNDMuNSA4OC41TDQ3LjggODMuOEw1Mi4yIDc5LjJMNTYuNyA3NC43TDYxLjIgNzAuM0w2NS44IDY1LjlMNzAuNSA2MS43TDc1LjMgNTcuNkw4MC4xIDUzLjZMODUuMSA0OS43TDkwLjEgNDUuOUw5NS4yIDQyLjJMMTAwLjQgMzguNkE4LjUgOC41IDAgMCAwIDkwLjEgMjUuMUw4NS4xIDI5LjRMODAuMSAzMy45TDc1LjMgMzguNEw3MC42IDQzLjFMNjYuMCA0Ny44TDYxLjUgNTIuN0w1Ny4yIDU3LjZMNTMuMCA2Mi42TDQ4LjkgNjcuOEw0NC45IDczLjBMNDEuMSA3OC4zTDM3LjQgODMuOEwzMy44IDg5LjNMMzAuMyA5NC45QTMuMCAzLjAgMCAwIDAgMzUuMiA5OC4zWiIvPjxwYXRoIGQ9Ik00MC4yIDEwNy4wTDQ1LjEgMTA0LjNMNTAuMSAxMDEuNkw1NS4xIDk5LjFMNjAuMSA5Ni43TDY1LjEgOTQuNEw3MC4yIDkyLjJMNzUuMyA5MC4yTDgwLjUgODguMkw4NS43IDg2LjRMOTAuOSA4NC44TDk2LjIgODMuMkwxMDEuNSA4MS43TDEwNi44IDgwLjRMMTEyLjIgNzkuMkE4LjIgOC4yIDAgMCAwIDEwNy45IDYzLjJMMTAyLjMgNjUuMUw5Ni44IDY3LjFMOTEuMyA2OS4zTDg1LjkgNzEuNUw4MC42IDc0LjBMNzUuNCA3Ni42TDcwLjMgNzkuM0w2NS4yIDgyLjFMNjAuMiA4NS4xTDU1LjQgODguM0w1MC42IDkxLjVMNDUuOSA5NC45TDQxLjMgOTguNUwzNi43IDEwMi4xQTMuMCAzLjAgMCAwIDAgNDAuMiAxMDcuMFoiLz48cGF0aCBkPSJNNDEuNyAxMTcuMEw0NS45IDExNi40TDUwLjEgMTE2LjBMNTQuMiAxMTUuNkw1OC4zIDExNS4zTDYyLjQgMTE1LjJMNjYuNSAxMTUuMUw3MC42IDExNS4xTDc0LjYgMTE1LjFMNzguNyAxMTUuM0w4Mi43IDExNS42TDg2LjcgMTE1LjlMOTAuNyAxMTYuM0w5NC44IDExNi44TDk4LjggMTE3LjRBNy41IDcuNSAwIDAgMCAxMDAuOCAxMDIuNkw5Ni4zIDEwMi4yTDkxLjggMTAxLjlMODcuNCAxMDEuOEw4Mi45IDEwMS45TDc4LjUgMTAyLjFMNzQuMSAxMDIuNUw2OS43IDEwMy4xTDY1LjQgMTAzLjhMNjEuMSAxMDQuNkw1Ni44IDEwNS43TDUyLjYgMTA2LjhMNDguNCAxMDguMUw0NC4yIDEwOS42TDQwLjEgMTExLjJBMy4wIDMuMCAwIDAgMCA0MS43IDExNy4wWiIvPjwvc3ZnPg==">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/shell/look.js"></script><link rel="stylesheet" href="/shell/shell.css"><script src="/shell/shell.js"></script>
 <style>
-:root{--bg:#0c0b14;--panel:#15131f;--panel2:#1d1a2b;--line:#2b2740;--text:#ece9f6;--weak:#a29cbc;--hint:#6f6a88;--brand:#7c5cff;--ok:#2fbf71;--bad:#ff4d6d;--warn:#f0b429}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
-header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
-.mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#8a6bff,#5531e0);display:grid;place-items:center;font-weight:800}
-header b{font-size:16px}.state{margin-left:auto;font-size:13px;color:var(--weak)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--hint);margin-right:6px}.dot.on{background:var(--ok)}
-main{display:grid;grid-template-columns:330px 1fr;height:calc(100% - 55px)}
-aside{border-right:1px solid var(--line);padding:16px;overflow:auto;background:var(--panel)}
-h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--weak);margin:16px 0 8px}h3:first-child{margin-top:0}
-select,button,input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
-button{cursor:pointer}button.primary{background:var(--brand);border-color:var(--brand);font-weight:600}button:disabled{opacity:.5;cursor:default}
-.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.grow{flex:1;min-width:0}
-.dev{padding:7px 9px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:12.5px}.dev b{font-weight:600}.dev .s{color:var(--weak)}.dev.bad{border-color:var(--bad)}.dev.bad .s{color:var(--bad)}.dev.port{border-color:var(--ok)}
-.hint{color:var(--hint);font-size:12px}.err{color:var(--bad);font-size:13px;margin:6px 0}
-section{display:flex;flex-direction:column;min-width:0}
-.tools{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
-#term{flex:1;margin:0;padding:14px 16px;overflow:auto;font:13.5px/1.35 Consolas,"Cascadia Mono","DejaVu Sans Mono",monospace;white-space:pre-wrap;word-break:break-all;outline:none;background:#08070d}
-#term:focus{box-shadow:inset 0 0 0 1px var(--brand)}.cur{background:var(--text);color:#08070d}
-.cmd{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel)}
-#line{flex:1;font-family:Consolas,monospace}
-</style></head><body>
-<header><div class="mark"><svg width="18" height="18" viewBox="-2 0 122 122" fill="#fff" aria-hidden="true"><path d="M17.0 88.5L16.8 84.3L16.8 80.1L16.8 75.9L16.8 71.8L17.0 67.7L17.2 63.6L17.5 59.5L17.9 55.4L18.3 51.4L18.8 47.4L19.3 43.3L19.9 39.3L20.6 35.3L21.4 31.3A7.5 7.5 0 0 0 6.6 28.7L6.0 33.2L5.6 37.6L5.3 42.0L5.2 46.4L5.1 50.8L5.2 55.1L5.5 59.5L5.9 63.9L6.4 68.2L7.1 72.5L7.9 76.8L8.8 81.1L9.9 85.3L11.0 89.5A3.0 3.0 0 0 0 17.0 88.5Z"/><path d="M27.0 91.7L29.0 86.1L31.0 80.5L33.1 75.0L35.3 69.6L37.6 64.2L40.0 58.9L42.4 53.6L45.0 48.4L47.7 43.2L50.4 38.1L53.3 33.1L56.2 28.0L59.2 23.1L62.3 18.2A8.2 8.2 0 0 0 48.1 9.9L45.3 15.3L42.6 20.9L40.1 26.4L37.7 32.0L35.4 37.7L33.3 43.4L31.3 49.1L29.5 54.9L27.7 60.7L26.2 66.5L24.7 72.4L23.4 78.3L22.2 84.3L21.2 90.3A3.0 3.0 0 0 0 27.0 91.7Z"/><path d="M35.2 98.3L39.3 93.4L43.5 88.5L47.8 83.8L52.2 79.2L56.7 74.7L61.2 70.3L65.8 65.9L70.5 61.7L75.3 57.6L80.1 53.6L85.1 49.7L90.1 45.9L95.2 42.2L100.4 38.6A8.5 8.5 0 0 0 90.1 25.1L85.1 29.4L80.1 33.9L75.3 38.4L70.6 43.1L66.0 47.8L61.5 52.7L57.2 57.6L53.0 62.6L48.9 67.8L44.9 73.0L41.1 78.3L37.4 83.8L33.8 89.3L30.3 94.9A3.0 3.0 0 0 0 35.2 98.3Z"/><path d="M40.2 107.0L45.1 104.3L50.1 101.6L55.1 99.1L60.1 96.7L65.1 94.4L70.2 92.2L75.3 90.2L80.5 88.2L85.7 86.4L90.9 84.8L96.2 83.2L101.5 81.7L106.8 80.4L112.2 79.2A8.2 8.2 0 0 0 107.9 63.2L102.3 65.1L96.8 67.1L91.3 69.3L85.9 71.5L80.6 74.0L75.4 76.6L70.3 79.3L65.2 82.1L60.2 85.1L55.4 88.3L50.6 91.5L45.9 94.9L41.3 98.5L36.7 102.1A3.0 3.0 0 0 0 40.2 107.0Z"/><path d="M41.7 117.0L45.9 116.4L50.1 116.0L54.2 115.6L58.3 115.3L62.4 115.2L66.5 115.1L70.6 115.1L74.6 115.1L78.7 115.3L82.7 115.6L86.7 115.9L90.7 116.3L94.8 116.8L98.8 117.4A7.5 7.5 0 0 0 100.8 102.6L96.3 102.2L91.8 101.9L87.4 101.8L82.9 101.9L78.5 102.1L74.1 102.5L69.7 103.1L65.4 103.8L61.1 104.6L56.8 105.7L52.6 106.8L48.4 108.1L44.2 109.6L40.1 111.2A3.0 3.0 0 0 0 41.7 117.0Z"/></svg></div><b>Elucetic Console</b><span class="hint">serial console for switches and routers</span>
-<span class="state" id="state"><span class="dot"></span>Not connected</span><span id="elucetic-switcher" style="margin-left:12px"></span></header>
-<main><aside>
-<h3>Connect</h3>
-<div class="row"><select id="port" class="grow"></select><button id="refresh" title="Look for ports again">↻</button></div>
-<div class="row"><select id="baud" class="grow"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select>
-<button id="connect" class="primary">Connect</button><button id="disconnect" disabled>Disconnect</button></div>
-<div class="hint">Cisco default: 9600 baud, 8 data bits, no parity, 1 stop bit, no flow control.</div>
-<div id="openErr" class="err"></div>
-<h3>What Windows sees</h3>
-<div id="diag" class="hint">Checking…</div>
-<h3>Session log</h3>
-<div id="log" class="hint">Everything the switch sends is saved to a log file next to Elucetic Console while connected.</div>
-</aside>
-<section>
-<div class="tools">
-<button data-k="\r">Enter</button><button data-k=" ">Space (more)</button><button data-k="?">?</button><button data-k="\t">Tab</button>
-<button data-k="\u0003">Ctrl+C</button><button data-k="\u001a">Ctrl+Z</button><button data-k="\u001e">Ctrl+Shift+6</button>
-<button id="brk" title="Send a serial break (used for password recovery on some devices)">Break</button><button id="clear">Clear screen</button>
+#view{display:flex;flex-direction:column;min-height:0;padding-bottom:24px}
+.view{display:none}.view.on{display:block}#v-term.on{display:flex;flex-direction:column;flex:1;min-height:0}
+#view select,#view input{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:8px;padding:8px 11px}
+.hint{color:var(--text-weak);font-size:13px}.err{color:var(--danger);font-size:13px}.err:not(:empty){margin:0 0 12px}
+.link{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 16px}.link #port{flex:1 1 220px;min-width:0}
+.link label{color:var(--text-weak);font-size:13px;font-weight:600}
+.termbox{flex:1;min-height:260px;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--border)}
+/* the screen of the switch stays dark in both themes, like a real terminal */
+#term{flex:1;min-height:0;margin:0;padding:14px 16px;overflow:auto;font:13.5px/1.4 var(--mono);white-space:pre-wrap;word-break:break-all;outline:none;background:#08070d;color:#ece9f6}
+#term:focus{box-shadow:inset 0 0 0 1px var(--primary)}.cur{background:#ece9f6;color:#08070d}
+.cmd{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border)}
+#view #line{flex:1;min-width:0;font-family:var(--mono);font-size:13px}
+.dev{padding:11px 2px;border-top:1px solid var(--border);display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center}.dev:first-child{border-top:0}
+.dev b{font-weight:600}.dev .hint{overflow-wrap:anywhere}.path{font-family:var(--mono);font-size:12.5px;word-break:break-all;color:var(--text)}
+</style><link rel="stylesheet" href="/shell/look.css"></head><body>
+<div class="shell"><aside class="sidebar"></aside><main class="main"><header class="topbar"></header><div class="content" id="view">
+<section class="view on" id="v-term">
+<div class="panel link"><label for="port">Port</label><select id="port"></select><button id="refresh" class="btn" title="Look for ports again">Look again</button><label for="baud">Speed</label>
+<select id="baud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select>
+<button id="connect" class="btn primary">Connect</button><button id="disconnect" class="btn" disabled>Disconnect</button></div>
+<div id="openErr" class="err" role="alert"></div>
+<div class="termbox"><div class="tools">
+<button class="btn small" data-k="\r">Enter</button><button class="btn small" data-k=" ">Space (more)</button><button class="btn small" data-k="?">?</button><button class="btn small" data-k="\t">Tab</button>
+<button class="btn small" data-k="\u0003">Ctrl+C</button><button class="btn small" data-k="\u001a">Ctrl+Z</button><button class="btn small" data-k="\u001e">Ctrl+Shift+6</button>
+<button id="brk" class="btn small" title="Send a serial break (used for password recovery on some devices)">Break</button><button id="clear" class="btn small">Clear screen</button>
 </div>
-<pre id="term" tabindex="0"></pre>
-<form class="cmd" id="cmdf"><input id="line" autocomplete="off" spellcheck="false" placeholder="Type a command and press Enter (or click the black area and type directly)"><button class="primary">Send</button></form>
-</section></main>
+<pre id="term" tabindex="0" aria-label="Terminal"></pre>
+<form class="cmd" id="cmdf"><input id="line" autocomplete="off" spellcheck="false" aria-label="Command" placeholder="Type a command and press Enter (or click the black area and type directly)"><button class="btn primary">Send</button></form></div>
+</section>
+<section class="view" id="v-devices"><div class="panel"><h2 id="devTitle"></h2><div id="diag" class="hint">Checking…</div></div></section>
+<section class="view" id="v-log"><div class="panel"><h2 id="logTitle"></h2><div id="log" class="hint">Everything the switch sends is saved to a log file next to Elucetic Console while connected.</div></div>
+<div class="panel"><h2 id="tipTitle"></h2><div class="hint">Cisco default: 9600 baud, 8 data bits, no parity, 1 stop bit, no flow control. Elucetic Console always uses 8 data bits, no parity and 1 stop bit.</div></div></section>
+</div></main></div>
 <script>
 const TOKEN = "{{TOKEN}}";
 const $ = s => document.querySelector(s);
+/* pages */
+const VIEWS = [{ id: "term", label: "Terminal", icon: "terminal", sub: "Serial console for switches and routers" }, { section: "Connection" }, { id: "devices", label: "Devices", sub: "Serial and console devices Windows can see" },
+  { section: "Records" }, { id: "log", label: "Session log", icon: "logs", sub: "Where this session is saved" }];
+let view = "term", seen = 0;
+Shell.start("Console", "Connect", 'data-main');
+$("#devTitle").innerHTML = Shell.ICON.devices + "What Windows sees"; $("#logTitle").innerHTML = Shell.ICON.logs + "Session log"; $("#tipTitle").innerHTML = Shell.ICON.plug + "Connection settings";
+function side() { Shell.nav(VIEWS.map(v => v.id === "devices" ? {...v, count: seen} : v), view); }
+function go(v) {
+  view = v; side();
+  const p = VIEWS.find(x => x.id === v); Shell.page(p.label, p.sub);
+  document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + v));
+  if (v === "term") $("#term").scrollTop = $("#term").scrollHeight;
+}
+$("#nav").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) go(b.dataset.view); });
+$("#mainAction").addEventListener("click", () => { go("term"); $($("#disconnect").disabled ? "#connect" : "#disconnect").click(); });
+go("term");
 async function api(path, opts = {}) {
   const r = await fetch(path, {...opts, headers: {"X-Token": TOKEN, ...(opts.headers || {})}});
   if (r.status === 403) { location.reload(); throw new Error("reloading"); } // Elucetic was restarted: get its new page
@@ -118,14 +126,16 @@ async function loadDiag() {
   const d = [].concat(r.devices || []);
   if (r.error) { $("#diag").innerHTML = '<div class="err">' + esc_(r.error) + "</div>"; return; }
   const rel = d.filter(x => x.Class === "Ports" || x.Status !== "OK" || /usb serial|cdc|cisco|console|com\d/i.test(x.FriendlyName || ""));
-  $("#diag").innerHTML = rel.length ? rel.map(x => '<div class="dev ' + (x.Status !== "OK" ? "bad" : x.Class === "Ports" ? "port" : "") + '"><b>' + esc_(x.FriendlyName || x.InstanceId) + '</b><div class="s">' + esc_(x.Class || "no class") + " · " + esc_(x.Status) + (x.Problem && x.Problem !== "CM_PROB_NONE" ? " · " + esc_(x.Problem) : "") + '</div><div class="hint">' + esc_(x.InstanceId) + "</div></div>").join("")
+  seen = rel.length; side();
+  $("#diag").innerHTML = rel.length ? rel.map(x => '<div class="dev"><span class="status-dot ' + (x.Status !== "OK" ? "bad" : x.Class === "Ports" ? "ok" : "wait") + '"></span><div><b style="color:var(--text)">' + esc_(x.FriendlyName || x.InstanceId) + '</b><div class="hint">' + esc_(x.InstanceId) + '</div></div><div class="hint">' + esc_(x.Class || "no class") + " · " + esc_(x.Status) + (x.Problem && x.Problem !== "CM_PROB_NONE" ? " · " + esc_(x.Problem) : "") + "</div></div>").join("")
     : "No serial or console devices are connected. Check the cable (some mini-USB cables only charge) and that the switch is on.";
 }
 async function loadState() {
   const s = await api("/api/state");
-  $("#state").innerHTML = '<span class="dot' + (s.connected ? " on" : "") + '"></span>' + (s.connected ? "Connected to " + esc_(s.port) + " at " + s.baud + " baud" : "Not connected");
+  Shell.status(s.connected ? "ok" : "wait", s.connected ? "Connected to " + s.port + ", " + s.baud + " baud" : "Not connected");
+  $("#mainAction").innerHTML = s.connected ? "Disconnect" : Shell.ICON.plug + "Connect";
   $("#connect").disabled = s.connected; $("#disconnect").disabled = !s.connected;
-  if (s.log) $("#log").innerHTML = 'Saving to <span style="font-family:Consolas,monospace;word-break:break-all">' + esc_(s.log) + "</span>";
+  if (s.log) $("#log").innerHTML = 'Saving to <span class="path">' + esc_(s.log) + "</span>";
   if (s.error) $("#openErr").textContent = s.error;
 }
 $("#refresh").addEventListener("click", () => { loadPorts(); loadDiag(); });
@@ -136,7 +146,7 @@ $("#connect").addEventListener("click", async () => {
   await loadState(); $("#term").focus();
 });
 $("#disconnect").addEventListener("click", async () => { await api("/api/close", {method: "POST"}); loadState(); });
-loadPorts(); loadDiag(); loadState(); poll();
-setInterval(() => { loadState(); if (!$("#connect").disabled) loadPorts(); }, 4000);
+loadPorts(); loadDiag(); loadState().catch(() => {}).then(Look.ready); poll();
+setInterval(() => { loadState().catch(e => { if (e.message !== "reloading") Shell.status("bad", "Console is not responding"); }); if (!$("#connect").disabled) loadPorts(); }, 4000);
 setInterval(loadDiag, 8000);
-</script><script src="http://127.0.0.1:8760/nav.js" async></script></body></html>`
+</script></body></html>`

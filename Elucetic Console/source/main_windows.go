@@ -23,6 +23,7 @@ func main() {
 		k32.NewProc("SetConsoleTitleW").Call(uintptr(unsafe.Pointer(t)))
 	}
 	exe, _ := os.Executable()
+	homeFolder = filepath.Join(filepath.Dir(filepath.Dir(exe)), "Elucetic Home")
 	logDir := filepath.Join(filepath.Dir(exe), "console-logs")
 	hub := NewHub(Platform{Ports: listPorts, Diag: usbDiag, Open: openSerial}, logDir)
 	l, port, err := listen(*background)
