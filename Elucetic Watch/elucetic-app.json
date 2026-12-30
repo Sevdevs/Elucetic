@@ -1,0 +1,12 @@
+{
+  "id": "watch",
+  "name": "Watch",
+  "description": "Devices, logs and alerts",
+  "order": 5,
+  "icon": "watch",
+  "kind": "native",
+  "exe": "EluceticWatch.exe",
+  "args": ["-background"],
+  "url": "http://127.0.0.1:8795/",
+  "health": "http://127.0.0.1:8795/healthz"
+}
