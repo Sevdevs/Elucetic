@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0.dev39
+
+- One layout, with a Home page in front and colours that follow the time of day. That can be turned off.
+
+## 3.0.0.dev38
+
+- Keeps its look in cookies of its own.
+
 ## 3.0.0.dev37
 
 - Works through Elucetic from other computers, and the menu has Compliance.
