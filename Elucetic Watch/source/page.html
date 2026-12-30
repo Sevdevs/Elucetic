@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elucetic Watch</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0yIDAgMTIyIDEyMiIgZmlsbD0iIzliODBmZiI+PHBhdGggZD0iTTE3LjAgODguNUwxNi44IDg0LjNMMTYuOCA4MC4xTDE2LjggNzUuOUwxNi44IDcxLjhMMTcuMCA2Ny43TDE3LjIgNjMuNkwxNy41IDU5LjVMMTcuOSA1NS40TDE4LjMgNTEuNEwxOC44IDQ3LjRMMTkuMyA0My4zTDE5LjkgMzkuM0wyMC42IDM1LjNMMjEuNCAzMS4zQTcuNSA3LjUgMCAwIDAgNi42IDI4LjdMNi4wIDMzLjJMNS42IDM3LjZMNS4zIDQyLjBMNS4yIDQ2LjRMNS4xIDUwLjhMNS4yIDU1LjFMNS41IDU5LjVMNS45IDYzLjlMNi40IDY4LjJMNy4xIDcyLjVMNy45IDc2LjhMOC44IDgxLjFMOS45IDg1LjNMMTEuMCA4OS41QTMuMCAzLjAgMCAwIDAgMTcuMCA4OC41WiIvPjxwYXRoIGQ9Ik0yNy4wIDkxLjdMMjkuMCA4Ni4xTDMxLjAgODAuNUwzMy4xIDc1LjBMMzUuMyA2OS42TDM3LjYgNjQuMkw0MC4wIDU4LjlMNDIuNCA1My42TDQ1LjAgNDguNEw0Ny43IDQzLjJMNTAuNCAzOC4xTDUzLjMgMzMuMUw1Ni4yIDI4LjBMNTkuMiAyMy4xTDYyLjMgMTguMkE4LjIgOC4yIDAgMCAwIDQ4LjEgOS45TDQ1LjMgMTUuM0w0Mi42IDIwLjlMNDAuMSAyNi40TDM3LjcgMzIuMEwzNS40IDM3LjdMMzMuMyA0My40TDMxLjMgNDkuMUwyOS41IDU0LjlMMjcuNyA2MC43TDI2LjIgNjYuNUwyNC43IDcyLjRMMjMuNCA3OC4zTDIyLjIgODQuM0wyMS4yIDkwLjNBMy4wIDMuMCAwIDAgMCAyNy4wIDkxLjdaIi8+PHBhdGggZD0iTTM1LjIgOTguM0wzOS4zIDkzLjRMNDMuNSA4OC41TDQ3LjggODMuOEw1Mi4yIDc5LjJMNTYuNyA3NC43TDYxLjIgNzAuM0w2NS44IDY1LjlMNzAuNSA2MS43TDc1LjMgNTcuNkw4MC4xIDUzLjZMODUuMSA0OS43TDkwLjEgNDUuOUw5NS4yIDQyLjJMMTAwLjQgMzguNkE4LjUgOC41IDAgMCAwIDkwLjEgMjUuMUw4NS4xIDI5LjRMODAuMSAzMy45TDc1LjMgMzguNEw3MC42IDQzLjFMNjYuMCA0Ny44TDYxLjUgNTIuN0w1Ny4yIDU3LjZMNTMuMCA2Mi42TDQ4LjkgNjcuOEw0NC45IDczLjBMNDEuMSA3OC4zTDM3LjQgODMuOEwzMy44IDg5LjNMMzAuMyA5NC45QTMuMCAzLjAgMCAwIDAgMzUuMiA5OC4zWiIvPjxwYXRoIGQ9Ik00MC4yIDEwNy4wTDQ1LjEgMTA0LjNMNTAuMSAxMDEuNkw1NS4xIDk5LjFMNjAuMSA5Ni43TDY1LjEgOTQuNEw3MC4yIDkyLjJMNzUuMyA5MC4yTDgwLjUgODguMkw4NS43IDg2LjRMOTAuOSA4NC44TDk2LjIgODMuMkwxMDEuNSA4MS43TDEwNi44IDgwLjRMMTEyLjIgNzkuMkE4LjIgOC4yIDAgMCAwIDEwNy45IDYzLjJMMTAyLjMgNjUuMUw5Ni44IDY3LjFMOTEuMyA2OS4zTDg1LjkgNzEuNUw4MC42IDc0LjBMNzUuNCA3Ni42TDcwLjMgNzkuM0w2NS4yIDgyLjFMNjAuMiA4NS4xTDU1LjQgODguM0w1MC42IDkxLjVMNDUuOSA5NC45TDQxLjMgOTguNUwzNi43IDEwMi4xQTMuMCAzLjAgMCAwIDAgNDAuMiAxMDcuMFoiLz48cGF0aCBkPSJNNDEuNyAxMTcuMEw0NS45IDExNi40TDUwLjEgMTE2LjBMNTQuMiAxMTUuNkw1OC4zIDExNS4zTDYyLjQgMTE1LjJMNjYuNSAxMTUuMUw3MC42IDExNS4xTDc0LjYgMTE1LjFMNzguNyAxMTUuM0w4Mi43IDExNS42TDg2LjcgMTE1LjlMOTAuNyAxMTYuM0w5NC44IDExNi44TDk4LjggMTE3LjRBNy41IDcuNSAwIDAgMCAxMDAuOCAxMDIuNkw5Ni4zIDEwMi4yTDkxLjggMTAxLjlMODcuNCAxMDEuOEw4Mi45IDEwMS45TDc4LjUgMTAyLjFMNzQuMSAxMDIuNUw2OS43IDEwMy4xTDY1LjQgMTAzLjhMNjEuMSAxMDQuNkw1Ni44IDEwNS43TDUyLjYgMTA2LjhMNDguNCAxMDguMUw0NC4yIDEwOS42TDQwLjEgMTExLjJBMy4wIDMuMCAwIDAgMCA0MS43IDExNy4wWiIvPjwvc3ZnPg==">
+<script nonce="{{NONCE}}" src="/shell/look.js"></script>
+<link rel="stylesheet" href="/shell/shell.css">
+<script nonce="{{NONCE}}" src="/shell/shell.js"></script>
+<style>
+  :root { /* this page's names for the shared colours */
+    --panel: var(--surface); --panel2: var(--surface-2); --line: var(--border); --weak: var(--text-weak); --hint: var(--text-weak); --brand: var(--primary); --ring: var(--primary);
+    --ok: var(--success); --bad: var(--danger); --wait: var(--warning); --s1: var(--sev-low); --s2: var(--sev-medium); --s3: var(--sev-high); --s4: var(--sev-critical);
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  .grow { flex: 1; }
+  input, select, textarea { font: inherit; font-size: 14px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; outline: none; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; }
+  label.f { display: block; font-size: 13px; color: var(--weak); margin: 14px 0 5px; font-weight: 500; }
+  label.f + input, label.f + select { width: 100%; }
+  .mono { font-variant-ligatures: none; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+  .hint { color: var(--hint); font-size: 13px; }
+  .err { color: var(--danger); font-size: 13px; min-height: 20px; margin-top: 8px; }
+  .note { border: 1px solid color-mix(in srgb, var(--wait) 45%, transparent); background: color-mix(in srgb, var(--wait) 9%, transparent); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px;
+    display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .note > div { flex: 1 1 320px; }
+
+  #view > * { max-width: 1180px; }
+  .cols { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 16px; align-items: start; }
+
+  .bars { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; align-items: end; height: 96px; }
+  .bars i { display: block; background: var(--bar); border-radius: 4px; min-height: 3px; } .bars i:hover { background: var(--primary); }
+  .axis { display: flex; justify-content: space-between; color: var(--hint); font-size: 12px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 5px; }
+
+  .sev { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; color: var(--on-sev); background: var(--s1); white-space: nowrap; }
+  .sev.s2 { background: var(--s2); } .sev.s3 { background: var(--s3); } .sev.s4 { background: var(--s4); }
+  .alert { display: grid; grid-template-columns: 78px minmax(0,1fr) auto; gap: 14px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 6px; cursor: pointer; }
+  .alert .sev { justify-self: start; }
+  .alert:first-child { border-top: 0; } .alert:hover { background: var(--surface-2); }
+  .alert b { display: block; font-weight: 600; overflow-wrap: anywhere; } .alert small { color: var(--weak); font-size: 13px; } .alert time { color: var(--hint); font-size: 13px; white-space: nowrap; text-align: right; }
+  .alert.closed b { color: var(--weak); font-weight: 500; }
+
+  .dev { display: grid; grid-template-columns: 12px minmax(0,1.3fr) minmax(0,1fr) auto; gap: 14px; align-items: center; border-top: 1px solid var(--line); padding: 14px 4px; } .dev:first-child { border-top: 0; }
+  .dev b { font-weight: 600; } .dev small { display: block; color: var(--weak); font-size: 13px; overflow-wrap: anywhere; } .dev small.no { color: var(--warning); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--hint); } .dot.online { background: var(--ok); } .dot.offline { background: var(--bad); } .dot.waiting, .dot.quiet { background: var(--wait); }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .meters { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; font-size: 12.5px; color: var(--weak); } .meters i { display: block; height: 5px; border-radius: 9px; background: var(--surface-3); margin-top: 4px; overflow: hidden; }
+  .meters i::before { content: ""; display: block; height: 100%; width: var(--v); background: var(--primary); border-radius: 9px; } .meters i.hot::before { background: var(--s3); }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; } .filters input { flex: 1 1 260px; }
+  .ev { display: grid; grid-template-columns: 118px 128px 96px minmax(0,1fr); gap: 12px; padding: 7px 4px; border-top: 1px solid var(--line); font-size: 13px; align-items: start; } .ev:first-child { border-top: 0; }
+  .ev > span { color: var(--weak); overflow-wrap: anywhere; } .ev .m { color: var(--text); } .ev .k { display: block; color: var(--hint); font-size: 12px; margin-top: 2px; }
+  .ev.hot .m { color: var(--danger); }
+
+  .chkrow { display: grid; grid-template-columns: 74px minmax(0,1fr) auto; gap: 14px; padding: 13px 4px; border-top: 1px solid var(--line); align-items: start; } .chkrow p { margin: 4px 0 0; } .chkrow .sev { justify-self: start; } table.chk { width: 100%; border-collapse: collapse; } .chk th, .chk td { text-align: left; padding: 8px 12px 8px 4px; border-top: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: top; } #swq { max-width: 380px; margin: 0 0 10px; } #fine summary { cursor: pointer; } #fine .chkrow { padding: 8px 4px; }
+  .chk.holes { margin-top: 10px; } .holes th, .holes td:not(:nth-child(3)) { white-space: nowrap; overflow-wrap: normal; }
+  @media (max-width: 700px) { .chkrow { grid-template-columns: minmax(0,1fr); gap: 6px; } .chkrow > .btn { justify-self: start; } .holes thead { display: none; } .holes tr { display: block; padding: 8px 0; border-top: 1px solid var(--line); } .holes td { display: inline-block; border: 0; padding: 2px 10px 2px 0; } .holes td:nth-child(3) { display: block; } .holes td:last-child::before { content: "Closed in "; } }
+  .rule { display: grid; grid-template-columns: 22px 74px minmax(0,1fr); gap: 14px; padding: 13px 4px; border-top: 1px solid var(--line); } .rule:first-child { border-top: 0; } .rule b { font-weight: 600; } .rule p { margin: 2px 0 0; color: var(--weak); font-size: 13.5px; }
+  .rule .t { all: unset; cursor: pointer; font-weight: 600; } .rule .t:hover { text-decoration: underline; } .rule .t:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } details > .cmd { white-space: pre-wrap; }
+  .rstate { white-space: nowrap; font-weight: 600; } .rrow { border-top: 1px solid var(--line); padding: 16px 4px; } .rrow h3 { margin: 0 0 6px; display: flex; gap: 12px; justify-content: space-between; } .rrow ul { margin: 6px 0; padding-left: 20px; }
+  @media print { nav, aside.sidebar, .sidebar, .lside, .topbar, .lcmd, .toast, header .btn, .noprint { display: none !important; } body, .shell, #view, .main { display: block !important; overflow: visible !important; height: auto !important; position: static !important; margin: 0 !important; padding: 0 !important; background: #fff !important; color: #000 !important; } .panel { border: 0 !important; background: #fff !important; box-shadow: none !important; } .rrow { break-inside: avoid; } #view *, #view { color: #000 !important; } }
+  .rule .sev { justify-self: start; align-self: start; } .rule input, .check input { width: 18px; height: 18px; accent-color: var(--brand); margin: 2px 0 0; padding: 0; }
+  .check { display: flex; gap: 11px; align-items: flex-start; margin: 10px 0; cursor: pointer; }
+  .fields { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; } .fields label.f { margin-top: 0; } .fields input { width: 120px; }
+
+  dialog { padding: 0; width: min(760px, calc(100% - 30px)); }
+  .dlg { padding: 22px 24px 20px; max-height: 88vh; overflow: auto; } .dlg h2 { font-size: 20px; margin: 8px 0 6px; line-height: 1.3; overflow-wrap: anywhere; } .dlg p { margin: 8px 0; color: var(--weak); }
+  .dlg h3 { font-size: 14px; margin: 18px 0 4px; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; } .actions .left { margin-right: auto; }
+  .cmd { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 10px 0; user-select: all; }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; } .choice .btn { flex-direction: column; align-items: flex-start; white-space: normal; text-align: left; padding: 16px; gap: 4px; justify-content: flex-start; } .choice small { color: var(--weak); font-weight: 400; font-size: 13px; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 11px 18px; opacity: 0; transition: opacity .2s; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.35); z-index: 60; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+  .map svg { display: block; width: 100%; height: auto; } .map text { font: 500 13px var(--font); fill: var(--text); } .map .ip { font-size: 11.5px; fill: var(--hint); }
+  .map line { stroke: var(--border-strong); stroke-width: 1.5; } .map .off line { stroke-dasharray: 3 5; } .map g[data-host] { cursor: pointer; outline: none; } .map circle { fill: var(--surface); stroke: var(--text-weak); stroke-width: 2; } .map g svg { color: var(--text-weak); pointer-events: none; }
+  .map .watched circle { stroke: var(--success); } .map .watched svg { color: var(--success); } .map .this circle, .map .router circle { stroke: var(--primary); } .map :is(.this, .router) svg { color: var(--primary); } .map .off circle { stroke-dasharray: 3 4; } .map .off text { fill: var(--hint); }
+  .map :is(.hot, .new) circle { fill: var(--need); stroke: var(--need); } .map :is(.hot, .new) svg { color: var(--need-ink); } .map .picked circle, .map g[data-host]:hover circle, .map g[data-host]:focus-visible circle { stroke: var(--text); stroke-width: 4; }
+  .map text { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; } .map svg { background: none; }
+  .mapcols { display: grid; grid-template-columns: minmax(0,1fr) 330px; gap: 12px; margin-bottom: 12px; } .mapcols .panel { margin: 0; } #hostPane h2 { font-size: 20px; margin: 0 0 8px; display: block; overflow-wrap: anywhere; } #hostPane dl { display: grid; grid-template-columns: 92px minmax(0,1fr); margin: 0 0 16px; } #hostPane :is(dt, dd) { margin: 0; padding: var(--pad) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } #hostPane dt { color: var(--weak); } #hostPane h3 { font-size: 15px; margin: 0; } #hostPane .alert { grid-template-columns: minmax(0,1fr); gap: 2px; } #hostPane .alert time { text-align: left; } #hostPane > .btn { margin-top: 12px; } .hotline { margin: 0 0 2px; color: var(--warning); font-weight: 500; }
+  @media (max-width: 1000px) { .mapcols { grid-template-columns: minmax(0,1fr); } }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--weak); margin-top: 12px; } .key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; border: 2px solid var(--c); } .key .full::before { background: var(--c); } .key .dash::before { border-style: dashed; }
+  .hosts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 24px; } .hosts .dev { grid-template-columns: 12px minmax(0,1fr) auto; } .dot.new { background: #ffb454; }
+  @media (max-width: 900px) { .cols, .choice { grid-template-columns: minmax(0,1fr); } .ev { grid-template-columns: 1fr 1fr; gap: 2px 12px; } .ev .m { grid-column: 1 / -1; } .dev { grid-template-columns: 12px minmax(0,1fr) auto; } .dev .meters { grid-column: 2 / -1; grid-row: 2; } .dev > .hint:empty { display: none; } .alert { grid-template-columns: 74px minmax(0,1fr); } .alert time { grid-column: 2; text-align: left; } }
+  /* search, dashboards */
+  .kql { display: grid; grid-template-columns: minmax(0,1fr) 270px; gap: 16px; align-items: start; } #view > .kql, #view > .tiles { max-width: 1500px; }
+  .ed { position: relative; background: var(--surface-2); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); } .ed:focus-within { border-color: var(--brand); }
+  .ed pre, .ed textarea { margin: 0; padding: 14px 16px; font: 14px/1.6 var(--mono); white-space: pre; tab-size: 4; letter-spacing: 0; font-variant-ligatures: none; border: 0; width: 100%; } .ed pre { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--text); }
+  .ed textarea { display: block; position: relative; color: transparent; caret-color: var(--text); background: none; resize: vertical; min-height: 120px; overflow: auto; outline: none !important; } .ed textarea::placeholder { color: var(--text-hint); } .ed textarea::selection { background: color-mix(in srgb, var(--brand) 28%, transparent); }
+  .ed i { font-style: normal; } .q-t { color: var(--sev-medium); font-weight: 600; } .q-k { color: var(--primary-text); font-weight: 600; } .q-f { color: var(--sev-high); } .q-s { color: var(--success); } .q-n { color: var(--danger); } .q-c { color: var(--text-hint); }
+  .sug { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 30px; padding: 5px 2px 0; } .sug button { font: 12.5px var(--mono); border: 0; border-radius: 7px; padding: 3px 8px; background: var(--surface-3); color: var(--text); cursor: pointer; } .sug button:first-child { background: var(--primary-soft); color: var(--primary-text); } .sug span { font-size: 12px; color: var(--text-hint); }
+  .kedit { padding: 14px; } .kbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; } .khead { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; } .khead > div { flex: 1; } .khead b { font: 650 19px var(--head); margin-right: 10px; }
+  .kside .panel { padding: 16px; } .kit { display: flex; } .kit button { flex: 1; text-align: left; font: inherit; border: 0; background: none; color: var(--text); padding: 7px 8px; border-radius: 8px; cursor: pointer; } .kit button:hover { background: var(--surface-2); } .kit .x { flex: none; color: var(--weak); padding: 4px 9px; font-size: 17px; line-height: 1; }
+  .kside details { border-top: 1px solid var(--line); padding: 9px 0; } .kside details:first-child { border-top: 0; } .kside summary { cursor: pointer; padding: 0 8px; list-style-position: outside; margin-left: 12px; } .kside summary b { font-weight: 600; font-size: 13.5px; } .kside summary small { display: block; color: var(--weak); font-size: 12.5px; line-height: 1.4; } .kex summary { color: var(--weak); font-weight: 600; font-size: 13px; }
+  .kcols { display: flex; flex-wrap: wrap; gap: 4px; padding: 9px 0 10px; } .kcols button { font: 12px var(--mono); border: 0; background: var(--surface-2); color: var(--text); border-radius: 6px; padding: 3px 7px; cursor: pointer; } .kcols button:hover { background: var(--surface-3); }
+  .tb { overflow: auto; max-height: 62vh; } .tb table { border-collapse: collapse; width: 100%; font-size: 13px; } .tb th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 600; color: var(--weak); padding: 7px 14px 7px 0; border-bottom: 1px solid var(--border-strong); white-space: nowrap; } .tb th button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; } .tb th button:hover { color: var(--text); }
+  .tb td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; max-width: 560px; overflow-wrap: anywhere; min-width: 60px; } .tb time { white-space: nowrap; } .tb .r { text-align: right; font-variant-numeric: tabular-nums; } .nil::before { content: "\2013"; color: var(--text-hint); }
+  .bad { border-left: 4px solid var(--danger); padding: 4px 0 4px 16px; } .bad p { margin: 4px 0; } .bad small { color: var(--weak); }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; } .tabs button { font: 600 14px var(--font); border: 0; background: none; color: var(--weak); padding: 8px 14px; border-radius: 10px; cursor: pointer; } .tabs button[aria-selected=true] { background: var(--panel); color: var(--text); }
+  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 16px; } .tile { grid-column: span 3; margin: 0; display: flex; flex-direction: column; } .tile.one { grid-column: span 2; } .tile.wide, .tiles > .wide { grid-column: 1 / -1; } .tile header { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; } .tile h2 { flex: 1; font: 650 17px/1.25 var(--head); margin: 0; } .tile .tbody { flex: 1; } .tile footer { color: var(--text-hint); font-size: 12.5px; margin-top: 10px; } .tile .empty { padding: 18px 8px; }
+  .addtile { border: 2px dashed var(--border-strong); background: none; color: var(--weak); border-radius: 18px; min-height: 130px; align-items: center; justify-content: center; gap: 6px; font: 600 14px var(--font); cursor: pointer; } .addtile svg { width: 22px; } .addtile:hover { color: var(--text); border-color: var(--brand); }
+  .c-plot { position: relative; } .c-plot svg { display: block; max-width: 100%; } .c-plot text { font: 12px var(--font); fill: var(--text-hint); } .c-plot .grid { stroke: var(--line); } .c-plot .base, .c-plot .cross { stroke: var(--border-strong); } .c-plot .line { fill: none; stroke-width: 2; stroke-linejoin: round; } .c-plot .pt { stroke: var(--panel); stroke-width: 2; }
+  .c-tip { position: absolute; z-index: 5; background: var(--text); color: var(--bg); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; pointer-events: none; max-width: 280px; } .c-tip .h { font-weight: 600; margin-bottom: 3px; overflow-wrap: anywhere; } .c-tip .r { display: flex; gap: 14px; justify-content: space-between; } .c-tip .n::before, .c-shares .n::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--c); margin-right: 7px; }
+  .c-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--weak); margin-bottom: 8px; } .c-legend div { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .c-legend div::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 7px; }
+  .c-bar { display: grid; grid-template-columns: minmax(70px, 30%) minmax(0,1fr) 54px; gap: 12px; align-items: center; padding: 5px 0; font-size: 13.5px; } .c-bar .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .c-bar .t { display: flex; gap: 2px; height: 16px; } .c-bar .b { min-width: 2px; } .c-bar .b:last-child { border-radius: 0 4px 4px 0; } .c-bar .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .c-ring { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; } .c-ring svg { width: 150px; flex: none; } .c-ring .mid { font: 650 17px var(--head); fill: var(--text); } .c-shares { flex: 1 1 160px; font-size: 13.5px; } .c-shares > div { display: grid; grid-template-columns: minmax(0,1fr) auto 42px; gap: 10px; padding: 4px 0; } .c-shares .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .c-shares .p { text-align: right; color: var(--weak); }
+  .c-big { font: 640 52px/1 var(--head); letter-spacing: -1.6px; padding: 6px 0 2px; }
+  .own { grid-template-columns: 20px 78px minmax(0,1fr) auto; } .auto { grid-template-columns: 20px minmax(0,1fr) auto auto; } .own input, .auto input { width: 18px; height: 18px; accent-color: var(--brand); padding: 0; } .own .sev { justify-self: start; }
+  .three, .two { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0 12px; } .two { grid-template-columns: repeat(2, minmax(0,1fr)); } .three label.f, .two label.f { margin-top: 14px; } .three :is(input, select), .two :is(input, select) { width: 100%; } .tpre { margin-top: 14px; }
+  @media (max-width: 1100px) { .kql { grid-template-columns: minmax(0,1fr); } .tile, .tile.one { grid-column: 1 / -1; } .own, .auto { grid-template-columns: 20px minmax(0,1fr); } .own > :not(input), .auto > :not(input) { grid-column: 2; } .three, .two { grid-template-columns: minmax(0,1fr); } }
+</style>
+<link rel="stylesheet" href="/shell/look.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <header class="topbar"></header>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script nonce="{{NONCE}}">
+"use strict";
+const TOKEN = "{{TOKEN}}";
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const VIEWS = [{ id: "overview", label: "Overview", icon: "dashboard" }, { id: "boards", label: "Dashboards", icon: "chart" }, { section: "Monitor" }, { id: "alerts", label: "Alerts" }, { id: "kql", label: "Search", icon: "search" }, { id: "logs", label: "Logs" }, { section: "Detect" }, { id: "rules", label: "Rules" }, { id: "autos", label: "Automation", icon: "bolt" }, { id: "checks", label: "Device checks", icon: "rules" }, { id: "weak", label: "Weaknesses", icon: "alerts" }, { id: "report", label: "Compliance", icon: "logs" }, { section: "Network" }, { id: "devices", label: "Devices" }, { id: "map", label: "Map" },
+  { section: "Configuration" }, { id: "settings", label: "Settings" }];
+const { ICON, page, stat } = Shell;
+Shell.start("Watch", "Add a device", 'data-do="add"');
+const ROLE = { junior: "junior analyst", senior: "senior analyst", manager: "manager", admin: "administrator" };
+const SEV = ["", "Low", "Medium", "High", "Critical"];
+const KINDS = { "": "Everything", logins: "Logins", failed: "Failed logins", accounts: "Account changes", commands: "Commands and scripts", firewall: "Firewall", changes: "System changes" };
+const HOT = new Set(["login_fail", "account_locked", "admin_added", "log_cleared", "audit_changed", "logging_stopped", "malware", "protection_off", "sudo_fail"]);
+let S = null, M = null, view = "overview", shown = "", L = { q: "", dev: "", kind: "", hours: "24", events: [], more: false, loaded: false }, showClosed = false, waitTimer;
+
+async function api(path, body) {
+  const o = { headers: { "X-Token": TOKEN }, cache: "no-store" };
+  if (body) { o.method = "POST"; o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+  const r = await fetch(path, o);
+  if (r.status === 403) { location.reload(); throw new Error("reloading"); } // Watch was restarted
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+function toast(m, ms = 3500) { const t = $("#toast"); t.textContent = m.charAt(0).toUpperCase() + m.slice(1); t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), ms); }
+function openDialog(h) { $("#dlgBody").innerHTML = h; const d = $("#dlg"); if (!d.open) d.showModal(); }
+function closeDialog() { clearInterval(waitTimer); if ($("#dlg").open) $("#dlg").close(); }
+$("#dlg").addEventListener("close", () => { clearInterval(waitTimer); $("#dlgBody").innerHTML = ""; });
+
+const num = n => Number(n || 0).toLocaleString("en-ZA").replace(/,/g, " ");
+const devName = id => (S.devices.find(d => d.id === id) || {}).name || (id ? "Removed device" : "Several devices");
+const sev = n => `<span class="sev s${n | 0}">${SEV[n] || "?"}</span>`;
+function when(t) {
+  const d = new Date(t); if (!t || d.getFullYear() < 2000) return "never";
+  const s = (Date.now() - d) / 1000;
+  if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + " min ago";
+  const hm = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " + hm;
+}
+const exact = t => { const d = new Date(t); return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + " " + d.toLocaleTimeString("en-GB"); };
+function uptime(s) { return !s ? "" : s < 3600 ? "up " + Math.floor(s / 60) + " min" : s < 172800 ? "up " + Math.floor(s / 3600) + " hours" : "up " + Math.floor(s / 86400) + " days"; }
+
+function draw(html) { if (html !== shown) { $("#view").innerHTML = html; shown = html; } }
+function render() {
+  if (!S) return;
+  const open = S.alerts.filter(a => a.status === "open");
+  Shell.nav(VIEWS.map(v => v.id === "alerts" ? { ...v, count: open.length, hot: open.some(a => a.sev >= 3) } : v.id === "devices" ? { ...v, count: S.pending.length } : v), view === "sigma" ? "rules" : view);
+  const off = S.devices.filter(d => d.status === "offline").length;
+  Shell.status(off || S.problem ? "bad" : "ok", off ? `${off} of ${S.devices.length} devices not reporting` : S.problem ? "Watch has a problem" : `Watching ${S.devices.length} ${S.devices.length === 1 ? "device" : "devices"}`);
+  Shell.me(S.me, S.team);
+  ({ overview, alerts, logs, devices, map, rules, settings, kql, boards, autos, checks, weak, sigma, report })[view]();
+}
+const alertRow = a => `<button class="alert ${a.status}" data-alert="${esc(a.id)}">${sev(a.sev)}<span><b>${esc(a.title)}</b><small>${esc(devName(a.dev))}${a.count > 1 ? ` · seen ${num(a.count)} times` : ""}${a.status === "closed" ? ` · closed: ${esc(a.reason)}` : ""}</small></span><time>${when(a.last)}</time></button>`;
+const bySev = (a, b) => b.sev - a.sev || new Date(b.last) - new Date(a.last);
+
+function notes() {
+  const me = S.devices.find(d => d.id === "local"), sec = me && (me.sources || []).find(s => s.name === "Security log" && !s.ok);
+  return (S.problem ? `<div class="note"><div>${esc(S.problem)}</div></div>` : "") +
+    (sec && sec.note.startsWith("Only admin") ? `<div class="note"><div><b>Watch can't see this PC's logins yet.</b> Windows keeps the Security log for administrators. Allow gives your Windows account permission to read logs, nothing more. Windows asks you to confirm, and it works after you sign out and in again.</div><button class="btn" data-do="allow">Allow</button></div>` : "");
+}
+function overview() {
+  const open = S.alerts.filter(a => a.status === "open").sort(bySev), max = Math.max(1, ...S.hours), total = S.hours.reduce((a, b) => a + b, 0), now = new Date(S.now);
+  const off = S.devices.filter(d => d.status === "offline").length, online = S.devices.filter(d => d.status === "online").length, urgent = open.filter(a => a.sev >= 3).length;
+  const head = urgent ? `${num(urgent)} ${urgent === 1 ? "alert needs" : "alerts need"} you` : open.length ? "A few things to look at" : "All quiet";
+  page(head, `${open.length ? `${num(open.length)} open in all` : "Nothing suspicious"}, on ${num(S.devices.length)} ${S.devices.length === 1 ? "device" : "devices"}`, `<button class="btn" data-do="demo">Run a practice attack</button>`);
+  draw(`<div class="stats">${stat("alerts", "Open alerts", num(open.length), open.length ? "Waiting for you to look" : "Nothing suspicious")}${stat("findings", "Critical and high", num(urgent), urgent ? "Look at these first" : "None", urgent > 0)}
+    ${stat("devices", "Devices", num(S.devices.length), off ? `${off} not reporting` : `${online} reporting now`)}${stat("logs", "Log lines", num(total), `Last 24 hours, ${S.rules.length - Object.keys(S.settings.rules_off).length + (S.settings.custom || []).filter(c => c.on).length + S.sigma.on} rules on`)}</div>${notes()}
+    <div class="cols"><div class="panel"><h2>${ICON.alerts}Open alerts</h2>${open.length ? open.slice(0, 8).map(alertRow).join("") + (open.length > 8 ? `<button class="btn small" data-view="alerts" style="margin-top:10px">See all ${open.length}</button>` : "") : `<div class="empty">${ICON.rules}<b>No open alerts</b>Watch checks every log line as it arrives. To see how an alert looks, run a practice attack with made-up logs.</div>`}</div>
+    <div><div class="panel"><h2>${ICON.pulse}Log lines per hour</h2>
+      <div class="bars" role="img" aria-label="Log lines per hour, ${num(total)} in total, ${num(max)} in the busiest hour">${S.hours.map((n, i) => { const h = new Date(now - (23 - i) * 36e5).getHours(); return `<i style="height:${Math.max(2, n / max * 100).toFixed(1)}%" title="${String(h).padStart(2, "0")}:00: ${num(n)}"></i>`; }).join("")}</div><div class="axis"><span>24 hours ago</span><span>now</span></div></div>
+    <div class="panel"><h2>${ICON.devices}Devices</h2>${S.devices.map(d => `<div class="dev" style="grid-template-columns:12px minmax(0,1fr) auto;padding:9px 0"><span class="dot ${d.status}"></span><span><b>${esc(d.name)}</b><small>${statusText(d)}</small></span>${d.open ? `<span class="hint">${d.open} ${d.open === 1 ? "alert" : "alerts"}</span>` : ""}</div>`).join("")}</div></div></div>`);
+}
+function statusText(d) {
+  return d.status === "offline" ? (d.last && !d.last.startsWith("0001") ? "Not reporting, last heard " + when(d.last) : "Not reporting") : d.status === "waiting" ? (d.kind === "cloud" ? "Reading the last 24 hours" : "Waiting for its first message") : d.status === "quiet" ? "Quiet since " + when(d.last)
+    : d.kind === "syslog" ? "Last message " + when(d.last) : d.kind === "cloud" ? "Last looked " + when(d.last) : d.kind === "demo" ? "Practice device, nothing real" : "Reporting";
+}
+// In the security centre a list has the chosen one beside it. Only what changed is drawn anew, so typing and ticking go on.
+const soc = () => document.documentElement.dataset.setup === "soc";
+const part = (id, html) => { const e = document.getElementById(id); if (e && e.was !== html) { e.innerHTML = html; e.was = html; } };
+const SEVC = ["", "var(--sev-low)", "var(--sev-medium)", "var(--sev-high)", "var(--sev-critical)"];
+const sevBar = l => `<div class="bar"><div>${[4, 3, 2, 1].map(n => [n, l.filter(x => x.sev === n).length]).filter(x => x[1]).map(([n, c]) => `<i style="flex:${c};--c:${SEVC[n]}"></i>`).join("")}</div>${[4, 3, 2, 1].map(n => `<span style="--c:${SEVC[n]}">${SEV[n]} <b style="display:inline;font-size:inherit">${l.filter(x => x.sev === n).length}</b></span>`).join("")}</div>`;
+const G = { q: "", sev: "", kind: "open", at: "", tick: new Set(), detail: null };
+function alertGrid() {
+  page("Alerts", "");
+  if (!$("#gq")) draw(`<div class="panel lsum" id="gsum"></div><div class="lcmd"><input type="search" id="gq" placeholder="Search by title, device or rule" aria-label="Search alerts"><select id="gk" aria-label="Status"><option value="open">Open</option><option value="closed">Closed</option><option value="">All</option></select><select id="gs" aria-label="Severity"><option value="">Every severity</option>${[4, 3, 2, 1].map(n => `<option value="${n}">${SEV[n]}</option>`).join("")}</select><span id="gcmd" style="display:contents"></span></div><div class="lmd"><div class="panel list" id="glist"></div><aside class="panel" id="gpane"></aside></div>`);
+  $("#gq").value = G.q; $("#gk").value = G.kind; $("#gs").value = G.sev;
+  const open = S.alerts.filter(a => a.status === "open"), w = G.q.trim().toLowerCase();
+  const l = S.alerts.filter(a => (!G.kind || (a.status === "open") === (G.kind === "open")) && (!G.sev || a.sev === +G.sev) && (!w || `${a.title} ${devName(a.dev)} ${ruleName(a.rule)}`.toLowerCase().includes(w))).sort(G.kind === "closed" ? (a, b) => new Date(b.closed) - new Date(a.closed) : bySev), top = l.slice(0, 300);
+  for (const id of [...G.tick]) if (!l.some(a => a.id === id)) G.tick.delete(id);
+  if (!l.some(a => a.id === G.at)) { G.at = top.length ? top[0].id : ""; G.detail = null; }
+  const day = open.filter(a => Date.now() - new Date(a.last) < 864e5).length, ticked = l.filter(a => G.tick.has(a.id) && a.status === "open"), may = ticked.every(a => a.sev < 3 || S.can.serious);
+  part("gsum", `<div><b>${num(open.length)}</b>Open</div><div><b>${num(day)}</b>Last 24 hours</div><div><b>${num(S.alerts.length - open.length)}</b>Closed</div>${sevBar(open)}`);
+  part("gcmd", ticked.length ? (may ? `<button class="btn" data-bulk="false alarm">False alarm</button><button class="btn" data-bulk="expected">That was me</button><button class="btn primary" data-bulk="resolved">Dealt with (${num(ticked.length)})</button>` : `<span class="hint">A senior analyst or a manager closes high and critical alerts.</span>`) : "");
+  part("glist", top.length ? `<table><thead><tr><th><input type="checkbox" id="gall" aria-label="Tick all" ${ticked.length && ticked.length === top.filter(a => a.status === "open").length ? "checked" : ""}></th><th>Severity</th><th>Title</th><th>Device</th><th>Times</th><th>Last seen</th></tr></thead><tbody>${top.map(a => `<tr data-pick="${esc(a.id)}" class="${a.id === G.at ? "at" : ""}"><td>${a.status === "open" ? `<input type="checkbox" data-tick="${esc(a.id)}" aria-label="Tick ${esc(a.title)}" ${G.tick.has(a.id) ? "checked" : ""}>` : ""}</td><td>${sev(a.sev)}</td><td><button class="t" data-pick="${esc(a.id)}">${esc(a.title)}</button></td><td>${esc(devName(a.dev))}</td><td>${num(a.count)}</td><td class="nw">${when(a.last)}</td></tr>`).join("")}</tbody></table>${l.length > top.length ? `<p class="hint" style="padding:10px 14px">The first 300 of ${num(l.length)}.</p>` : ""}` : `<div class="empty">${ICON.rules}<b>${S.alerts.length && (w || G.sev) ? "Nothing matches" : "No open alerts"}</b>${w || G.sev ? "Try other words, or every severity." : "New ones appear here by themselves."}</div>`);
+  const a = S.alerts.find(x => x.id === G.at), d = G.detail && G.detail.alert.id === G.at ? G.detail : null;
+  if (a && !d && gridPane.busy !== a.id) gridPane(a.id);
+  part("gpane", !a ? `<p class="hint">Choose an alert to see what is behind it.</p>` : `${sev(a.sev)}<h2>${esc(a.title)}</h2>${d ? `<p>${esc(d.rule.what)}</p>` : ""}<dl><dt>Device</dt><dd>${esc(devName(a.dev))}</dd><dt>First seen</dt><dd>${exact(a.first)}</dd><dt>Last seen</dt><dd>${exact(a.last)}</dd><dt>Times</dt><dd>${num(a.count)}</dd><dt>Rule</dt><dd>${esc(ruleName(a.rule))}${d && d.rule.attack ? ` <span class="hint">${esc(d.rule.attack)}</span>` : ""}</dd>${a.status !== "open" ? `<dt>Closed</dt><dd>${when(a.closed)}: ${esc(a.reason)}</dd>` : ""}</dl>
+    ${d ? `<h3>What to check</h3><p>${esc(d.rule.do)}</p>${byLine(d.rule)}${d.alert.events.length ? `<h3>Behind it</h3>${d.alert.events.slice(-4).map(e => `<pre>${esc(e.msg.length > 260 ? e.msg.slice(0, 260) + "\u2026" : e.msg)}</pre>`).join("")}` : ""}` : `<p class="hint">Opening it...</p>`}
+    <p style="margin-top:14px"><button class="btn primary" data-alert="${esc(a.id)}">Open</button>${S.respond ? `<button class="btn" data-respond="${esc(a.id)}">${a.sent ? "Its incident" : "Make an incident"}</button>` : ""}</p>`);
+}
+async function gridPane(id) { gridPane.busy = id; try { const d = await api("/api/alert?id=" + encodeURIComponent(id)); if (G.at === id) { G.detail = d; if (view === "alerts" && soc()) alertGrid(); } } catch (e) {} finally { if (gridPane.busy === id) setTimeout(() => { if (gridPane.busy === id) gridPane.busy = ""; }, 3000); } }
+function alerts() {
+  if (soc()) return alertGrid();
+  const open = S.alerts.filter(a => a.status === "open").sort(bySev), closed = S.alerts.filter(a => a.status !== "open");
+  page("Alerts", "Worst first. Open one to see the log lines behind it and what to check", `<button class="btn" data-do="closed">${showClosed ? "Hide closed" : `Show closed (${closed.length})`}</button>`);
+  draw(`<div class="panel">${open.length ? open.map(alertRow).join("") : `<div class="empty">${ICON.rules}<b>No open alerts</b>New ones appear here by themselves.</div>`}</div>
+    ${showClosed ? `<div class="panel"><h2>Closed</h2>${closed.length ? closed.map(alertRow).join("") : `<div class="hint">None yet.</div>`}</div>` : ""}`);
+}
+const evRow = e => {
+  const f = Object.entries(e.f || {}).filter(([k]) => !["level", "event"].includes(k)).map(([k, v]) => `${esc(k)}: ${esc(v)}`);
+  if (e.ip) f.unshift("from " + esc(e.ip)); if (e.user && !e.msg.includes(e.user)) f.unshift("user: " + esc(e.user));
+  return `<div class="ev ${HOT.has(e.kind) ? "hot" : ""}"><span>${exact(e.t)}</span><span>${esc(devName(e.dev))}</span><span>${esc(e.src)}${e.f && e.f.event ? " " + esc(e.f.event) : ""}</span><span class="m mono">${esc(e.msg)}${f.length ? `<span class="k">${f.join(" · ")}</span>` : ""}</span></div>`;
+};
+function logs() {
+  if ($("#lq")) return; // drawn once, so typing isn't interrupted
+  const opt = (o, v) => o.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(t)}</option>`).join("");
+  page("Logs", "Search every line Watch has kept, from all devices", `<button class="btn" data-do="save">Save these as CSV</button>`);
+  draw(`<form class="filters" id="lf"><input id="lq" placeholder="Words, a user, an address..." aria-label="Search" value="${esc(L.q)}"><select id="ld" aria-label="Device">${opt([["", "All devices"], ...S.devices.map(d => [d.id, d.name])], L.dev)}</select>
+    <select id="lk" aria-label="Kind">${opt(Object.entries(KINDS), L.kind)}</select><select id="lh" aria-label="Period">${opt([["1", "Last hour"], ["24", "Last 24 hours"], ["168", "Last 7 days"], ["", "All time"]], L.hours)}</select><button class="btn primary">Search</button></form>
+    <div class="panel" id="lr"></div>`);
+  loadLogs();
+}
+async function loadLogs(more) {
+  const q = new URLSearchParams({ q: L.q, dev: L.dev, kind: L.kind, hours: L.hours, before: more && L.events.length ? L.events[L.events.length - 1].id : "" });
+  const mine = loadLogs.n = (loadLogs.n || 0) + 1;
+  try {
+    const d = await api("/api/logs?" + q);
+    if (mine !== loadLogs.n || !$("#lr")) return;
+    L.events = more ? L.events.concat(d.events) : d.events; L.more = d.events.length >= 200;
+    $("#lr").innerHTML = L.events.length ? L.events.map(evRow).join("") + (L.more ? `<button class="btn small" data-do="more" style="margin-top:12px">Show older</button>` : "") : `<div class="empty">${ICON.search}<b>Nothing found</b>Try fewer words or a longer period.</div>`;
+  } catch (e) { toast(e.message); }
+}
+function devices() {
+  const m = (n, v) => `<span>${n} ${v | 0}%<i class="${v >= 90 ? "hot" : ""}" style="--v:${Math.min(100, v | 0)}%"></i></span>`;
+  page("Devices", "What Watch listens to, and whether it is hearing it", `<button class="btn primary onlysoc" data-do="add">Add a device</button>`);
+  draw(`${notes()}
+    ${S.pending.length ? `<div class="panel"><h2>${ICON.plug}Trying to send logs</h2><div class="hint">These sent something but were not added, so nothing from them is kept.</div>${S.pending.map(p => `<div class="dev"><span class="dot waiting"></span><span><b>${esc(p.ip)}</b><small>${num(p.count)} ${p.count === 1 ? "message" : "messages"}, last ${when(p.last)}</small></span><small class="mono">${esc(p.sample)}</small><span class="acts"><button class="btn small primary" data-approve="${esc(p.ip)}">Add</button><button class="btn small" data-ignore="${esc(p.ip)}">Ignore</button></span></div>`).join("")}</div>` : ""}
+    <div class="panel">${S.devices.map(d => `<div class="dev"><span class="dot ${d.status}"></span><span><b>${esc(d.name)}</b><small>${[statusText(d), d.ip, d.health && d.health.os !== "Windows" && d.health.os, d.health && uptime(d.health.uptime)].filter(Boolean).map(esc).join(" · ")}</small>
+      <small>${num(d.count)} log lines${d.dropped ? `, ${num(d.dropped)} dropped because it sent too many at once` : ""}</small>${(d.sources || []).filter(s => !s.ok).map(s => `<small class="no">${esc(s.name)}: ${esc(s.note)}</small>`).join("")}</span>
+      ${d.health ? `<span class="meters">${m("CPU", d.health.cpu)}${m("Memory", d.health.mem)}${m("Disk", d.health.disk)}</span>` : `<span class="hint">${d.kind === "syslog" ? "Sends syslog" : d.kind === "cloud" ? "Cloud account" : ""}</span>`}
+      <span class="acts"><button class="btn small" data-logs="${esc(d.id)}">Logs</button><button class="btn small" data-rename="${esc(d.id)}">Rename</button>${d.id !== "local" ? `<button class="btn small danger" data-remove="${esc(d.id)}">Remove</button>` : ""}</span></div>`).join("")}</div>`);
+}
+/* ---- device checks ---- */
+let C = null, CD = "", SW = null, swq = "", checksAt = 0;
+const safe = D => { const d = { results: D.results.filter(r => !r.strict) }, n = d.results.filter(r => r.result === "good").length, all = d.results.filter(r => r.result === "good" || (r.result === "bad" && !r.accept)).length; return [n, all]; };
+async function loadChecks() { checksAt = Date.now(); try { C = (await api("/api/checks")).devices; if (view === "checks") { shown = ""; checks(); } } catch (e) { toast(e.message); } }
+async function loadSoftware(dev) { try { const d = await api("/api/software?dev=" + encodeURIComponent(dev)); SW = { dev, list: d.software || [] }; if (view === "checks" && CD === dev) drawSoftware(); } catch (e) { toast(e.message); } }
+function drawSoftware() {
+  const box = $("#swl"); if (!box || !SW) return;
+  const w = swq.trim().toLowerCase(), l = SW.list.filter(s => (s.name + " " + (s.maker || "")).toLowerCase().includes(w));
+  box.innerHTML = l.length ? `<table class="chk"><thead><tr><th>Name</th><th>Version</th><th>Made by</th></tr></thead><tbody>${l.slice(0, 200).map(s => `<tr><td>${esc(s.name)}</td><td class="mono">${esc(s.version)}</td><td>${esc(s.maker)}</td></tr>`).join("")}</tbody></table>${l.length > 200 ? `<p class="hint">Showing 200 of ${num(l.length)}. Type part of a name to find the rest.</p>` : ""}` : `<p class="hint">${SW.list.length ? "No software with that name." : "The list of software could not be read on this device."}</p>`;
+}
+function checks() {
+  if (!C) { page("Device checks", "Settings, open ports and software"); draw(`<div class="panel"><div class="empty">${ICON.rules}<b>Opening the checks...</b></div></div>`); return Date.now() - checksAt > 5000 && loadChecks(); }
+  if (Date.now() - checksAt > 60000 && !document.querySelector("dialog[open]")) loadChecks();
+  if (!C.length) { page("Device checks", "Settings, open ports and software"); return draw(`<div class="panel"><div class="empty">${ICON.rules}<b>Nothing checked yet</b>Watch looks at this PC shortly after it starts, and at other computers with the agent. After that, once an hour. Agents installed before version 0.8.0 have to be installed again first.</div></div>`); }
+  const d = C.find(x => x.dev === CD) || C[0]; if (CD !== d.dev) { CD = d.dev; swq = ""; }
+  const [ok, all] = safe(d), todo = d.results.filter(r => r.result === "bad" && !r.accept && !r.strict), tough = d.results.filter(r => r.result === "bad" && !r.accept && r.strict), taken = d.results.filter(r => r.result === "bad" && r.accept), blind = d.results.filter(r => r.result === "unknown"), fine = d.results.filter(r => r.result === "good"), open = d.ports.filter(p => p.open), inner = d.ports.length - open.length;
+  page("Device checks", `${devName(d.dev)}: ${ok} of ${all} checks are in order. Looked at ${when(d.at)}`);
+  draw(`${C.length > 1 ? `<div class="filters">${C.map(x => { const [a, b] = safe(x); return `<button class="btn ${x.dev === d.dev ? "primary" : ""}" data-cdev="${esc(x.dev)}" aria-pressed="${x.dev === d.dev}">${esc(devName(x.dev))}, ${a} of ${b}</button>`; }).join("")}</div>` : ""}
+    <div class="panel"><h2>To put right</h2>${todo.length ? todo.map(r => `<div class="chkrow">${sev(r.sev)}<div><b>Not in order: ${esc(r.name)}</b><p>${esc(r.why)}</p><p><b>How:</b> ${esc(r.fix)}</p></div>${S.can.rules ? `<button class="btn small" data-accept="${esc(r.id)}">Accept the risk</button>` : ""}</div>`).join("") : `<div class="hint">Nothing. Everything Watch could check is in order.</div>`}</div>
+    ${tough.length ? `<details class="panel" id="tough"><summary><b>Stricter, for companies (${tough.length})</b></summary><p class="hint">What an auditor may ask for. Some can get in the way at home or with old equipment: try them on one computer first. They raise no alerts.</p>${tough.map(r => `<div class="chkrow">${sev(r.sev)}<div><b>Not in order: ${esc(r.name)}</b><p>${esc(r.why)}</p><p><b>How:</b> ${esc(r.fix)}</p></div>${S.can.rules ? `<button class="btn small" data-accept="${esc(r.id)}">Accept the risk</button>` : ""}</div>`).join("")}</details>` : ""}
+    ${taken.length ? `<div class="panel"><h2>Accepted risks</h2>${taken.map(r => `<div class="chkrow">${sev(r.sev)}<div><b>Not in order: ${esc(r.name)}</b><p>${esc(r.accept)}</p></div>${S.can.rules ? `<button class="btn small" data-unaccept="${esc(r.id)}">Take back</button>` : ""}</div>`).join("")}</div>` : ""}
+    ${blind.length ? `<div class="panel"><h2>Could not be checked</h2><p class="hint">Watch runs without administrator rights, and some settings are kept from it or aren't written down where it can look. That doesn't make them wrong, but don't count on them.</p>${blind.map(r => `<div class="chkrow"><span></span><div><b>${esc(r.name)}</b><p>${esc(r.why)}</p></div></div>`).join("")}</div>` : ""}
+    <details class="panel" id="fine"><summary><b>In order (${fine.length})</b></summary>${fine.map(r => `<div class="chkrow"><span></span><div>${esc(r.name)}</div></div>`).join("")}</details>
+    <div class="panel"><h2>Open to the network (${open.length})</h2><p class="hint">Programs that listen for connections (TCP). The firewall may still stop them.${inner ? ` Another ${inner} can only be reached from the device itself.` : ""}</p>${open.length ? `<table class="chk"><thead><tr><th>Port</th><th>Program</th><th>Address</th><th></th></tr></thead><tbody>${open.map(p => `<tr><td class="mono">${p.port}</td><td>${esc(p.prog || "Not told")}</td><td class="mono">${esc(p.addr)}</td><td>${p.note ? `<b class="hotline">${esc(p.note)}</b>` : ""}</td></tr>`).join("")}</tbody></table>` : ""}</div>
+    <div class="panel"><h2>Software (${num(d.software)})</h2><input id="swq" placeholder="Part of a name" aria-label="Find software"><div id="swl"></div></div>`);
+  if ($("#swq").value !== swq && document.activeElement !== $("#swq")) $("#swq").value = swq; // not part of the page's text, so typing doesn't redraw it
+  if (!SW || SW.dev !== d.dev) { if (loadSoftware.busy !== d.dev) { loadSoftware.busy = d.dev; loadSoftware(d.dev).finally(() => loadSoftware.busy = ""); } } else if (!$("#swl").innerHTML) drawSoftware();
+}
+function acceptRisk(id) {
+  const r = C.find(x => x.dev === CD).results.find(x => x.id === id);
+  openDialog(`<h2>Accept this risk</h2><p>${esc(r.name)}</p><p class="hint">${esc(r.why)}</p><form id="acceptForm" data-check="${esc(id)}"><label class="f" for="awhy">Why is it fine on ${esc(devName(CD))}?</label><input id="awhy" maxlength="300" required><div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Accept the risk</button></div></form>`);
+}
+/* ---- known weaknesses ---- */
+let W = null, WO = "", weakAt = 0;
+const rated = s => s >= 9 ? 4 : s >= 7 ? 3 : s >= 4 ? 2 : 1, many = (n, one, more) => `${num(n)} ${n === 1 ? one : more}`;
+async function loadWeak() { weakAt = Date.now(); try { W = await api("/api/weak"); if (view === "weak") weak(); } catch (e) { toast(e.message); } }
+function weak() {
+  const wait = Date.now() - weakAt;
+  if (!W) { page("Weaknesses", "Known security holes in installed software"); draw(`<div class="panel"><div class="empty">${ICON.rules}<b>Opening the list...</b></div></div>`); return wait > 5000 && loadWeak(); }
+  if (wait > (W.busy ? 2500 : 60000) && !document.querySelector("dialog[open]")) loadWeak();
+  const l = W.list, about = `<div class="panel"><h2>The list</h2><p>${num(l.count)} known weaknesses of 150 common programs and Windows, from the US National Vulnerability Database. For Linux ${num((W.linux || {}).count)} from the makers of Ubuntu${Object.keys((W.linux || {}).debian || {}).length ? ", Debian" : ""}${Object.keys((W.linux || {}).other || {}).length ? " and " + esc(Object.keys(W.linux.other).map(k => k.replace(":", " ")).join(", ")) : ""}, as of ${when((W.linux || {}).at)}. ${W.busy ? `<b>${esc(W.busy)}...</b>` : `As it was ${when(l.at)}.`}</p>${W.error ? `<div class="err">${esc(W.error)}</div>` : ""}<label class="check"><input type="checkbox" id="weakAuto" ${W.auto ? "checked" : ""} ${S.can.setup ? "" : "disabled"}><span><b>Get the newest list every day</b><br><span class="hint">Downloads the same public file for everybody and compares it here. What is installed is never sent anywhere.</span></span></label>${S.can.setup ? `<p><button class="btn small" data-do="weaknow" ${W.busy ? "disabled" : ""}>Get it now</button></p>` : ""}</div>`;
+  if (!W.devices.length) { page("Weaknesses", "Known security holes in installed software"); return draw(`<div class="panel"><div class="empty">${ICON.rules}<b>Nothing compared yet</b>Watch looks at this PC shortly after it starts, and at other computers with the agent.</div></div>${about}`); }
+  const d = W.devices.find(x => x.dev === CD) || W.devices[0]; CD = d.dev;
+  const open = d.rows.filter(r => !r.accept), taken = d.rows.filter(r => r.accept), used = open.filter(r => r.used).length;
+  page("Weaknesses", d.checked ? `${devName(d.dev)}: ${open.length ? `${many(open.length, "program needs", "programs need")} an update${used ? `, ${used} of them because attackers use a hole in it` : ""}` : "nothing known in what was compared"}` : devName(d.dev));
+  const row = r => `<div class="chkrow">${sev(rated(r.worst))}<div><b>${esc(r.name)}</b>${r.name.includes(r.version) ? "" : ` <span class="hint">${esc(r.version)}</span>`}
+      <p>${r.used ? `<b class="hotline">Attackers use ${r.used === 1 ? "one of them" : num(r.used) + " of them"}.</b> ` : ""}${many(r.total, "known weakness", "known weaknesses")}. ${r.prog === "Windows" ? `<b>Install the latest Windows updates</b> (Settings, Windows Update), up to at least ${esc(r.fix)}.` : r.fix ? `<b>Update to ${esc(r.fix)} or newer</b>${r.closes < r.total ? `, which closes ${num(r.closes)}. The others have no fixed version in the list${r.closes ? " or need a newer line" : ""}` : ""}.` : `<b>Update to the newest version.</b> The list doesn't say which one closes ${r.total === 1 ? "it" : "them"}.`}</p>
+      ${r.accept ? `<p>Accepted by ${esc(r.accept)}</p>` : ""}<p><button class="btn small" data-weak="${esc(r.name)}" aria-expanded="${WO === r.name}">${WO === r.name ? "Hide them" : "Show them"}</button></p>
+      ${WO === r.name ? `<table class="chk holes"><thead><tr><th>Number</th><th>Rated</th><th>What</th><th>Closed in</th></tr></thead><tbody>${r.holes.map(h => `<tr><td class="mono"><a href="${h.id.startsWith("USN-") ? "https://ubuntu.com/security/notices/" : "https://nvd.nist.gov/vuln/detail/"}${esc(h.id)}" target="_blank" rel="noopener noreferrer">${esc(h.id)}</a></td><td>${h.score ? h.score.toFixed(1) : "Not yet"}</td><td>${h.used ? `<b class="hotline">Attackers use it.</b> ` : ""}${esc(h.text)}</td><td class="mono">${esc(h.fixed || "-")}</td></tr>`).join("")}</tbody></table>${r.total > r.holes.length ? `<p class="hint">The ${r.holes.length} worst of ${num(r.total)}. All of them are in Search, in the table DeviceTvmSoftwareVulnerabilities.</p>` : ""}` : ""}</div>
+      ${S.can.rules ? r.accept ? `<button class="btn small" data-unaccept="weak:${esc(r.name)}">Take back</button>` : `<button class="btn small" data-weakok="${esc(r.name)}">Accept the risk</button>` : ""}</div>`;
+  draw(`${W.devices.length > 1 ? `<div class="filters">${W.devices.map(x => `<button class="btn ${x.dev === d.dev ? "primary" : ""}" data-cdev="${esc(x.dev)}" aria-pressed="${x.dev === d.dev}">${esc(devName(x.dev))}, ${x.rows.filter(r => !r.accept).length}</button>`).join("")}</div>` : ""}
+    ${d.note ? `<div class="note"><div>${esc(d.note)}</div></div>` : ""}
+    ${d.checked ? `<div class="panel"><h2>To update</h2>${open.length ? open.map(row).join("") : `<div class="hint">Nothing. The ${num(d.checked)} programs that were compared have no known weakness in the list.</div>`}</div>` : ""}
+    ${taken.length ? `<div class="panel"><h2>Accepted risks</h2>${taken.map(row).join("")}</div>` : ""}
+    ${d.unchecked.length ? `<details class="panel"><summary><b>Not checked (${num(d.unchecked.length)})</b></summary><p class="hint">Watch doesn't know for certain what these are called in the database, so it can't tell. That doesn't make them safe: keep them up to date yourself.</p><p>${d.unchecked.map(esc).join("<br>")}</p></details>` : ""}${about}`);
+}
+function acceptWeak(name) {
+  openDialog(`<h2>Accept this risk</h2><p>${esc(name)}</p><p class="hint">It moves to Accepted risks until its name or version changes. Updating it is better.</p><form id="acceptForm" data-check="weak:${esc(name)}"><label class="f" for="awhy">Why is it fine on ${esc(devName(CD))}?</label><input id="awhy" maxlength="300" required><div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Accept the risk</button></div></form>`);
+}
+/* ---- map ---- */
+const hostIcon = x => x.role === "router" ? "world" : x.role === "this" ? "terminal" : /synology|qnap|vmware|proxmox|server|nas/i.test(x.label + x.maker) ? "devices" : /cisco|mikrotik|ubiquiti|tp-link|netgear|switch/i.test(x.label + x.maker) ? "plug" : "";
+// The serious open alerts of a device whose logs Watch collects.
+const troubles = x => x.watched ? S.alerts.filter(a => a.status === "open" && a.sev >= 3 && a.dev === x.watched) : [];
+let picked = "";
+const hostClass = x => [troubles(x).length ? "hot" : "", x.mac === picked ? "picked" : "", x.role, x.new ? "new" : x.watched && x.role !== "this" ? "watched" : "", x.online ? "" : "off"].join(" ");
+const about = x => [x.name && x.name !== x.label ? x.name : "", x.maker || (x.hidden ? "hides its real address" : ""), x.ip].filter(Boolean);
+function map() {
+  if (!M) { page("Map", "Every device on your network"); draw(`<div class="panel"><div class="empty">${ICON.map}<b>Opening the map...</b></div></div>`); return loadMap(); }
+  const top = (hint, btn) => { page("Map", hint, btn); return ""; };
+  if (!M.here) return draw(top("Every device on your network") + `<div class="panel"><div class="empty">${ICON.map}<b>No network to show</b>${esc(M.problem || "Looking for your network...")}</div></div>`);
+  if (!M.net) return draw(top("Every device on your network") + `<div class="panel"><div class="empty">${ICON.map}<b>Is this network yours?</b>This PC is on ${esc(M.range)}, behind the router at ${esc(M.gateway)}. To draw the map, Watch asks every address on the network whether someone is there. It tries no ports or passwords.<br><br>Only do this on a network you own or are allowed to look around on, not at a school, workplace or hotel without permission.<br><button class="btn primary" data-do="mine">Yes, map my network</button></div></div>`);
+  const n = M.net, on = n.hosts.filter(x => x.online), fresh = n.hosts.filter(x => x.new), others = n.hosts.filter(x => x.role !== "router").sort((a, b) => (b.role === "this") - (a.role === "this") || b.online - a.online).slice(0, 44);
+  const router = n.hosts.find(x => x.role === "router"), inner = others.length > 16 ? Math.ceil(others.length * .38) : others.length, H = others.length > 16 ? 640 : 520, cy = H / 2 - 8, short = s => s.length > 19 ? s.slice(0, 18) + "\u2026" : s;
+  const at = others.map((x, i) => { const out = i >= inner, k = out ? i - inner : i, c = out ? others.length - inner : inner, a = -Math.PI / 2 + (k + (out ? .5 : 0)) / c * Math.PI * 2, f = others.length > 16 ? (out ? 1 : .55) : (others.length < 6 ? .72 : .92); return [500 + Math.cos(a) * 415 * f, cy + Math.sin(a) * (H / 2 - 52) * f]; });
+  const dot = (x, [px, py], rad) => `<g data-host="${esc(x.mac)}" class="${hostClass(x)}" tabindex="0" role="button" aria-label="${esc(x.label)}, ${x.online ? "connected" : "not connected"}"><circle cx="${px.toFixed(0)}" cy="${py.toFixed(0)}" r="${rad}"/>${hostIcon(x) && rad > 15 ? ICON[hostIcon(x)].replace("<svg ", `<svg x="${(px - rad * .55).toFixed(0)}" y="${(py - rad * .55).toFixed(0)}" width="${(rad * 1.1).toFixed(0)}" height="${(rad * 1.1).toFixed(0)}" `) : ""}<text x="${px.toFixed(0)}" y="${(py + rad + 16).toFixed(0)}" text-anchor="middle">${esc(short(x.label))}</text><text class="ip" x="${px.toFixed(0)}" y="${(py + rad + 31).toFixed(0)}" text-anchor="middle">${esc(x.ip)}</text></g>`;
+  draw(top(`${n.name}: ${num(on.length)} connected now, ${num(n.hosts.length)} seen in all. ${M.busy ? "Looking..." : n.looked && new Date(n.looked).getFullYear() > 2000 ? "Last looked " + when(n.looked) + "." : ""}`, `<button class="btn" data-do="scan" ${M.busy ? "disabled" : ""}>Look now</button>`) +
+    (fresh.length ? `<div class="note"><div><b>${fresh.length === 1 ? "One new device" : fresh.length + " new devices"}.</b> Click ${fresh.length === 1 ? "it" : "them"} to say whether you know ${fresh.length === 1 ? "it" : "them"}.</div></div>` : "") +
+    (n.hosts.length ? `<div class="mapcols"><div class="panel map"><svg viewBox="0 0 1000 ${H}">${others.map((x, i) => `<g class="${x.online ? "" : "off"}"><line x1="500" y1="${cy}" x2="${at[i][0].toFixed(0)}" y2="${at[i][1].toFixed(0)}"/></g>`).join("")}${others.map((x, i) => dot(x, at[i], others.length > 16 ? 13 : 24)).join("")}${router ? dot(router, [500, cy], 32) : ""}</svg>
+    <div class="key"><span class="full" style="--c:var(--need)">Needs you: a serious alert, or new here</span><span style="--c:var(--primary)">Router and this PC</span><span style="--c:var(--success)">Watched by Elucetic</span><span style="--c:var(--text-weak)">Other devices</span><span class="dash" style="--c:var(--text-weak)">Not connected now</span></div></div><aside class="panel" id="hostPane">${hostPane(n)}</aside></div>
+    <div class="panel"><h2>${ICON.devices}All devices</h2><div class="hosts">${n.hosts.map(x => `<div class="dev"><span class="dot ${x.new ? "new" : x.online ? "online" : ""}"></span><span><b>${esc(x.label)}</b><small>${about(x).map(esc).join(" · ")}${x.online ? "" : " · last seen " + when(x.last)}</small></span><button class="btn small" ${x.new ? "data-hostname" : "data-host"}="${esc(x.mac)}">${x.new ? "Check" : "Details"}</button></div>`).join("")}</div></div>
+    <p class="hint">Devices that ignore the question don't show, and phones may hide while they sleep. <button class="btn small" data-do="forgetnet">Forget this network</button></p>` : `<div class="panel"><div class="empty">${ICON.search}<b>Looking around...</b>The first look takes about half a minute.</div></div>`));
+}
+async function loadMap() { try { M = await api("/api/map"); if (view === "map") map(); } catch (e) {} }
+function hostPane(n) {
+  const x = n.hosts.find(h => h.mac === picked) || n.hosts.find(h => troubles(h).length) || n.hosts.find(h => h.new) || n.hosts.find(h => h.role === "router") || n.hosts[0]; if (!x) return "";
+  const bad = troubles(x), row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+  return `${bad.length ? `<p class="hotline">${bad.length === 1 ? "A serious alert" : bad.length + " serious alerts"}</p>` : x.new ? `<p class="hotline">New on your network</p>` : ""}<h2>${esc(x.label)}</h2><dl>${row("Address", x.ip)}${row("Calls itself", x.name)}${row("Maker", x.maker || (x.hidden ? "Hidden: phones and newer laptops make up an address for privacy" : "Unknown"))}${row("Hardware", x.mac)}${row("First seen", exact(x.first))}${row("Last seen", exact(x.last))}${row("Logs", x.watched ? "Collected by Watch" : x.role === "router" || x.role === "this" ? "" : "Not collected")}</dl>
+    ${bad.length ? `<h3>Alerts</h3>${bad.slice(0, 5).map(alertRow).join("")}` : ""}<button class="btn" data-hostname="${esc(x.mac)}">${x.new ? "Do you know it?" : "Rename"}</button>`;
+}
+function pickHost(mac) { picked = mac; const y = $("#view").scrollTop; map(); $("#view").scrollTop = y; const g = document.querySelector(`g[data-host="${CSS.escape(mac)}"]`); if (g) g.focus({ preventScroll: true }); }
+function openHost(mac) {
+  const x = M.net.hosts.find(h => h.mac === mac); if (!x) return;
+  openDialog(`<h2>${x.new ? "Do you know it?" : "Your name for it"}</h2><p>${esc(x.label)}, ${esc(x.ip)}</p>${x.watched || x.role ? "" : `<p class="hint">Its logs are not collected. You can add it under Devices.</p>`}
+    <form id="hostForm" data-mac="${esc(mac)}"><label class="f" for="hn">${x.new ? "Give it a name" : "Name"}</label><input id="hn" maxlength="60" value="${esc(x.given)}" placeholder="${esc(x.label)}"><div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Close</button><button class="btn primary">${x.new ? "Yes, I know it" : "Save"}</button></div></form>`);
+}
+function rules() {
+  const off = S.settings.rules_off, mutes = S.settings.mutes || [];
+  page("Rules", "What counts as suspicious. The codes are MITRE ATT&CK techniques");
+  draw(`<div class="panel"><h2>Sigma rules</h2><p>${S.sigma.on ? `<b>${num(S.sigma.on)} on.</b> ` : "<b>Switched off.</b> "}The open rules that security teams all over the world share, checked against every event as it comes in.</p><button class="btn" data-view="sigma">Open the Sigma rules</button></div>${ownRules()}<div class="panel"><h2>Watch's own rules</h2>${S.rules.map(r => `<label class="rule"><input type="checkbox" ${S.can.rules ? "" : "disabled"} data-rule="${esc(r.id)}" ${off[r.id] ? "" : "checked"}>${sev(r.sev)}<span><b>${esc(r.name)}</b> <span class="hint">${esc(r.attack)}</span><p>${esc(r.what)}</p></span></label>`).join("")}</div>
+    <div class="panel"><h2>${ICON.alerts}Muted</h2>${mutes.length ? mutes.map((m, i) => `<div class="dev" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(ruleName(m.rule))}</b><small>${esc(devName(m.dev))}: ${m.key ? "only " + esc(m.key) : "everything from this rule"}</small></span>${S.can.rules ? `<button class="btn small" data-unmute="${i}">Unmute</button>` : ""}</div>`).join("") : `<div class="hint">Nothing. You can mute a false alarm when you close it.</div>`}</div>`);
+}
+function settings() {
+  if ($("#days")) { $("#netState").innerHTML = netState(); $("#folderNotes").innerHTML = folderNotes(); $("#logNotes").innerHTML = logNotes(); return; }
+  page("Settings", "What Watch listens to and how long it keeps it");
+  draw(`<div class="panel"><h2>${ICON.plug}Other devices</h2><label class="check"><input type="checkbox" id="net" ${S.settings.network ? "checked" : ""}><span><b>Let other devices send their logs here</b><br><span class="hint">Opens this PC to your own network for logs only. Addresses from the internet are always refused, and a device's logs are kept only after you add it. Windows Firewall may ask: allow private networks, not public ones.</span></span></label><div id="netState">${netState()}</div></div>
+    <div class="panel"><h2>${ICON.clock}Keeping logs</h2><div class="fields"><span><label class="f" for="days">Days to keep</label><input id="days" type="number" min="1" max="3650" value="${S.settings.days}"></span><span><label class="f" for="gb">Space at most (GB)</label><input id="gb" type="number" min="1" max="2000" value="${Math.round(S.settings.max_mb / 1000)}"></span><button class="btn primary" data-do="keep">Save</button></div><p class="hint">Using ${num(S.used_mb)} MB now. The oldest days are deleted first. Alerts keep their own log lines.</p></div>
+    <div class="panel"><h2>Folders to watch</h2><p>Watch tells you when files in these folders are added, changed or deleted. Very many changes at once, as ransomware makes them, raise a serious alert. What starts by itself on this PC is always watched.</p><label class="f" for="folders">Folders on this PC, one on each line</label><textarea id="folders" class="mono" rows="4" spellcheck="false" placeholder="D:\\Work" ${S.can.setup ? "" : "disabled"}>${esc((S.settings.folders || []).join("\n"))}</textarea><div id="folderNotes">${folderNotes()}</div>${S.can.setup ? `<button class="btn primary" data-do="folders">Save</button>` : ""}<div id="whoState">${whoState()}</div><p class="hint">Good for folders that seldom change: shared documents, a website, a program's settings. Your Downloads folder would raise an alert all day. It looks once a minute, at 20 000 files in all. For another computer, an administrator there puts the list in folders.txt, beside the agent's settings.</p></div>
+    <div class="panel"><h2>Log files to read</h2><p>For programs that write their own log file: web servers (nginx, Apache, IIS), and audit logs of cloud services that you export or sync to this PC as JSON. Watch can also fetch those itself: Devices, Add a device, Cloud account.</p><label class="f" for="logFiles">Paths on this PC, one on each line. * stands for anything in a name</label><textarea id="logFiles" class="mono" rows="4" spellcheck="false" placeholder="D:\\nginx\\logs\\access*.log" ${S.can.setup ? "" : "disabled"}>${esc((S.settings.log_files || []).join("\n"))}</textarea><div id="logNotes">${logNotes()}</div>${S.can.setup ? `<button class="btn primary" data-do="logfiles">Save</button>` : ""}<p class="hint">What is in them already is skipped, except for files that end in .json. Lines of web servers are checked and only kept when a rule finds something in them. The agent on another computer finds the usual web servers by itself; other paths go in logs.txt there, beside its settings.</p></div>
+    <div class="panel"><h2>Notifications</h2><div class="fields"><span><label class="f" for="notify">Show a Windows notification for</label><select id="notify">${[[0, "Nothing"], [4, "Critical alerts"], [3, "High and critical alerts"], [2, "Medium alerts and up"], [1, "Every alert"]].map(([k, t]) => `<option value="${k}" ${k === (S.settings.notify || 0) ? "selected" : ""}>${t}</option>`).join("")}</select></span><button class="btn primary" data-do="keep">Save</button><button class="btn" data-do="trynotify">Show me one</button></div><p class="hint">They only appear while Elucetic is running. If none appears, look in Windows Settings under Notifications.</p></div>
+    <div class="panel"><h2>About</h2><div class="hint">Elucetic Watch ${esc(S.version)}. It only watches: it can't change or control any device. It runs while Elucetic is running. Afterwards it catches up on this PC and on devices with the agent, but syslog sent while it was off is lost.</div></div>`);
+}
+const logNotes = () => Object.entries(S.log_notes || {}).map(([f, n]) => `<div class="err">${esc(f)}: ${esc(n)}</div>`).join("");
+const folderNotes = () => Object.entries(S.folder_notes || {}).map(([f, n]) => `<div class="err">${esc(f)}: ${esc(n)}</div>`).join("");
+function whoState() {
+  const f = S.settings.folders || [], on = S.settings.who_for || [], left = f.filter(x => !on.includes(x)), b = (d, t) => S.can.setup ? `<button class="btn" data-do="${d}">${t}</button>` : "";
+  if (!f.length && !on.length) return "";
+  if (!on.length) return `<p><b>Who made the change?</b> Watch can only say so if Windows writes it down. That is Windows' own file auditing, for these folders only; it changes nothing about who may open them.</p>${b("whoon", "Turn it on")}`;
+  return `<p>Windows writes down who changes ${left.length ? "some of these folders, but not yet " + left.map(esc).join(", ") : "these folders"}.</p>${left.length ? b("whoon", "Turn it on for all") + " " : ""}${b("whooff", "Turn it off")}`;
+}
+function netState() {
+  const n = S.network;
+  return !n.on && !n.errors ? "" : (n.errors || []).map(e => `<div class="err">${esc(e)}</div>`).join("") + (n.on ? `<p>This PC's address: <span class="mono">${esc(n.lan || "no network")}</span>. Syslog on port ${n.syslog}, UDP or TCP. Agents on port ${n.agents}, encrypted.</p>` : "");
+}
+
+/* ---- dialogs ---- */
+async function openAlert(id) {
+  try {
+    const { alert: a, rule: r } = await api("/api/alert?id=" + encodeURIComponent(id));
+    openDialog(`${sev(a.sev)}<h2>${esc(a.title)}</h2><div class="hint">${esc(devName(a.dev))} · ${a.count > 1 ? `${num(a.count)} times, ${exact(a.first)} to ${exact(a.last)}` : exact(a.last)}</div>
+      <h3>What happened</h3><p>${esc(r.what)}</p><h3>What to check</h3><p>${esc(r.do)}</p>${byLine(r)}
+      ${a.found ? `<h3>What the rule found</h3>${answerTable(a.found, 25)}` : ""}${a.events.length ? `<h3>The log lines behind it</h3><div>${a.events.map(evRow).join("")}</div>` : ""}${blockButton(a)}<p><button class="btn small" data-around="${esc(JSON.stringify([a.dev ? devName(a.dev) : "", a.last]))}">See what else happened around then</button></p>
+      <label class="f" for="anote">Your notes</label><textarea id="anote">${esc(a.note)}</textarea>
+      ${a.status === "open" && S.can.rules ? `<label class="f" for="amute">Next time</label><select id="amute"><option value="">Alert me again</option><option value="same">Don't alert me about exactly this again</option><option value="rule">Never use the rule "${esc(r.name)}" on ${esc(devName(a.dev))}</option></select>` : a.status === "open" ? "" : `<p>Closed ${when(a.closed)}: ${esc(a.reason)}.</p>`}
+      ${a.status === "open" && a.sev >= 3 && !S.can.serious ? `<p class="hint">As a junior analyst you hand this one on: write what you found and open it in Respond. A senior analyst or a manager closes it.</p>` : ""}<div class="err" id="derr"></div><div class="actions"><button class="btn" data-export="${esc(id)}">Save as file</button>${S.respond ? `<button class="btn left" data-respond="${esc(id)}">${a.sent ? "Sent to Respond" : "Open in Respond"}</button>` : `<span class="left"></span>`}${a.status === "open" && a.sev >= 3 && !S.can.serious ? "" : a.status === "open"
+        ? `<button class="btn" data-close="false alarm" data-id="${esc(id)}">False alarm</button><button class="btn" data-close="expected" data-id="${esc(id)}">That was me</button><button class="btn primary" data-close="resolved" data-id="${esc(id)}">Dealt with</button>`
+        : `<button class="btn" data-close="open" data-id="${esc(id)}">Open again</button>`}</div>`);
+  } catch (e) { toast(e.message); }
+}
+function addDevice() {
+  openDialog(`<h2>Add a device</h2>${S.network.on ? "" : `<div class="note" style="margin-top:12px"><div>Other devices can't connect yet. Turning this on opens this PC to your own network, for logs only. Windows Firewall may ask: allow private networks.</div><button class="btn" data-do="neton">Turn on</button></div>`}
+    <div class="choice"><button class="btn" data-do="windows" ${S.network.on ? "" : "disabled"}>Windows PC or server<small>Installs a small agent that sends its event logs, settings, open ports and software, encrypted.</small></button>
+    <button class="btn" data-do="linux" ${S.network.on ? "" : "disabled"}>Linux computer or server<small>Installs a small agent that sends its logs, settings, open ports and software, encrypted. Alpine too.</small></button>
+    <button class="btn" data-do="syslog" ${S.network.on ? "" : "disabled"}>Firewall, router, switch or NAS<small>Uses the device's own syslog setting. Nothing to install.</small></button>
+    <button class="btn" data-do="cloud">Cloud account<small>Fetches the audit log of AWS, Azure and Microsoft 365, Google Cloud, Okta or GitHub, with a key that may only read it.</small></button></div>
+    <div class="err" id="derr"></div><div class="actions"><button class="btn" data-do="cancel">Cancel</button></div>`);
+}
+let adding = "linux";
+let CS = null;
+async function addCloud(id) {
+  try { CS ||= (await api("/api/cloud")).services; } catch (e) { return toast(e.message); }
+  const s = CS.find(x => x.id === id);
+  if (!s) return openDialog(`<h2>Add a cloud account</h2><p>Watch looks there every five minutes, by itself. It only reads.</p><div class="choice">${CS.map(x => `<button class="btn" data-cloud="${esc(x.id)}">${esc(x.name)}<small>${esc(x.note.split(/\.( |$)/)[0])}.</small></button>`).join("")}</div><div class="actions"><button class="btn" data-do="cancel">Cancel</button></div>`);
+  openDialog(`<h2>${esc(s.name)}</h2><p>First, over there:</p><ol>${s.how.map(h => `<li>${esc(h)}</li>`).join("")}</ol><p class="hint">${esc(s.note)}</p>
+    <form id="cloudForm" data-id="${esc(s.id)}" autocomplete="off"><label class="f" for="cname">Name (optional)</label><input id="cname" maxlength="60" placeholder="${esc(s.name)}">
+    ${s.fields.map(f => f.tick ? `<label class="check"><input type="checkbox" data-field="${f.id}" value="yes"><span>${esc(f.name)}</span></label>` : `<label class="f" for="cf-${f.id}">${esc(f.name)}${f.maybe ? " (optional)" : ""}</label>${f.long ? `<textarea id="cf-${f.id}" data-field="${f.id}" class="mono" rows="5" spellcheck="false" autocomplete="off"></textarea>` : `<input id="cf-${f.id}" data-field="${f.id}" ${f.secret ? 'type="password" autocomplete="new-password"' : 'autocomplete="off"'} spellcheck="false" placeholder="${esc(f.like || "")}" ${f.maybe ? "" : "required"}>`}`).join("")}
+    <p class="hint">Watch tries it first. What you fill in is encrypted by Windows and kept on this PC; it is sent to ${esc(s.name)} and nowhere else, and never shown again.</p>
+    <div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Try it and add it</button></div></form>`);
+}
+function saveCloud(form) {
+  const b = form.querySelector(".primary"), q = { service: form.dataset.id, name: $("#cname").value };
+  form.querySelectorAll("[data-field]").forEach(e => { q[e.dataset.field] = e.type === "checkbox" && !e.checked ? "" : e.value; });
+  b.disabled = true; b.textContent = "Trying it..."; $("#derr").textContent = "";
+  act(async () => { try { await api("/api/cloud/add", q); closeDialog(); go("devices"); } finally { b.disabled = false; b.textContent = "Try it and add it"; } }, "It works. The last 24 hours are being read now");
+}
+function addLinux(os = "linux") {
+  adding = os;
+  openDialog(`<h2>Add a ${os === "windows" ? "Windows PC" : "Linux computer"}</h2><form id="linuxForm"><label class="f" for="lname">Name (optional)</label><input id="lname" maxlength="60" placeholder="Its own name is used if you leave this empty"><label class="f" for="laddr">This PC's address, as that computer sees it</label><input id="laddr" value="${esc(S.network.lan)}">
+    <div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Make the command</button></div></form>`);
+}
+async function linuxCommand() {
+  try {
+    const d = await api("/api/device/invite", { name: $("#lname").value, addr: $("#laddr").value, os: adding });
+    const win = adding === "windows";
+    openDialog(`<h2>Run this on the ${win ? "Windows PC" : "Linux computer"}</h2><p>${win ? "On that PC, right-click Start, choose <b>Terminal (Admin)</b> or <b>PowerShell (Admin)</b>, and paste it there. It needs Windows 10, Windows Server 2016 or newer." : "Paste it into a terminal there."} It works once, for 30 minutes. It only trusts this PC, and installs an agent that can read logs but not change anything.</p><div class="cmd mono" id="cmd">${esc(d.command)}</div>
+      <div id="linuxWait" class="hint">Waiting for it to connect...</div><div class="actions"><button class="btn left" data-do="copy">Copy</button><button class="btn primary" data-do="cancel">Close</button></div>`);
+    waitTimer = setInterval(async () => { try { if ((await api("/api/device/invited", { code: d.code })).used) { clearInterval(waitTimer); $("#linuxWait").textContent = "Connected. It now shows under Devices."; refresh(); } } catch (e) {} }, 2000);
+  } catch (e) { $("#derr").textContent = e.message; }
+}
+function addSyslog(addr = "") {
+  openDialog(`<h2>Add a device that sends syslog</h2><form id="syslogForm"><label class="f" for="sip">Its address on your network</label><input id="sip" value="${esc(addr)}" placeholder="192.168.1.1" required><label class="f" for="sname">Name</label><input id="sname" maxlength="60" placeholder="Main firewall">
+    <p>Then open that device's settings, find <b>Syslog</b>, <b>Remote logging</b> or <b>Log server</b>, and enter <span class="mono">${esc(S.network.lan)}</span>, port <span class="mono">${S.network.syslog}</span>. For login and firewall alerts, turn on logging of logins and blocked traffic.</p><p class="hint">Syslog isn't encrypted, and an address on your network can be faked. Good for a home or lab network you trust.</p>
+    <div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Add</button></div></form>`);
+}
+function saveFile(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---- events ---- */
+async function act(fn, ok) { try { await fn(); if (ok) toast(ok); await refresh(); } catch (e) { const d = $("#derr"); if (d && $("#dlg").open) d.textContent = e.message; else toast(e.message, 6000); } }
+const DO = {
+  add: addDevice, cancel: closeDialog,
+  mine: () => act(async () => { await api("/api/map/allow", { name: "" }); await loadMap(); }), scan: () => act(async () => { await api("/api/map/scan", { x: "1" }); M.busy = true; map(); }),
+  forgetnet: () => act(async () => { await api("/api/map/forget", { id: M.net.id }); await loadMap(); }, "Forgotten"),
+  weaknow: () => act(async () => { await api("/api/weak/update", { now: "yes" }); await new Promise(r => setTimeout(r, 400)); await loadWeak(); }),
+  cloud: () => addCloud(), linux: () => addLinux(), windows: () => addLinux("windows"), syslog: () => addSyslog(),
+  more: () => loadLogs(true), closed: () => { showClosed = !showClosed; render(); },
+  demo: () => act(async () => { await api("/api/demo", { x: "1" }); go("overview"); }, "Made-up attack added. Remove \"Demo server\" under Devices when you're done."),
+  neton: () => act(async () => { await api("/api/network", { on: "yes" }); await refresh(); addDevice(); }),
+  allow: () => act(() => api("/api/local/allow", { x: "1" }), "Allowed. Sign out of Windows and in again, then start Elucetic."),
+  keep: () => act(() => api("/api/settings", { days: $("#days").value, gb: $("#gb").value, notify: $("#notify").value }), "Saved"),
+  logfiles: () => act(() => api("/api/logfiles", { files: $("#logFiles").value }), "Saved. New lines are read from now on"),
+  whoon: () => act(() => api("/api/local/who", { on: "yes" }), "Windows writes down who changes these folders from now on"),
+  whooff: () => act(() => api("/api/local/who", { on: "no" }), "Windows stopped writing it down"),
+  folders: () => act(() => api("/api/folders", { folders: $("#folders").value }), "Saved. How they look now is the starting point"),
+  copy: () => navigator.clipboard.writeText($("#cmd").textContent).then(() => toast("Copied"), () => toast("Select the text and copy it yourself")),
+  save: () => { // a cell that starts with = + - or @ would run as a formula in Excel
+    const c = v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    saveFile("elucetic-logs.csv", "\ufeff" + [["time", "device", "log", "kind", "user", "address", "message"], ...L.events.map(e => [e.t, devName(e.dev), e.src, e.kind, e.user, e.ip, e.msg])].map(r => r.map(c).join(",")).join("\r\n"), "text/csv");
+  }
+};
+function go(v) { view = v; history.replaceState(null, "", "#" + v); shown = ""; $("#view").innerHTML = ""; render(); $("#view").scrollTop = 0; }
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("button, g[data-host], tr[data-pick]"); if (!b) return;
+  const d = b.dataset;
+  if (d.view) go(d.view);
+  else if (d.do) { b.disabled = true; try { await DO[d.do](); } finally { b.disabled = false; } }
+  else if (d.host) { pickHost(d.host); if (b.tagName === "BUTTON") $("#view").scrollTop = 0; } else if (d.hostname) openHost(d.hostname);
+  else if (d.respond) act(async () => { await api("/api/alert/respond", { id: d.respond }); openDialog(`<h2>Sent to Respond</h2><p>Respond makes an incident from this alert, with its log lines as the start of the timeline.</p><div class="actions"><button class="btn" data-do="cancel">Close</button><a class="btn primary" style="text-decoration:none" href="http://127.0.0.1:8775/#alert=${esc(d.respond)}">Open Respond</a></div>`); });
+  else if (d.alert) openAlert(d.alert);
+  else if (d.close) act(async () => { await api("/api/alert/close", { id: d.id, reason: d.close, note: $("#anote").value, mute: $("#amute") ? $("#amute").value : "" }); closeDialog(); }, d.close === "open" ? "Opened again" : "Closed");
+  else if (d.export) { const x = await api("/api/alert?id=" + encodeURIComponent(d.export)); saveFile("elucetic-alert-" + d.export + ".json", JSON.stringify({ device: devName(x.alert.dev), ...x }, null, 2), "application/json"); }
+  else if (d.logs) { L.dev = d.logs; L.q = ""; L.kind = ""; go("logs"); }
+  else if (d.approve) addSyslog(d.approve);
+  else if (d.ignore) act(() => api("/api/device/ignore", { ip: d.ignore }), "Ignored. Adding it by its address later still works.");
+  else if (d.pick) { if (!ev.target.closest("[data-tick]")) { G.at = d.pick; G.detail = null; gridPane.busy = ""; alertGrid(); } }
+  else if (d.bulk) act(async () => { const ids = [...G.tick]; for (const id of ids) await api("/api/alert/close", { id, reason: d.bulk, note: "", mute: "" }); G.tick.clear(); }, "Closed");
+  else if (d.cdev) { CD = d.cdev; swq = ""; shown = ""; render(); }
+  else if (d.weak) { WO = WO === d.weak ? "" : d.weak; shown = ""; const y = $("#view").scrollTop; weak(); $("#view").scrollTop = y; const b = document.querySelector(`[data-weak="${CSS.escape(d.weak)}"]`); if (b) b.focus({ preventScroll: true }); }
+  else if (d.cloud) addCloud(d.cloud);
+  else if (d.weakok) acceptWeak(d.weakok);
+  else if (d.accept) acceptRisk(d.accept);
+  else if (d.unaccept) act(async () => { await api("/api/check/accept", { dev: CD, check: d.unaccept, why: "" }); await (view === "weak" ? loadWeak() : loadChecks()); }, "Taken back");
+  else if (d.rename) { const x = S.devices.find(v => v.id === d.rename); openDialog(`<h2>Rename</h2><form id="renameForm" data-id="${esc(x.id)}"><label class="f" for="rn">Name</label><input id="rn" maxlength="60" value="${esc(x.name)}" required><div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Save</button></div></form>`); }
+  else if (d.remove) { const x = S.devices.find(v => v.id === d.remove); if (x.kind === "demo") return act(() => api("/api/device/remove", { id: x.id }), "Removed");
+    openDialog(`<h2>Remove ${esc(x.name)}?</h2><p>Watch stops listening to it and closes its alerts. Log lines already kept stay until they are too old.</p>${x.kind === "cloud" ? "<p>Its key is deleted here. Delete it over there as well.</p>" : ""}${x.kind === "agent" ? `<p>To remove the agent too, run this on that computer:</p><div class="cmd mono">sudo /opt/elucetic-agent/uninstall.sh</div>` : ""}<div class="err" id="derr"></div><div class="actions"><button class="btn" data-do="cancel">Cancel</button><button class="btn danger" data-remove2="${esc(x.id)}">Remove</button></div>`); }
+  else if (d.remove2) act(async () => { await api("/api/device/remove", { id: d.remove2 }); closeDialog(); }, "Removed");
+  else if (d.unmute) act(() => api("/api/mute/remove", S.settings.mutes[+d.unmute]), "Unmuted");
+});
+document.addEventListener("keydown", ev => { const g = ev.target.closest && ev.target.closest("g[data-host]"); if (g && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); pickHost(g.dataset.host); } });
+document.addEventListener("change", ev => {
+  const t = ev.target;
+  if (t.dataset.rule) act(async () => { try { await api("/api/rule", { id: t.dataset.rule, on: t.checked ? "yes" : "no" }); } catch (e) { t.checked = !t.checked; throw e; } if (view === "sigma") await loadSigma(); });
+  else if (t.id === "weakAuto") act(async () => { await api("/api/weak/update", { auto: t.checked ? "yes" : "no" }); await loadWeak(); }, t.checked ? "It gets the newest list every day" : "It keeps the list it has");
+  else if (t.id === "net") act(() => api("/api/network", { on: t.checked ? "yes" : "no" }), t.checked ? "Other devices can connect now" : "Closed to other devices");
+  else if (["ld", "lk", "lh"].includes(t.id)) readFilters();
+});
+function readFilters() { L.q = $("#lq").value; L.dev = $("#ld").value; L.kind = $("#lk").value; L.hours = $("#lh").value; loadLogs(); }
+document.addEventListener("submit", ev => {
+  ev.preventDefault(); const id = ev.target.id;
+  if (id === "lf") readFilters();
+  else if (id === "linuxForm") linuxCommand();
+  else if (id === "cloudForm") saveCloud(ev.target);
+  else if (id === "syslogForm") act(async () => { await api("/api/device/syslog", { ip: $("#sip").value, name: $("#sname").value }); closeDialog(); go("devices"); }, "Added");
+  else if (id === "acceptForm") act(async () => { await api("/api/check/accept", { dev: CD, check: ev.target.dataset.check, why: $("#awhy").value }); closeDialog(); await (view === "weak" ? loadWeak() : loadChecks()); }, "Accepted");
+  else if (id === "hostForm") act(async () => { await api("/api/map/host", { net: M.net.id, mac: ev.target.dataset.mac, name: $("#hn").value }); closeDialog(); await loadMap(); }, "Saved");
+  else if (id === "renameForm") act(async () => { await api("/api/device/rename", { id: ev.target.dataset.id, name: $("#rn").value }); closeDialog(); }, "Renamed");
+});
+// http://127.0.0.1:8795/#alerts, or #alert=... from a notification or from Respond
+function follow() { const h = decodeURIComponent(location.hash.slice(1)), m = /^alert=(\w+)$/.exec(h); if (h.startsWith("q=")) openSearch(h.slice(2), ""); else if (m) { go("alerts"); openAlert(m[1]); } else if (VIEWS.some(v => v.id === h) || h === "sigma") go(h); }
+document.addEventListener("input", ev => { if (ev.target.id === "swq") { swq = ev.target.value; drawSoftware(); } });
+addEventListener("hashchange", () => { if (S) follow(); });
+document.addEventListener("input", ev => { if (ev.target.id === "gq") { G.q = ev.target.value; alertGrid(); } });
+document.addEventListener("change", ev => { const t = ev.target; if (t.id === "gk") G.kind = t.value; else if (t.id === "gs") G.sev = t.value; else if (t.id === "gall") { for (const b of document.querySelectorAll("[data-tick]")) t.checked ? G.tick.add(b.dataset.tick) : G.tick.delete(b.dataset.tick); } else if (t.dataset.tick) t.checked ? G.tick.add(t.dataset.tick) : G.tick.delete(t.dataset.tick); else return; alertGrid(); });
+addEventListener("elucetic-look", () => { if (S && view === "alerts") { shown = ""; $("#view").innerHTML = ""; render(); } });
+let failing = 0;
+async function refresh() { S = await api("/api/state"); failing = 0; render(); }
+async function loop() {
+  try { const first = !S; if (!document.hidden || !S) { await refresh(); if (first && location.hash) follow(); if (view === "map") await loadMap(); if (first) Look.ready(); } } catch (e) { if (++failing === 3) { toast("Watch isn't answering. Is Elucetic still running?", 8000); Shell.status("bad", "Watch is not responding"); } }
+  setTimeout(loop, 3000);
+}
+addEventListener("DOMContentLoaded", loop); // when the other two scripts are here
+</script>
+<script nonce="{{NONCE}}" src="/chart.js"></script>
+<script nonce="{{NONCE}}" src="/work.js"></script>
+</body>
+</html>
