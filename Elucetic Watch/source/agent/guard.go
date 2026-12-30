@@ -90,6 +90,7 @@ func guardCommand(cmd string, args []string) (done bool, err error) {
 }
 
 func guardRun(ctx context.Context, dir string, loop bool, put guard.Firewall) error {
+	var wrote guard.State
 	for {
 		var c guardConfig
 		b, err := os.ReadFile(filepath.Join(dir, "guard.json"))
@@ -111,10 +112,12 @@ func guardRun(ctx context.Context, dir string, loop bool, put guard.Firewall) er
 		if last != was {
 			_ = os.WriteFile(filepath.Join(dir, "last.json"), []byte(last), 0o644)
 		}
-		b, _ = json.Marshal(st)
-		tmp := filepath.Join(dir, "state.tmp")
-		if err := os.WriteFile(tmp, b, 0o644); err == nil {
-			_ = os.Rename(tmp, filepath.Join(dir, "state.json"))
+		if st.Error != wrote.Error || !slices.Equal(st.IPs, wrote.IPs) || st.At.Sub(wrote.At) > 30*time.Second { // not every time: it wears a disk
+			b, _ = json.Marshal(st)
+			tmp := filepath.Join(dir, "state.tmp")
+			if err := os.WriteFile(tmp, b, 0o644); err == nil && os.Rename(tmp, filepath.Join(dir, "state.json")) == nil {
+				wrote = st
+			}
 		}
 		if !loop {
 			return err
@@ -122,7 +125,7 @@ func guardRun(ctx context.Context, dir string, loop bool, put guard.Firewall) er
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-time.After(3 * time.Second):
+		case <-time.After(2 * time.Second):
 		}
 	}
 }

@@ -50,21 +50,21 @@ tests in `sigma/real_test.go` and `sigma_test.go` with SIGMA_DIR, SIGMA_ATTACKS 
 
 ## Files, and what starts by itself
 
-Once a minute, on this PC and on Windows PCs with the agent:
+On this PC and on Windows PCs with the agent:
 
-- **What starts by itself:** the Run and RunOnce settings, the Startup folders, Winlogon, debuggers set on other programs,
+- **What starts by itself**, once a minute: the Run and RunOnce settings, the Startup folders, Winlogon, debuggers set on other programs,
   AppInit, sign-in packages, printer monitors, PowerShell profiles and group policy scripts. Also the hosts file, and whether
   a program of the sign-in screen was replaced by a command window. A new one raises an alert: high for scripts, temporary folders and the settings that programs hardly ever touch.
   An update that only changes a version number doesn't. Services and scheduled tasks come from Windows' own logs.
-- **Folders you choose** (Settings, **Folders to watch**): added, changed and deleted files, 20,000 at most in 20 folders. More than
-  25 changes at once become one alert, high from 100 or when the new files all have the same new ending, as with ransomware.
+- **Folders you choose** (Settings, **Folders to watch**): every five seconds for small folders, and up to a minute apart for ones that take long to go through. It tells of added, changed and deleted files, 20,000 at most in 20 folders; a file that keeps changing once a minute. More than
+  25 changes within a minute become one alert, high from 100 or when the new files all have the same new ending, as with ransomware.
 - On other computers, Windows or Linux, an administrator puts the folders in `folders.txt` beside the agent's settings (`data` in the agent's folder, or
   `/var/lib/elucetic-agent`), one a line. The agent takes no orders over the network, so Watch can't change it, and its account must be allowed to read the folder.
   The agent also can't see the settings of the people who sign in there, only those for the whole PC.
 - **Who made the change:** on this PC, Settings, Folders to watch, **Turn it on** (Windows asks). It uses Windows' own file auditing on those folders only.
   On other Windows PCs `elucetic-agent.exe who-on`, on Linux `sudo /opt/elucetic-agent/elucetic-agent who-on` (it needs auditd; `-programs` also records which
   programs start). `who-off` undoes it. The name and the program are then in the change and its alert.
-- Something that is made and removed within the same minute is missed.
+- Something that is made and removed between two looks is missed.
 
 ## Programs on Linux, web servers and cloud logs
 
@@ -98,6 +98,7 @@ Off until an administrator turns it on, twice: in Watch (**Automation**) and on 
 - This PC: a button in Automation; Windows asks. Other computers: `elucetic-agent guard-on`, as administrator or root.
 - The guard is a small program apart from the agent. It can do one thing: refuse addresses in the firewall (Windows Firewall, nftables or
   iptables), for a limited time. `guard-off` removes everything it did.
+- A block is in place within seconds: about two on this PC, about ten on a computer with the agent.
 - Never blocked: this PC, the router, Watch, other devices of yours, and what you list. Addresses inside your network only if you say so.
 - By itself it blocks only after rules that are sure about the address: password guessing, a login after it, and searching a web server.
   An alert also has a button to block by hand. **Automation** shows what is blocked, until when, and can end it.
@@ -216,11 +217,11 @@ Keep that folder out of git and releases.
 
 The code is in `source/`. Run these there:
 
-    python3 "../../Elucetic Launcher/make_resources.py" 0.15.2 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
-    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.15.2" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
-    python3 "../../Elucetic Launcher/make_resources.py" 0.15.2 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
+    python3 "../../Elucetic Launcher/make_resources.py" 0.16.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
+    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.16.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
+    python3 "../../Elucetic Launcher/make_resources.py" 0.16.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
     go test ./...
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.15.2" -o ../EluceticWatch.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.16.0" -o ../EluceticWatch.exe .
 
 `go run . -data /tmp/watch -syslog 5514` serves the same app on Linux.
 

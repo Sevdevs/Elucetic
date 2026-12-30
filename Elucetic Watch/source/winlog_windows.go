@@ -122,7 +122,7 @@ func localGuard(dir string, on bool) error {
 	if err != nil {
 		return err
 	}
-	return asAdmin("$ErrorActionPreference = 'Stop'; try { New-Item -ItemType Directory -Force " + q(to) + " | Out-Null; Copy-Item " + q(f.Name()) + " " + q(exe) + " -Force; " +
+	return asAdmin("$ErrorActionPreference = 'Stop'; try { New-Item -ItemType Directory -Force " + q(to) + " | Out-Null; if (Test-Path " + q(exe) + ") { Stop-ScheduledTask -TaskName 'Elucetic Guard' -ErrorAction SilentlyContinue; Start-Sleep 2 }; Copy-Item " + q(f.Name()) + " " + q(exe) + " -Force; " +
 		"if ((Get-FileHash " + q(exe) + ").Hash -ne " + q(fmt.Sprintf("%X", sha256.Sum256(b))) + ") { Remove-Item " + q(exe) + "; exit 3 }; " +
 		"& " + q(exe) + " guard-on -list " + q(list) + "; if ($LASTEXITCODE) { exit 3 }; exit 0 } catch { exit 3 }")
 }

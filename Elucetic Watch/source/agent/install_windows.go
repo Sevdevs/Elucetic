@@ -308,6 +308,10 @@ func install(server, pin, code string) (err error) {
 		return err
 	}
 	if !strings.EqualFold(self, exe) {
+		if _, e := os.Stat(filepath.Join(dir, "guard.json")); e == nil { // the guard is this same program
+			guardPause(true)
+			defer guardPause(false)
+		}
 		if err := copyFile(self, exe); err != nil {
 			return err
 		}

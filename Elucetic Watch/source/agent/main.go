@@ -218,7 +218,7 @@ func run(ctx context.Context, path string) error {
 	c := client(cfg.Pin)
 	var batch []Line
 	var health map[string]any
-	var filesAt, healthAt, factsAt time.Time
+	var filesAt, healthAt, factsAt, asked time.Time
 	var facts any
 	size, passed := 0, ""
 	wait := 3 * time.Second
@@ -250,11 +250,13 @@ func run(ctx context.Context, path string) error {
 		if time.Since(factsAt) > time.Hour {
 			factsAt, facts = time.Now(), lookInside()
 		}
-		if health == nil && facts == nil && len(batch) == 0 {
+		b := blocking()
+		if health == nil && facts == nil && len(batch) == 0 && (b == nil || time.Since(asked) < 5*time.Second) { // where blocking is on, the list may not wait
 			continue
 		}
+		asked = time.Now()
 		state := src.state()
-		if b := blocking(); b != nil {
+		if b != nil {
 			state = append(state, b)
 		}
 		var answer struct {

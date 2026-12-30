@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -36,5 +37,41 @@ func TestGuard(t *testing.T) {
 	}
 	if s := blocking(); s["ok"] != true || s["note"] != "1 blocked now" {
 		t.Error(s)
+	}
+}
+
+// With -loop a new address is in the firewall within seconds, and out again when its time is over.
+func TestGuardLoopIsQuick(t *testing.T) {
+	guardDir = t.TempDir()
+	list := filepath.Join(guardDir, "blocks.json")
+	b, _ := json.Marshal(guardConfig{List: list})
+	_ = os.WriteFile(filepath.Join(guardDir, "guard.json"), b, 0o600)
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	got := make(chan int, 10)
+	go func() {
+		_ = guardRun(ctx, guardDir, true, func(l []guard.Entry, _ time.Time) error { got <- len(l); return nil })
+	}()
+	want := func(n int, within time.Duration) {
+		t.Helper()
+		began := time.Now()
+		for {
+			select {
+			case x := <-got:
+				if x == n {
+					return
+				}
+			case <-time.After(within - time.Since(began)):
+				t.Fatalf("not %d blocked within %s", n, within)
+			}
+		}
+	}
+	want(0, 3*time.Second)
+	b, _ = json.Marshal([]guard.Entry{{IP: "203.0.113.9", Until: time.Now().Add(5 * time.Second)}})
+	_ = os.WriteFile(list, b, 0o600)
+	want(1, 3*time.Second)
+	want(0, 8*time.Second)
+	if blocking()["ok"] != true {
+		t.Error(blocking())
 	}
 }
