@@ -39,41 +39,46 @@ COPY --from=tools /out/ /usr/local/bin/
 # re-download all ~14k templates.
 RUN nuclei -update-templates
 
-# ---- optional: operator-driven exploit/verification tools ------------------
-# Off by default to keep the image slim. Metasploit (~2 GB, bundles its own
-# Ruby) and OWASP ZAP (needs a JRE) are heavy and have a wider footprint, so
-# they are opt-in. When enabled, the ExploitExecutor discovery (`which
-# msfconsole` / `which zap.sh`) finds them with no code change, and an operator
-# launch produces a real verdict instead of a "not found" result.
-#   Enable with:  docker compose build --build-arg INSTALL_EXPLOIT_TOOLS=true
-#   or set ELUCETIC_INSTALL_EXPLOIT_TOOLS=true in your .env and `docker compose build`.
-ARG INSTALL_EXPLOIT_TOOLS=false
-RUN if [ "$INSTALL_EXPLOIT_TOOLS" = "true" ]; then set -eux; \
+# ---- OWASP ZAP (always installed) ------------------------------------------
+# Active web scanning — testing the site's own forms and parameters for flaws
+# like SQL injection and XSS — is core pentesting, so ZAP ships in every image.
+# The active-scan engine finds it via `which zap.sh`. Its own layer (JRE + ZAP,
+# ~600 MB) sits above the app layers so editing code never rebuilds it.
+RUN set -eux; \
         apt-get update; \
-        apt-get install -y --no-install-recommends \
-            curl gnupg apt-transport-https default-jre-headless; \
-        # Metasploit Framework — Rapid7 omnibus installer (adds the apt repo
-        # and installs the self-contained package, Ruby included).
-        curl -fsSL https://raw.githubusercontent.com/rapid7/metasploit-omnibus/master/config/templates/metasploit-framework-wrappers/msfupdate.erb \
-            -o /tmp/msfinstall; \
-        chmod 755 /tmp/msfinstall; \
-        /tmp/msfinstall; \
-        # OWASP ZAP — headless, run via `zap.sh -cmd`.
+        apt-get install -y --no-install-recommends curl ca-certificates default-jre-headless; \
         curl -fsSL https://github.com/zaproxy/zaproxy/releases/download/v2.17.1/ZAP_2.17.1_Linux.tar.gz \
             -o /tmp/zap.tar.gz; \
         mkdir -p /opt/zap; \
         tar -xzf /tmp/zap.tar.gz -C /opt/zap --strip-components=1; \
         ln -sf /opt/zap/zap.sh /usr/local/bin/zap.sh; \
-        rm -rf /tmp/msfinstall /tmp/zap.tar.gz /var/lib/apt/lists/*; \
-        msfconsole --version; zap.sh -version || true; \
-    else echo "INSTALL_EXPLOIT_TOOLS=false — skipping Metasploit/ZAP (default slim image)"; fi
+        rm -rf /tmp/zap.tar.gz /var/lib/apt/lists/*; \
+        zap.sh -version
+
+# ---- optional: Metasploit for operator-driven exploit verification ---------
+# Metasploit (~2 GB, bundles its own Ruby) is heavy and only used by the
+# operator-launched exploit actions, so it stays opt-in. The JRE and ZAP it
+# also needs are already installed above.
+#   Enable with:  docker compose build --build-arg INSTALL_EXPLOIT_TOOLS=true
+#   or set ELUCETIC_INSTALL_EXPLOIT_TOOLS=true in your .env and `docker compose build`.
+ARG INSTALL_EXPLOIT_TOOLS=false
+RUN if [ "$INSTALL_EXPLOIT_TOOLS" = "true" ]; then set -eux; \
+        apt-get update; \
+        apt-get install -y --no-install-recommends curl gnupg apt-transport-https; \
+        curl -fsSL https://raw.githubusercontent.com/rapid7/metasploit-omnibus/master/config/templates/metasploit-framework-wrappers/msfupdate.erb \
+            -o /tmp/msfinstall; \
+        chmod 755 /tmp/msfinstall; \
+        /tmp/msfinstall; \
+        rm -rf /tmp/msfinstall /var/lib/apt/lists/*; \
+        msfconsole --version; \
+    else echo "INSTALL_EXPLOIT_TOOLS=false — skipping Metasploit (ZAP is always present)"; fi
 
 # Python dependencies in an isolated venv. Deliberately BELOW the exploit-tools
 # layer: editing requirements.txt then rebuilds only this cheap layer and the
 # app code, never the multi-GB Metasploit/ZAP install above it.
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --upgrade pip
-COPY requirements.txt /app/requirements.txt
-RUN /opt/venv/bin/pip install -r /app/requirements.txt
+COPY requirements.lock /app/requirements.lock
+RUN /opt/venv/bin/pip install -r /app/requirements.lock
 
 # Application code.
 WORKDIR /app

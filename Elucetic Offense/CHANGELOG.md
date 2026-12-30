@@ -1,5 +1,152 @@
 # Changelog
 
+## 2.22.10 (build 26.12.30.4)
+
+- Works through Elucetic from other computers, and the menu has Compliance.
+
+## 2.22.9 (build 26.12.30.3)
+
+- **Security centre**, the standard setup now: one menu for all apps down the left side.
+- With sign-in on, only people whose job includes this app can open it.
+
+## 2.22.8 (build 26.12.30.2)
+
+- The bar of apps no longer squeezes together on a narrow screen.
+
+## 2.22.7 (build 26.12.30.1)
+
+- **Sign-in.** When it is turned on in Home (Settings, People), this app opens only for people who signed in, and
+  sends others to the sign-in page. If Home doesn't answer, it stays locked.
+
+## 2.22.6 (build 26.12.28.2)
+
+- **Windows**, a setup under Settings, Customise: the apps as tabs in a title bar, and pages like those of Windows 11.
+  With it come two themes, Windows dark and Windows light.
+
+## 2.22.5 (build 26.12.28.1)
+
+- **Original**, a setup under Settings, Customise: how Elucetic looked before the rewrite. With it come two themes,
+  Violet and Violet light.
+
+## 2.22.4 (build 26.12.27.12)
+
+- **The day cycle blends** from one time of day into the next, instead of changing all at once.
+
+## 2.22.3 (build 26.12.27.11)
+
+- **Daylight is back**, as a setup in Settings, Customise: the landscape with the apps along the bottom, the opening, and
+  the pages under a strip of sky. It goes with every theme.
+
+## 2.22.2 (build 26.12.27.10)
+
+- **Any accent colour**, from a colour wheel or a code, in Settings, Customise. Each theme keeps it readable.
+
+## 2.22.1 (build 26.12.27.9)
+
+- **Setups**, next to the themes in Settings, Customise: Full, Minimalistic (a calm view, no numbers or graphs), Focus
+  (only what needs you) and Classic (the apps down the left side). Numbers and graphs can also be switched by themselves.
+
+## 2.22.0 (build 26.12.27.8)
+
+- **Every tool of a scan as a bar** along the time it ran, on Scans and in the scan itself. Tools that wait for others are dashed.
+- **New look.** The apps are in a bar along the top and the pages of this app in the row under it. Choose a theme in
+  Settings, Customise: Operations (the standard), Day cycle, Portal, Graphite, Black and gold, or High contrast.
+- **Ctrl K searches everything**: alerts, devices, incidents, cases, scans and pages. The Vault is left out on purpose.
+
+## 2.21.4 (build 26.12.27.7)
+
+- **The check for a running worker takes milliseconds instead of a full second.**
+- **Moving between apps, and back to Home, is quicker**: shorter movements, and files the browser already has are not fetched again.
+- **A page you have already opened shows at once** and is brought up to date behind.
+
+## 2.21.3 (build 26.12.27.6)
+
+- **Stop now works on an action whose worker has gone away.** If Elucetic was restarted, the PC slept, or a part crashed while a scan or exploit action was running, pressing Stop clears it at once instead of doing nothing. Before, an orphaned exploit action stayed "running" for up to its full time limit.
+- **Orphaned exploit actions are cleared when Elucetic starts**, so a restart no longer leaves one stuck.
+
+## 2.21.2 (build 26.12.27.5)
+
+- **Moving between apps is one movement**: the row of apps, the sidebar and the sky stay, and only the contents change.
+- A page appears when its data is there. It no longer says "nothing" for a moment first.
+
+## 2.21.1 (build 26.12.27.4)
+
+- **Pages fit in half a screen**: buttons and columns no longer run off the edge.
+- The row of apps at the left also shows when Elucetic Home can't be asked.
+
+## 2.21.0 (build 26.12.27.3)
+
+- **New look, called Daylight**, with day, night and black and gold. The other apps are in a
+  row at the left edge.
+- **Add to an incident**: a finding or a scan can go into an incident in Respond, and into its
+  report. An incident can also send you here to scan for weak spots.
+- The first page says in words how many things there are to fix.
+
+## 2.20.0 (build 26.12.27.2)
+
+- **Weak ciphers are now reported.** The TLS check listed them as covered but never looked.
+- **A scan that runs into its time limit keeps what it found.** Tools are asked to finish
+  and save first, and open ports Nmap had already found are kept.
+- **16 more exposed services are recognised**, such as an open Docker API, NFS, rsync and
+  the Java debugger.
+- Large crawl and scan results are read piece by piece instead of all at once.
+
+## 2.19.0 (build 26.12.27.1)
+
+- **Scans no longer wait for their slowest tool at every stage.** Each tool starts as
+  soon as the results it needs are there, so the web tools don't wait for Nmap. At most
+  five tools of one scan work at the same time.
+- **Stop and the time limit always work**, also while a tool prints without a pause.
+  Helper programs a tool leaves behind are ended with it.
+- Accented and other non-English text in tool output is no longer damaged.
+
+## 2.18.0 (build 26.12.26.3)
+
+- **OWASP ZAP active scan.** A new scan engine submits test input to the forms and
+  parameters the crawler found, and catches flaws in the site's own code — SQL
+  injection, cross-site scripting and the like — that no other engine tested. On a
+  practice site whose flaws are all behind a login, it found both, through the login.
+- It spiders the site itself (using your login) to find the forms and parameters,
+  then attacks them, so it catches injection on pages the crawler never linked.
+- It uses the login you give the scan, so it reaches pages behind a sign-in. Its
+  findings merge with the header checks so a missing header isn't listed twice.
+- Because an active scan sends attack traffic, it only runs when you tick the
+  intrusive-testing acknowledgement, and the target stays bound to the engagement.
+- With ZAP in a scan, **"Forms and input fields" finally reads "checked"** instead
+  of "not checked"; it still says so plainly when ZAP wasn't chosen or isn't installed.
+- ZAP ships in every Offense image now — active scanning is part of the app, not an add-on.
+  (Metasploit, for the operator-driven exploit checks, stays opt-in with `--exploit-tools`.)
+
+## 2.18.0 (build 26.12.26.3)
+
+- **Problems tab.** After a scan, each problem is shown once with every tool that
+  saw it, how sure it is (confirmed, likely or possible), what it means, how to fix
+  it and how to check the fix. Plain observations are kept apart. Works on older
+  scans too, and every separate finding is still there.
+- **What a scan didn't check** is shown first, in the tab and in reports: pages
+  behind a login, tools that failed or ran out of time, ports left out.
+- **Reports are built the same way**: problems with their fix, not a list of raw
+  findings. The totals count problems.
+- **A scan with a login no longer logs itself out.** katana, ffuf and some 30 Nuclei
+  checks opened "log out", after which every tool only saw the sign-in page. On the
+  practice site it lost the login after 6 requests; now it keeps it for all 51,829.
+- **Every scan with a login checks that login** before and after, and says so when it
+  was refused or ended half-way.
+- Screenshots no longer fail most of the time, and a missing one is mentioned.
+- Two problems the tools didn't report: a login page without encryption, and
+  software past its free security updates (marked "possible").
+- New Nuclei option: test every folder found, not only each site's start page. The
+  screens said this always happened; it didn't. Folders, not pages: testing below a
+  page such as `/login.php/` reported a critical flaw that wasn't there.
+- `lab/score.py` scores a lab scan against the known answers, and a test keeps
+  the score from getting worse. `lab/login_site.py` is a practice site whose
+  weaknesses are behind a login.
+
+## 2.16.1 (build 26.12.24.1)
+
+- Every library is installed at the exact version that was tested
+  (`requirements.lock`), so a rebuild can't bring in an untested one.
+
 ## 2.16.0 (build 26.12.23.1)
 
 - **A client's report no longer lists other clients' assets.** The appendix held

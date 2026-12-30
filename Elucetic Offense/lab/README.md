@@ -57,6 +57,14 @@ talk to the API over localhost exactly as an operator would:
   Metasploit/ZAP verification actions, prints the verdicts.
 - `_incontainer/check.py` — the assertions above.
 
+## Scoring a scan
+
+`python lab/score.py dvwa scan.json` compares a scan's JSON export with the known
+weaknesses of that target: found, missed, repeated and false alarms.
+
+`python lab/login_site.py` is a third target. All but two of its weaknesses are behind a login,
+so it shows whether a scan that was given a login really used it to the end.
+
 ## Teardown
 
 ```bash

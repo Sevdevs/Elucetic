@@ -119,9 +119,9 @@ def cmd_start(args):
     ensure_docker()
     env = {"ELUCETIC_INSTALL_EXPLOIT_TOOLS": "true"} if args.exploit_tools else {}
     if args.exploit_tools:
-        say("Building with exploit tools (Metasploit + OWASP ZAP) — the first build is large.")
+        say("Building with Metasploit for exploit verification (OWASP ZAP is always included) — the first build is large.")
     else:
-        say("Building the core stack. (Add --exploit-tools to enable exploit verification.)")
+        say("Building the stack with OWASP ZAP for active scanning. (Add --exploit-tools for Metasploit exploit verification.)")
     run(compose("up", "-d", "--build"), env=env)
     if wait_healthy():
         say(f"Elucetic is up at {URL}")
@@ -182,7 +182,7 @@ def main():
 
     p = sub.add_parser("start", help="build + start the stack and open the UI")
     p.add_argument("--exploit-tools", action="store_true",
-                   help="bake in Metasploit + OWASP ZAP (larger, slower first build)")
+                   help="also bake in Metasploit for exploit verification (OWASP ZAP is always included)")
     p.set_defaults(func=cmd_start)
 
     p = sub.add_parser("stop", help="stop the stack")

@@ -8,7 +8,7 @@ runs — **Recon & Scan → Exploit → Report** — and records the authorisati
 behind every action. It's built for a team that does authorised penetration
 testing for client companies: every target is bound to a signed engagement.
 
-Version 2.16.0, build 26.12.23.1.
+Version 2.20.0, build 26.12.27.2.
 
 ## Quick start
 
@@ -21,8 +21,8 @@ Elucetic.bat start         # Windows (or just double-click Elucetic.bat)
 
 That builds the stack, waits until the API is healthy, and opens the UI at
 `http://127.0.0.1:8765`. Other commands: `stop`, `status`, `logs`, `update`.
-Add `--exploit-tools` to `start` to bake in Metasploit + OWASP ZAP for the
-exploit-verification actions (a larger first build).
+OWASP ZAP is included for active web scanning. Add `--exploit-tools` to `start`
+to also bake in Metasploit for the operator-driven exploit checks (a larger build).
 
 See the whole pipeline prove itself end to end against disposable vulnerable
 targets:
@@ -49,9 +49,16 @@ Metasploit, and asserts the result. See [`lab/`](lab/) for details.
 | 2 | **gowitness** | Screenshots of each live web service |
 | 3 | **Nuclei** | Vulnerability templates (CVEs, misconfig, exposures) |
 | 3 | **ffuf** | Hidden paths, admin panels, exposed files |
+| 3 | **OWASP ZAP** | Active scan of forms and parameters for SQL injection, XSS and the like |
 
-Stage 3 tests every URL **katana** crawled, not just the home page — that's
-where parameterised checks (injection, XSS, open redirect) find things.
+Nuclei tests each site from its start page. Turn on **Test every
+folder found** in the scan's Nuclei options to test the folders **katana** came
+across too, which takes much longer.
+
+After a scan, the **Problems** tab shows each problem once, with every tool that
+saw it, how sure it is, how to fix it and how to check the fix. Above it stands
+what the scan did *not* check, such as pages behind a login it wasn't given.
+`python lab/score.py` measures this against targets whose weaknesses are known.
 
 **Exploit** — operator-driven. Elucetic suggests which tool and module fits a
 confirmed, in-scope finding (e.g. Heartbleed → a Metasploit module, an admin

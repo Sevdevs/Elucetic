@@ -4,7 +4,7 @@
 #
 # The API is published to 127.0.0.1 only: Elucetic stays reachable from this
 # machine and nowhere else, the same localhost-only guarantee as before.
-name: elucetic
+name: elucetic-v3-offense
 
 # Your settings: notifications, report branding, limits (see .env.example).
 # Optional; without a .env file every default applies.
@@ -54,7 +54,7 @@ services:
       context: .
       args:
         INSTALL_EXPLOIT_TOOLS: ${ELUCETIC_INSTALL_EXPLOIT_TOOLS:-false}
-    image: elucetic:local
+    image: elucetic-v3-offense:local
     restart: unless-stopped
     logging: *logging
     command: ["uvicorn", "elucetic.main:app", "--host", "0.0.0.0", "--port", "8765", "--log-level", "warning"]
@@ -63,6 +63,7 @@ services:
       ELUCETIC_DATABASE_URL: postgresql+psycopg://${ELUCETIC_DB_NAME:-elucetic}:${ELUCETIC_DB_PASSWORD:-elucetic}@postgres:5432/${ELUCETIC_DB_NAME:-elucetic}
       ELUCETIC_REDIS_URL: redis://redis:6379/0
       ELUCETIC_UTC_OFFSET_MINUTES: ${ELUCETIC_UTC_OFFSET_MINUTES:-0}
+      ELUCETIC_SIGNIN: ${ELUCETIC_SIGNIN:-off}   # set by Elucetic.exe
     ports:
       - "127.0.0.1:8765:8765"   # loopback only — never exposed to the network
     volumes:
@@ -77,7 +78,7 @@ services:
       context: .
       args:
         INSTALL_EXPLOIT_TOOLS: ${ELUCETIC_INSTALL_EXPLOIT_TOOLS:-false}
-    image: elucetic:local
+    image: elucetic-v3-offense:local
     restart: unless-stopped
     logging: *logging
     # Scale horizontally with:  docker compose up -d --scale worker=3
@@ -105,7 +106,7 @@ services:
       context: .
       args:
         INSTALL_EXPLOIT_TOOLS: ${ELUCETIC_INSTALL_EXPLOIT_TOOLS:-false}
-    image: elucetic:local
+    image: elucetic-v3-offense:local
     restart: unless-stopped
     logging: *logging
     # One beat process fires the every-minute scheduler tick. Keep it to a
@@ -123,8 +124,8 @@ services:
 # ELUCETIC_STORE and ELUCETIC_DB_NAME (in .env) use existing storage under another name.
 volumes:
   elucetic-pg:
-    name: ${ELUCETIC_STORE:-elucetic_elucetic}-pg
+    name: ${ELUCETIC_STORE:-elucetic-v3_offense}-pg
   elucetic-redis:
-    name: ${ELUCETIC_STORE:-elucetic_elucetic}-redis
+    name: ${ELUCETIC_STORE:-elucetic-v3_offense}-redis
   elucetic-data:
-    name: ${ELUCETIC_STORE:-elucetic_elucetic}-data
+    name: ${ELUCETIC_STORE:-elucetic-v3_offense}-data
