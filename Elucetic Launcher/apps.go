@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -136,6 +137,17 @@ func discover(root string) (home *App, modules []App, problems []string, err err
 	return
 }
 
+// saying is what an app last said about itself in its health check, for Elucetic
+// Home: how much there is to do, and whether somebody has to look now.
+type saying struct {
+	Line string
+	Need bool
+}
+
+var said sync.Map // app id -> saying
+
+func says(id string) saying { v, _ := said.Load(id); s, _ := v.(saying); return s }
+
 // alive asks an app's health URL; returns the version it reports.
 func alive(a App) (string, bool) {
 	c := http.Client{Timeout: 2 * time.Second}
@@ -146,11 +158,17 @@ func alive(a App) (string, bool) {
 	defer r.Body.Close()
 	var h struct {
 		Version string `json:"version"`
+		Line    string `json:"line"`
+		Need    bool   `json:"need"`
 	}
 	if r.StatusCode != 200 {
 		return "", false
 	}
-	_ = json.NewDecoder(r.Body).Decode(&h)
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&h)
+	if l := []rune(h.Line); len(l) > 60 {
+		h.Line = string(l[:60])
+	}
+	said.Store(a.ID, saying{h.Line, h.Need})
 	return h.Version, true
 }
 
@@ -328,4 +346,49 @@ func lastLines(s string, n int) string {
 		lines = lines[len(lines)-n:]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// busyWork lists work that stopping Elucetic now would interrupt: Forensics
+// jobs (hashing, copying or analysing evidence) and Offense scans.
+func busyWork(apps []App) []string {
+	work := make([]string, len(apps))
+	var wg sync.WaitGroup
+	for i, a := range apps {
+		if a.ID == "forensics" || a.ID == "offense" { // asked at the same time: each needs a moment
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				work[i] = workDescription(a.ID, activeJobs(a))
+			}()
+		}
+	}
+	wg.Wait()
+	var out []string
+	for _, w := range work {
+		if w != "" {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// activeJobs asks an app how many jobs it is running or has waiting (0 if it
+// doesn't answer).
+func activeJobs(a App) int {
+	u, err := url.Parse(a.URL)
+	if err != nil {
+		return 0
+	}
+	u.Path = "/api/system/health"
+	c := http.Client{Timeout: 5 * time.Second}
+	r, err := c.Get(u.String())
+	if err != nil {
+		return 0
+	}
+	defer r.Body.Close()
+	var h struct {
+		Jobs int `json:"jobs_active"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&h)
+	return h.Jobs
 }

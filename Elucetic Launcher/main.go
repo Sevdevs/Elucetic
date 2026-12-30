@@ -23,17 +23,16 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -170,10 +169,15 @@ func dockerDesktopExe() string {
 }
 
 func quiet(timeout time.Duration, dir, name string, args ...string) (string, error) {
+	return quietEnv(nil, timeout, dir, name, args...)
+}
+
+// quietEnv runs a command with no window and these settings (nil: Elucetic's own).
+func quietEnv(env []string, timeout time.Duration, dir, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Dir = dir
+	cmd.Dir, cmd.Env = dir, env
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	var buf bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &buf, &buf
@@ -548,18 +552,14 @@ func runAgent(root string, home App, modules []App, problems []string) {
 		PrepareUSB:    func(d Drive, job CollectJob) (string, error) { return prepareUSB(modules, d, job) },
 		CollectOut:    func() (string, string) { return collectOutput(modules) },
 	})
-	var logMu sync.Mutex
+	ag.record = logw
 	sinkMu.Lock()
-	sink = func(level, text string) {
-		ag.Log(level, "%s", text)
-		logMu.Lock()
-		fmt.Fprintf(logw, "%s  %-4s %s\n", time.Now().Format(time.RFC3339), level, text)
-		logMu.Unlock()
-	}
+	sink = func(level, text string) { ag.Log(level, "%s", text) }
 	sinkMu.Unlock()
 	srv := &http.Server{Handler: ag.Server(), ReadHeaderTimeout: 10 * time.Second}
 	agentSrv = srv
 	go func() { _ = srv.Serve(l) }()
+	ag.door.Refresh()
 	go ag.Watch(2 * time.Second)
 	for _, p := range problems {
 		bad("%s", p)
@@ -570,6 +570,7 @@ func runAgent(root string, home App, modules []App, problems []string) {
 	<-ag.Done()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
+	ag.door.Close()
 	_ = srv.Shutdown(ctx)
 }
 
@@ -599,7 +600,7 @@ func startApps(ag *Agent) {
 			}
 		}
 	}
-	startEach(ag, docker, App.dockerd)
+	startTogether(ag, docker, App.dockerd)
 	deadline := time.Now().Add(4 * time.Minute)
 	for _, a := range ag.Mods {
 		if a.tool() || ag.failed(a.ID) {
@@ -631,6 +632,40 @@ func startEach(ag *Agent, docker string, pick func(App) bool) {
 			}
 		}
 		appsMu.Unlock()
+	}
+}
+
+// startTogether prepares the apps that pick chooses one after another (that can
+// ask questions), then lets Docker start them all at the same time.
+func startTogether(ag *Agent, docker string, pick func(App) bool) {
+	appsMu.Lock()
+	defer appsMu.Unlock()
+	var wg sync.WaitGroup
+	defer wg.Wait() // before the lock is given back: stopping waits for this
+	fail := func(a App, err error) {
+		bad("%s could not start: %v", a.Name, err)
+		ag.Fail(a.ID, shortReason(err))
+	}
+	for _, a := range ag.Mods {
+		if !pick(a) || ag.failed(a.ID) || ag.Phase() != "starting" {
+			continue
+		}
+		if current(a) {
+			ok("%s %s is already running", a.Name, a.Version)
+			continue
+		}
+		env, err := prepareDocker(docker, a)
+		if err != nil {
+			fail(a, err)
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := upDocker(docker, a, env); err != nil {
+				fail(a, err)
+			}
+		}()
 	}
 }
 
@@ -669,8 +704,18 @@ func startOne(docker string, a App) error {
 		}
 		return nil
 	}
+	env, err := prepareDocker(docker, a)
+	if err != nil {
+		return err
+	}
+	return upDocker(docker, a, env)
+}
+
+// prepareDocker does what must be done before Docker can start the app, and
+// returns the settings it is started with.
+func prepareDocker(docker string, a App) ([]string, error) {
 	if err := freePort(docker, a); err != nil {
-		return startErr{"its port is used by another program", err}
+		return nil, startErr{"its port is used by another program", err}
 	}
 	// Docker Desktop's storage is a virtual disk that reports its maximum
 	// size, not the free space on the drive it lives on. Tell the apps the
@@ -687,15 +732,25 @@ func startOne(docker string, a App) error {
 	// this PC's calendar, so the apps are told the difference.
 	_, offset := time.Now().Zone()
 	os.Setenv("ELUCETIC_UTC_OFFSET_MINUTES", strconv.Itoa(offset/60))
+	// With sign-in on, an app in Docker that can't reach Elucetic Home stays locked.
+	os.Setenv("ELUCETIC_SIGNIN", "off")
+	if root, err := exeDir(); err == nil && OpenAccounts(filepath.Join(root, "Elucetic Home")).On() {
+		os.Setenv("ELUCETIC_SIGNIN", "on")
+	}
 	for _, n := range notes {
 		bad("%s", n)
 	}
+	return os.Environ(), nil
+}
+
+// upDocker builds the app if needed and starts it.
+func upDocker(docker string, a App, env []string) error {
 	step("Starting %s %s (the first start after an update builds it, which takes a few minutes)", a.Name, a.Version)
-	if out, err := quiet(60*time.Minute, a.dir, docker, compose(a, "up", "-d", "--build", "--remove-orphans")...); err != nil {
+	if out, err := quietEnv(env, 60*time.Minute, a.dir, docker, compose(a, "up", "-d", "--build", "--remove-orphans")...); err != nil {
 		// Checking the build can need the internet even when nothing changed.
 		// Without it, start what is already built on this PC (waitAnswering
 		// still checks that it is this version).
-		if _, err2 := quiet(5*time.Minute, a.dir, docker, compose(a, "up", "-d", "--no-build", "--pull", "never", "--remove-orphans")...); err2 != nil {
+		if _, err2 := quietEnv(env, 5*time.Minute, a.dir, docker, compose(a, "up", "-d", "--no-build", "--pull", "never", "--remove-orphans")...); err2 != nil {
 			return startErr{"Docker could not start it", fmt.Errorf("%v\n%s", err, lastLines(out, 12))}
 		}
 		note("%s could not be rebuilt (no internet?), so the copy already on this PC was started", a.Name)
@@ -755,37 +810,7 @@ func restartApp(ag *Agent, a App) error {
 	return nil
 }
 
-// busyWork lists work that stopping Elucetic now would interrupt: Forensics
-// jobs (hashing, copying or analysing evidence) and Offense scans.
-func busyWork(apps []App) []string {
-	var out []string
-	for _, a := range apps {
-		if a.ID != "forensics" && a.ID != "offense" {
-			continue
-		}
-		u, err := url.Parse(a.URL)
-		if err != nil {
-			continue
-		}
-		u.Path = "/api/system/health"
-		c := http.Client{Timeout: 5 * time.Second}
-		r, err := c.Get(u.String())
-		if err != nil {
-			continue
-		}
-		var h struct {
-			Jobs int `json:"jobs_active"`
-		}
-		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&h)
-		r.Body.Close()
-		if w := workDescription(a.ID, h.Jobs); w != "" {
-			out = append(out, w)
-		}
-	}
-	return out
-}
-
-// stopEverything stops the apps in reverse order, after any app that is
+// stopEverything stops all the apps at the same time, after any app that is
 // still being started.
 func stopEverything(ag *Agent) error {
 	if !appsMu.TryLock() {
@@ -797,13 +822,11 @@ func stopEverything(ag *Agent) error {
 	// With Docker off (or gone) its apps can't be running, so there is nothing
 	// to stop: that must not hold up stopping Elucetic or installing an update.
 	dockerOn := docker != "" && dockerReady(docker)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
 	failed := []string{}
-	for i := len(ag.Mods) - 1; i >= 0; i-- {
-		a := ag.Mods[i]
-		if a.tool() {
-			continue
-		}
-		step("Stopping %s...", a.Name)
+	stop := func(a App) {
+		defer wg.Done()
 		var err error
 		if a.native() {
 			err = stopNative(a)
@@ -815,11 +838,22 @@ func stopEverything(ag *Agent) error {
 		}
 		if err != nil {
 			bad("%s could not be stopped: %v", a.Name, err)
+			mu.Lock()
 			failed = append(failed, a.Name)
+			mu.Unlock()
 		} else {
 			ok("%s stopped", a.Name)
 		}
 	}
+	for _, a := range ag.Mods {
+		if !a.tool() {
+			step("Stopping %s...", a.Name)
+			wg.Add(1)
+			go stop(a)
+		}
+	}
+	wg.Wait()
+	sort.Strings(failed)
 	if len(failed) > 0 {
 		return errors.New(strings.Join(failed, ", "))
 	}
