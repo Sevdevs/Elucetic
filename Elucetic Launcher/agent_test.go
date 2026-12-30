@@ -214,7 +214,7 @@ func TestAppSwitcherListIsReadableOnlyByEluceticApps(t *testing.T) {
 		t.Fatalf("forensics should read the app list: %d %v", code, m)
 	}
 	apps := m["apps"].([]any)
-	if len(apps) != 3 { // home, forensics, console: tools aren't places to switch to
+	if len(apps) != 2 { // forensics, console: tools aren't places to switch to
 		t.Fatalf("apps: %v", apps)
 	}
 	if _, m := call(t, srv, "GET", "/api/apps", "", map[string]string{"Origin": "http://evil.example"}); m["_cors"] != "" {
@@ -382,7 +382,7 @@ func TestBusyAndStopErrors(t *testing.T) {
 	ag.ops.StopAll = func(*Agent) error { return errors.New("Forensics") }
 	ag.Stop()
 	<-ag.Done()
-	if st := ag.state(); st["stop_error"] != "Forensics" || st["phase"] != "stopped" {
+	if st := ag.state(Person{}); st["stop_error"] != "Forensics" || st["phase"] != "stopped" {
 		t.Fatalf("stop error: %v", st["stop_error"])
 	}
 }

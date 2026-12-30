@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -139,8 +140,9 @@ type Agent struct {
 	phase   string // starting, running, stopping, stopped
 	status  map[string]appState
 	logs    []logLine
-	busy    string // a collect / USB action in progress
-	stopErr string // apps that could not be stopped
+	record  io.Writer // logs/elucetic.log: what is said here, kept
+	busy    string    // a collect / USB action in progress
+	stopErr string    // apps that could not be stopped
 	done    chan struct{}
 	once    sync.Once
 
@@ -148,7 +150,10 @@ type Agent struct {
 	settings     Settings
 	avail        *Available // newest signed release newer than this Elucetic
 	upd          updateState
-	lastRec      *UpdateRecord // the last install, while it can still be undone
+	acc          *Accounts
+	door         *Door           // for other computers
+	locks        map[string]bool // whether each running app sends strangers away
+	lastRec      *UpdateRecord   // the last install, while it can still be undone
 }
 
 func NewAgent(home App, mods []App, ops Ops) *Agent {
@@ -156,6 +161,8 @@ func NewAgent(home App, mods []App, ops Ops) *Agent {
 		phase: "starting", status: map[string]appState{}, done: make(chan struct{}),
 		settingsPath: filepath.Join(home.dir, "settings.json")}
 	ag.settings = LoadSettings(ag.settingsPath)
+	ag.acc = OpenAccounts(home.dir)
+	ag.door = newDoor(ag, home.dir)
 	for _, m := range mods {
 		st := "starting"
 		if m.tool() {
@@ -177,14 +184,22 @@ func newToken() string {
 // Done is closed once Elucetic has stopped.
 func (ag *Agent) Done() <-chan struct{} { return ag.done }
 
+// Log is for the Activity page and the file: who signed in, who was refused, what started.
 func (ag *Agent) Log(level, format string, a ...any) {
 	ag.mu.Lock()
 	defer ag.mu.Unlock()
-	ag.logs = append(ag.logs, logLine{time.Now().Format("15:04:05"), level, fmt.Sprintf(format, a...)})
+	now, text := time.Now(), oneLine.Replace(fmt.Sprintf(format, a...))
+	if ag.record != nil {
+		_, _ = fmt.Fprintf(ag.record, "%s  %-4s %s\n", now.Format(time.RFC3339), level, text)
+	}
+	ag.logs = append(ag.logs, logLine{now.Format("15:04:05"), level, text})
 	if len(ag.logs) > 300 {
 		ag.logs = ag.logs[len(ag.logs)-300:]
 	}
 }
+
+// A name or an error can't make a line of its own in the record.
+var oneLine = strings.NewReplacer("\r", " ", "\n", " ")
 
 func (ag *Agent) SetPhase(p string) { ag.mu.Lock(); ag.phase = p; ag.mu.Unlock() }
 
@@ -240,8 +255,11 @@ func (ag *Agent) ProbeAll() {
 func (ag *Agent) Watch(every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
-	for {
+	for n := 0; ; n++ {
 		ag.ProbeAll()
+		if n%10 == 5 {
+			go ag.checkLocks()
+		}
 		select {
 		case <-ag.done:
 			return
@@ -285,12 +303,22 @@ func (ag *Agent) Stop() {
 	})
 }
 
-func (ag *Agent) state() map[string]any {
+func (ag *Agent) state(me Person) map[string]any {
+	signin := ag.signinState(me)
+	team := readTeam(ag.teamDir())
+	mine := team.apps(me.Role)
+	if !ag.acc.On() {
+		mine = allApps
+	}
 	ag.mu.Lock()
 	defer ag.mu.Unlock()
 	apps := make([]map[string]any, 0, len(ag.Mods))
 	for _, m := range ag.Mods {
-		apps = append(apps, map[string]any{"id": m.ID, "name": m.Name, "description": m.Description, "icon": m.Icon,
+		if !slices.Contains(mine, m.ID) && slices.Contains(allApps, m.ID) {
+			continue
+		}
+		s := says(m.ID)
+		apps = append(apps, map[string]any{"line": s.Line, "need": s.Need, "id": m.ID, "name": m.Name, "description": m.Description, "icon": m.Icon,
 			"kind": kindOf(m), "url": m.URL, "version": m.Version, "folder": m.Folder, "exe": m.Exe,
 			"status": ag.status[m.ID]})
 	}
@@ -307,6 +335,14 @@ func (ag *Agent) state() map[string]any {
 		upd["offer"] = ag.settings.ShouldOffer(ag.avail.Version, time.Now())
 	}
 	out["update"] = upd
+	if ag.acc.On() {
+		team.Current = me.ID
+	}
+	access := map[string][]string{}
+	for role := range jobs {
+		access[role] = team.apps(role)
+	}
+	out["team"], out["signin"], out["access"], out["may"] = team, signin, access, mine
 	if ag.ops.CollectOut != nil {
 		_, label := ag.ops.CollectOut()
 		out["collect_to"] = label
@@ -322,15 +358,20 @@ func kindOf(a App) string {
 }
 
 // publicApps is what the app switcher shown inside every app needs.
-func (ag *Agent) publicApps() []map[string]string {
+func (ag *Agent) publicApps(me Person, known bool) []map[string]any {
+	may := func(app string) bool { return !known || ag.mayOpen(me, app) }
 	ag.mu.Lock()
 	defer ag.mu.Unlock()
-	out := []map[string]string{{"id": "home", "name": "Home", "url": fmt.Sprintf("http://127.0.0.1:%d/", homePort), "icon": "home", "state": "up"}}
+	out := []map[string]any{}
 	for _, m := range ag.Mods {
-		if m.tool() {
+		if m.tool() || !may(m.ID) {
 			continue
 		}
-		out = append(out, map[string]string{"id": m.ID, "name": m.Name, "url": m.URL, "icon": m.Icon, "state": ag.status[m.ID].State})
+		s := says(m.ID)
+		if ag.status[m.ID].State != "up" || !known {
+			s = saying{}
+		}
+		out = append(out, map[string]any{"id": m.ID, "name": m.Name, "url": m.URL, "icon": m.Icon, "state": ag.status[m.ID].State, "line": s.Line, "need": s.Need})
 	}
 	return out
 }
@@ -347,13 +388,18 @@ func (ag *Agent) appOrigins() map[string]bool {
 	return o
 }
 
-var siteFile = regexp.MustCompile(`^/[a-z0-9][a-z0-9_-]*\.(svg|js|css|png|ico|woff2)$`)
+var siteFile = regexp.MustCompile(`^/(shell/)?[a-z0-9][a-z0-9_-]*\.(svg|js|css|png|ico|woff2)$`)
 
 // Server is Elucetic Home plus the control centre's API.
 func (ag *Agent) Server() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+			if _, ok := ag.person(r); !ok && ag.acc.On() {
+				w.Header().Set("Cache-Control", "no-store")
+				http.Redirect(w, r, "/signin", http.StatusSeeOther)
+				return
+			}
 			b, err := os.ReadFile(filepath.Join(ag.SiteDir, "index.html"))
 			if err != nil {
 				http.Error(w, "Elucetic Home's page is missing: "+err.Error(), http.StatusInternalServerError)
@@ -374,22 +420,49 @@ func (ag *Agent) Server() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Cache-Control", "no-store")
-		if strings.HasSuffix(p, ".woff2") { // Windows doesn't know this file type
+		w.Header().Set("Cache-Control", "no-cache") // keep it, but ask if it is still the same
+		if strings.HasSuffix(p, ".woff2") {         // Windows doesn't know this file type
 			w.Header().Set("Content-Type", "font/woff2")
+			w.Header().Set("Cache-Control", "max-age=604800")
 		}
 		http.ServeFile(w, r, p)
 	})
 	mux.HandleFunc("/healthz.json", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"ok": true, "version": ag.Home.Version, "app": "home"})
 	})
-	// The app switcher inside Forensics, Offense and Console reads this.
+	// The row of apps at the left edge of every app reads this.
+	mux.HandleFunc("/api/find", func(w http.ResponseWriter, r *http.Request) {
+		o := r.Header.Get("Origin") // our own pages: this one sends none, the apps' send theirs
+		if site := r.Header.Get("Sec-Fetch-Site"); o != "" && !ag.appOrigins()[o] && o != homeOrigin("127.0.0.1") && o != homeOrigin("localhost") || o == "" && site != "" && site != "same-origin" {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		if o != "" {
+			w.Header().Set("Access-Control-Allow-Origin", o)
+			w.Header().Set("Access-Control-Allow-Credentials", "true") // whose cookie it is decides what they get
+			w.Header().Set("Vary", "Origin")
+		}
+		if _, ok := ag.person(r); !ok && ag.acc.On() {
+			writeJSON(w, 200, map[string]any{"items": []any{}})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"items": ag.find(r.URL.Query().Get("q"), cookieOf(r))})
+	})
 	mux.HandleFunc("/api/apps", func(w http.ResponseWriter, r *http.Request) {
 		if o := r.Header.Get("Origin"); o != "" && ag.appOrigins()[o] {
 			w.Header().Set("Access-Control-Allow-Origin", o)
+			w.Header().Set("Access-Control-Allow-Credentials", "true") // whose cookie it is decides what they get
 			w.Header().Set("Vary", "Origin")
 		}
-		writeJSON(w, 200, map[string]any{"apps": ag.publicApps(), "phase": ag.Phase()})
+		me, ok := ag.person(r)
+		out := map[string]any{"apps": ag.publicApps(me, ok || !ag.acc.On()), "phase": ag.Phase()}
+		if ag.acc.On() && ok {
+			out["me"] = me.Name
+		}
+		if ok {
+			out["role"], out["collect"] = me.Role, ag.mayOpen(me, "collect")
+		}
+		writeJSON(w, 200, out)
 	})
 	api := func(path, method string, fn func(w http.ResponseWriter, r *http.Request)) {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
@@ -405,10 +478,18 @@ func (ag *Agent) Server() http.Handler {
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
+			if !ag.allowed(w, r) {
+				return
+			}
 			fn(w, r)
 		})
 	}
-	api("/api/state", http.MethodGet, func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, ag.state()) })
+	api("/api/state", http.MethodGet, func(w http.ResponseWriter, r *http.Request) {
+		me, _ := ag.person(r)
+		writeJSON(w, 200, ag.state(me))
+	})
+	ag.signinRoutes(mux, api)
+	ag.door.routes(api)
 	api("/api/stop", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
 		if ag.updating() {
 			writeJSON(w, 409, map[string]any{"ok": false, "error": "an update is being installed; wait for it to finish, then stop Elucetic"})
@@ -466,6 +547,7 @@ func (ag *Agent) Server() http.Handler {
 		}()
 		writeJSON(w, 202, map[string]any{"ok": true})
 	})
+	api("/api/people", http.MethodPost, ag.peopleAPI)
 	// ---- updates ----
 	api("/api/update/check", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
 		err := ag.CheckForUpdate(r.Context())
@@ -561,6 +643,9 @@ func (ag *Agent) Server() http.Handler {
 		}
 		ag.mu.Unlock()
 		writeJSON(w, 200, map[string]any{"ok": true})
+	})
+	api("/api/overview", http.MethodGet, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, ag.askAll("", cookieOf(r)))
 	})
 	api("/api/drives", http.MethodGet, func(w http.ResponseWriter, r *http.Request) {
 		ds, err := ag.ops.Drives()
