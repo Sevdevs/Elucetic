@@ -148,6 +148,7 @@ async function api(path, opts = {}) {
     init.body = JSON.stringify(opts.body);
   }
   const res = await fetch(`/api${path}`, init);
+  if (res.status === 401) { location.reload(); throw new Error("Sign in first"); }  // the page itself then leads to the sign-in page
   if (res.status === 204) return null;  // done, nothing to say (a deleted schedule)
   const type = res.headers.get("content-type") || "";
   const data = type.includes("json") ? await res.json() : await res.text();
@@ -198,17 +199,20 @@ function renderNav() {
   ).join("");
 }
 
+const seen = new Set(); // pages whose data has been loaded once
 function go(page) {
   state.page = page;
   const meta = PAGES.find(p => p.id === page);
   $("#pageTitle").textContent = meta.label;
   $("#pageSub").textContent = meta.sub;
+  $("#pageTitle").className = "";
   $$(".page").forEach(el => el.classList.toggle("active", el.id === `page-${page}`));
   renderNav();
   renderTopActions();
   RENDER[page]();
-  LOAD[page] && LOAD[page]().catch(e => toast(e.message, "bad"));
-  $("#content").scrollTop = 0;
+  const loading = Promise.resolve(LOAD[page] && LOAD[page]()).then(() => seen.add(page)).catch(e => toast(e.message, "bad"));
+  if (!(seen.has(page))) Look.wait(loading); // seen before: what it showed then is there at once, and is brought up to date
+  $("#content").scrollTop = 0; Look.turn(1);
 }
 
 function renderTopActions() {
@@ -249,11 +253,11 @@ const LOAD = {
   tools: async () => { await loadEngines(); renderTools(); },
   audit: async () => { state.audit = await api("/audit"); renderAudit(); },
   exploit: async () => {
-    await loadScans();
     const q = state.reportScanId ? `?scan_id=${state.reportScanId}` : "";
     const [plan, runs] = await Promise.all([
       api("/exploit/plan" + q),
       api("/exploit/runs" + (state.reportScanId ? `?scan_id=${state.reportScanId}` : "")),
+      loadScans(),
     ]);
     state.exploit = plan;
     state.exploitRuns = runs;
@@ -287,6 +291,23 @@ function progressClass(status) {
   return "";
 }
 
+// Every tool of a scan as a bar along the time it ran. A tool that waits for others is dashed.
+function toolBars(scan) {
+  const runs = scan.runs || [], t0 = +new Date(scan.started_at || scan.created_at), live = ACTIVE.includes(scan.status), end = live ? Date.now() : Math.max(t0 + 1000, ...runs.map(r => +new Date(r.finished_at || 0)));
+  const some = runs.some(r => r.status === "pending"), span = Math.max(1000, end - t0) * (some ? 1.3 : 1), at = t => Math.max(0, Math.min(100, (new Date(t) - t0) / span * 100));
+  const BAD = ["failed", "timed_out", "interrupted"];
+  const say = r => r.status === "pending" ? "Waiting" : r.status === "skipped" ? "Not needed" : r.status === "running" ? r.progress_label || `${r.progress}%` : BAD.includes(r.status) ? r.status.replace("_", " ").replace(/^./, c => c.toUpperCase()) : `${r.findings_count} ${r.findings_count === 1 ? "finding" : "findings"}`;
+  return `<div class="gantt">${runs.map(r => {
+    const a = r.started_at ? at(r.started_at) : at(end), b = r.status === "running" ? at(Date.now()) : r.finished_at && r.started_at ? at(r.finished_at) : r.status === "pending" ? 100 : a;
+    return `<div title="${esc(engineName(r.engine))}: ${esc(r.status.replace("_", " "))}${r.started_at ? ", " + esc(duration(r.started_at, r.finished_at)) : ""}"><b>${esc(engineName(r.engine))}</b><span class="lane"><i class="${BAD.includes(r.status) ? "bad" : esc(r.status)}" style="left:${a.toFixed(1)}%;width:${Math.max(.8, b - a).toFixed(1)}%"></i></span><span class="say">${esc(say(r))}</span></div>`;
+  }).join("")}<div class="axis"><b></b><span class="lane"><small>Start</small><small style="left:${at(end).toFixed(1)}%">${live ? "now" : esc(duration(t0, end))}</small></span><span class="say"></span></div></div>`;
+}
+// The scan that is running, or else the last one, on top of the list.
+function scanNow() {
+  const s = state.scans.find(x => ACTIVE.includes(x.status)) || state.scans[0]; if (!s || !(s.runs || []).length) return "";
+  const done = s.runs.filter(r => !["pending", "running"].includes(r.status)).length;
+  return `<div class="card now"><div class="card-title"><span class="t">${ACTIVE.includes(s.status) ? `Scanning ${esc(s.target)}, ${done} of ${s.runs.length} tools done` : `Last scan: ${esc(s.target)}`}</span><span class="hint">${esc(ACTIVE.includes(s.status) ? "Each tool starts when the ones it needs are done" : timeAgo(s.finished_at || s.created_at))}</span><span class="spacer"></span><button class="btn btn-sm" data-scan="${esc(s.id)}">Open</button></div>${toolBars(s)}</div>`;
+}
 function scanItem(scan, i = 0) {
   return `<div class="scan-item" data-scan="${esc(scan.id)}" style="animation-delay:${Math.min(i, 8) * 30}ms">
     <div style="min-width:0">
@@ -317,12 +338,16 @@ function renderDashboard() {
   const h = state.health;
   const svc = (ok, label, detail) => `<div class="row" style="justify-content:space-between;padding:6px 0"><span class="row"><span class="status-dot ${ok ? "ok" : "bad"}"></span>${label}</span><span class="hint">${esc(detail || (ok ? "Online" : "Unavailable"))}</span></div>`;
 
+  if (sev && state.page === "dashboard") {
+    $("#pageTitle").textContent = urgent ? `${urgent} ${urgent === 1 ? "thing" : "things"} to fix` : active ? `${active} ${active === 1 ? "scan" : "scans"} running` : total ? "Nothing urgent" : "Nothing scanned yet";
+    $("#pageSub").textContent = total ? `${total} ${total === 1 ? "finding" : "findings"} in the latest scans. ${active ? `${active} ${active === 1 ? "scan is" : "scans are"} running` : "Nothing is scanning now"}` : "Add an engagement that says what you may test, then start a scan";
+  }
   el.innerHTML = `
     <div class="grid grid-4">
-      <div class="card stat" style="--glow:rgba(109,74,255,.25)"><div class="stat-label">${ICON.scans}Active scans</div><div class="stat-value">${active}</div><div class="stat-foot">${Math.max(state.scans.length, state.summary && state.summary.scans_total || 0)} total</div></div>
-      <div class="card stat" style="--glow:rgba(240,70,107,.22)"><div class="stat-label">${ICON.findings}Critical &amp; high</div><div class="stat-value">${sev ? urgent : "—"}</div><div class="stat-foot">Excluding resolved and false positives</div></div>
-      <div class="card stat" style="--glow:rgba(59,167,224,.2)"><div class="stat-label">${ICON.audit}All findings</div><div class="stat-value">${sev ? total : "—"}</div><div class="stat-foot">${state.summary ? state.summary.by_review_status.open : 0} awaiting review</div></div>
-      <div class="card stat" style="--glow:rgba(31,191,143,.2)"><div class="stat-label">${ICON.engagements}Live engagements</div><div class="stat-value">${liveEng}</div><div class="stat-foot">Authorising scans today</div></div>
+      <div class="card stat"><div class="stat-label">${ICON.scans}Active scans</div><div class="stat-value">${active}</div><div class="stat-foot">${Math.max(state.scans.length, state.summary && state.summary.scans_total || 0)} total</div></div>
+      <div class="card stat ${urgent ? "need" : ""}"><div class="stat-label">${ICON.findings}Critical and high</div><div class="stat-value">${sev ? urgent : "—"}</div><div class="stat-foot">Excluding resolved and false positives</div></div>
+      <div class="card stat"><div class="stat-label">${ICON.audit}All findings</div><div class="stat-value">${sev ? total : "—"}</div><div class="stat-foot">${state.summary ? state.summary.by_review_status.open : 0} awaiting review</div></div>
+      <div class="card stat"><div class="stat-label">${ICON.engagements}Live engagements</div><div class="stat-value">${liveEng}</div><div class="stat-foot">Authorising scans today</div></div>
     </div>
     ${fixFirstCard()}
     <div class="grid grid-2" style="margin-top:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
@@ -404,7 +429,7 @@ function renderScans() {
     if (f === "issues" && !["failed", "partial", "interrupted", "stopped"].includes(s.status)) return false;
     return !q || s.target.toLowerCase().includes(q);
   });
-  el.innerHTML = `
+  el.innerHTML = `${f === "all" && !q ? scanNow() : ""}
     <div class="toolbar">
       ${["all", "active", "completed", "issues"].map(k => `<button class="chip ${f === k ? "on" : ""}" data-scanfilter="${k}">${k}</button>`).join("")}
       <span style="flex:1"></span>
@@ -549,7 +574,7 @@ function renderTools() {
       </div>`).join("")}</div>
     <div class="card" style="margin-top:16px">
       <div class="card-title">How a scan runs</div>
-      <div class="muted" style="font-size:13px">Three stages. <b>Stage 1</b> (subfinder, Nmap, httpx) discovers hosts and live web services. <b>Stage 2</b> (dnsx resolves subfinder's subdomains, katana crawls the live site, sslyze checks TLS, gowitness screenshots) builds on that. <b>Stage 3</b> (Nuclei, ffuf) tests every URL katana found, not just the home page. Nuclei's dos, fuzz, intrusive and bruteforce templates stay off unless you explicitly enable them.</div>
+      <div class="muted" style="font-size:13px">Each tool starts as soon as the results it needs are there, so a slow port scan never holds up the web tools. <b>Stage 1</b> (subfinder, Nmap, httpx) discovers hosts and live web services. <b>Stage 2</b> (dnsx resolves subfinder's subdomains, katana crawls the live site, sslyze checks TLS, gowitness screenshots) builds on that. <b>Stage 3</b> (Nuclei, ffuf) looks for known weaknesses and hidden files. Nuclei tests each site from its start page, or in every folder katana found if you turn that on. Nuclei's dos, fuzz, intrusive and bruteforce templates stay off unless you explicitly enable them.</div>
     </div>`;
 }
 
@@ -951,12 +976,13 @@ function renderScanDrawer(scan) {
       ${isActive ? `<button class="btn btn-danger btn-sm" data-stop="${esc(scan.id)}">${ICON.stop}Stop</button>` : `<button class="btn btn-sm" data-rescan="${esc(scan.id)}">${ICON.refresh}Rescan</button>`}
       <a class="btn btn-sm" href="/api/scans/${esc(scan.id)}/export?format=csv">${ICON.download}CSV</a>
       <a class="btn btn-sm" href="/api/scans/${esc(scan.id)}/export?format=json">${ICON.download}JSON</a>
+      ${isActive ? "" : `<a class="btn btn-sm" href="${incidentLink("scan", "Scan of " + scan.target, "scan=" + scan.id, 0)}">Add to an incident</a>`}
       <button class="btn btn-ghost icon-btn" data-closedrawer>${ICON.x}</button>
     </div>`;
   const top = `
       <div class="progress ${progressClass(scan.status)}" style="margin-bottom:6px"><i style="width:${scan.status === "completed" ? 100 : scan.progress}%"></i></div>
       ${scan.error && !isActive ? `<div class="cell-sub" style="margin-bottom:10px">${esc(scan.error)}</div>` : ""}
-      <div class="tabs">${["overview", "findings", ...(isActive ? [] : ["changes"]), "logs"].map(t => `<button class="tab ${d.tab === t ? "active" : ""}" data-tab="${t}">${t[0].toUpperCase() + t.slice(1)}${t === "findings" ? ` (${scan.findings_count || 0})` : ""}</button>`).join("")}</div>`;
+      <div class="tabs">${["overview", ...(isActive ? [] : ["problems"]), "findings", ...(isActive ? [] : ["changes"]), "logs"].map(t => `<button class="tab ${d.tab === t ? "active" : ""}" data-tab="${t}">${t[0].toUpperCase() + t.slice(1)}${t === "findings" ? ` (${scan.findings_count || 0})` : ""}</button>`).join("")}</div>`;
   // Patch the open drawer in place rather than rebuilding it, so live
   // updates don't reset the log viewer's scroll or re-fetch findings.
   const inPlace = $("#drawer").classList.contains("open") && $("#scanHead") && d.scan && d.scan.id === scan.id;
@@ -973,6 +999,10 @@ function renderScanDrawer(scan) {
       d.rendered = "findings";
       renderScanFindings(scan.id);
     }
+    return;
+  }
+  if (d.tab === "problems") {
+    if (!inPlace || d.rendered !== "problems") { d.rendered = "problems"; renderProblems(scan.id); }
     return;
   }
   if (d.tab === "changes") {
@@ -993,13 +1023,14 @@ function renderScanDrawer(scan) {
         <dt>Finished</dt><dd>${esc(when(scan.finished_at))}</dd>
         ${isActive ? "" : `<dt>Evidence</dt><dd id="evidenceCell"><button class="btn btn-sm btn-ghost" data-verifyevidence="${esc(scan.id)}">Verify artifacts</button></dd>`}
       </dl>
+      ${scan.runs.length > 1 ? toolBars(scan) : ""}
       <div class="runs">${scan.runs.map(r => `
         <div class="run">
           <div class="run-head"><div class="engine-icon" style="width:28px;height:28px">${ICON[r.engine] || ICON.tools}</div>
             <div><b>${esc(engineName(r.engine))}</b> <span class="stage">stage ${r.stage}${r.tool_version ? ` · v${esc(r.tool_version)}` : ""}</span></div>
             <span style="flex:1"></span>${statusBadge(r.status)}</div>
           <div class="progress ${progressClass(r.status === "pending" ? "" : r.status)}"><i style="width:${["completed", "skipped"].includes(r.status) ? 100 : r.progress}%"></i></div>
-          <div class="run-label"><span>${esc(r.progress_label || (r.status === "pending" ? "Waiting for earlier stage" : ""))}</span><span>${r.findings_count} findings · ${esc(duration(r.started_at, r.finished_at))}</span></div>
+          <div class="run-label"><span>${esc(r.progress_label || (r.status === "pending" ? "Waiting for the results it needs" : ""))}</span><span>${r.findings_count} findings · ${esc(duration(r.started_at, r.finished_at))}</span></div>
           ${r.error ? `<div class="run-error" ${r.status === "skipped" ? 'style="color:var(--text-weak);font-family:var(--font)"' : ""}>${esc(r.error)}</div>` : ""}
           ${r.command ? `<div class="cmd">$ ${esc(r.command)}</div>` : ""}
           ${r.started_at ? `<button class="btn btn-sm btn-ghost" style="margin-top:6px" data-viewlog="${r.id}">View console output</button>` : ""}
@@ -1015,6 +1046,34 @@ async function renderScanFindings(scanId) {
     <tr class="clickable" data-finding="${f.id}"><td style="width:100px">${sevBadge(f.severity)}</td>
     <td><div class="cell-title" style="max-width:420px">${esc(f.title)}</div><div class="cell-sub">${esc(f.target)} · ${esc(engineName(f.engine))}</div></td></tr>`).join("")}</tbody></table></div>`
     : emptyState("findings", "No findings for this scan", "");
+}
+
+const COVER = { checked: ["Checked", "var(--success)"], partly: ["Partly", "var(--warning)"], not: ["Not checked", "var(--danger)"] };
+
+async function renderProblems(scanId) {
+  $("#drawerTab").innerHTML = '<div class="skeleton"></div>';
+  let r;
+  try { r = await api(`/scans/${encodeURIComponent(scanId)}/problems`); } catch (e) { toast(e.message, "bad"); return; }
+  if (!state.drawer || state.drawer.id !== scanId || state.drawer.tab !== "problems") return;
+  const missed = r.coverage.not_checked;
+  const seen = p => p.finding_ids.map((id, i) => `<a href="#" data-finding="${id}">${i ? i + 1 : p.finding_ids.length > 1 ? "Finding 1" : "Open finding"}</a>`).join(" · ");
+  $("#drawerTab").innerHTML = `
+    <details class="opts" style="margin-top:0"><summary>${missed.length ? `Not checked: ${esc(missed.join(", "))}` : "What this scan checked"}</summary>
+      <div class="cover">${r.coverage.areas.map(a => `<div><b>${esc(a.area)}</b><span style="color:${COVER[a.state][1]}">${COVER[a.state][0]}</span><p>${esc(a.detail)}</p></div>`).join("")}</div></details>
+    <div class="section-title">To fix (${r.problems.length})</div>
+    ${r.problems.length ? r.problems.map(p => `<details class="problem"><summary>${sevBadge(p.severity)}<span class="grow"><b>${esc(p.title)}</b>
+        <span class="cell-sub">${esc([p.details.join(", "), p.engines.map(engineName).join(", ")].filter(Boolean).join(" · "))}</span></span>
+        <span class="badge" title="${esc(p.why)}">${esc(p.confidence_label)}</span></summary>
+      <dl class="kv">
+        ${p.means ? `<dt>What it means</dt><dd>${esc(p.means)}</dd>` : ""}
+        ${p.fix ? `<dt>How to fix it</dt><dd>${esc(p.fix)}</dd>` : ""}
+        ${p.check ? `<dt>Check the fix</dt><dd>${esc(p.check)}</dd>` : ""}
+        <dt>How sure</dt><dd>${esc(p.confidence_label)}: ${esc(p.why)}</dd>
+        ${p.cve ? `<dt>CVE</dt><dd>${esc(p.cve)}</dd>` : ""}
+        <dt>Where</dt><dd class="mono">${p.places.slice(0, 10).map(esc).join("<br>")}</dd>
+        <dt>Evidence</dt><dd>${seen(p)}</dd>
+      </dl></details>`).join("") : `<div class="hint">Nothing to fix in what was checked.${missed.length ? " See above for what was not." : ""}</div>`}
+    ${r.notes.length ? `<details class="opts"><summary>Also observed (${r.notes.length})</summary><div class="cover">${r.notes.map(p => `<div><b>${esc(p.title)}</b><span>${esc(p.engines.map(engineName).join(", "))}</span><p>${esc(p.details.join(", ") || p.places[0])}<br>${seen(p)}</p></div>`).join("")}</div></details>` : ""}`;
 }
 
 async function renderChanges(scanId) {
@@ -1066,6 +1125,10 @@ async function refreshLog() {
 }
 
 /* ---- finding detail ----------------------------------------------------- */
+// Respond opens with a question: which incident does this belong to? Nothing is added until the person says so.
+let forIncident = "";
+const incidentLink = (kind, title, at, sev) => esc("http://127.0.0.1:8775/#link?" + new URLSearchParams({ app: "offense", kind, title, url: "http://127.0.0.1:8765/#" + at, sev, incident: forIncident }));
+
 async function openFinding(id) {
   let f;
   try { f = await api(`/findings/${id}`); } catch (e) { toast(e.message, "bad"); return; }
@@ -1096,6 +1159,7 @@ async function openFinding(id) {
       <div class="field"><select class="input" id="revStatus">${Object.entries(REVIEW).map(([k, v]) => `<option value="${k}" ${f.review_status === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       <div class="field"><textarea class="input" id="revNotes" placeholder="Notes: why this is a false positive, remediation owner, ticket number…">${esc(f.review_notes)}</textarea></div>
       <button class="btn btn-primary" data-savereview="${f.id}">Save review</button>
+      <a class="btn" href="${incidentLink("finding", f.title + " on " + f.target, "finding=" + f.id, { critical: 4, high: 3, medium: 2, low: 1 }[f.severity] || 0)}">Add to an incident</a>
       <div class="hint" style="margin-top:8px">Your decision carries forward when a later scan finds the same issue.</div>
     </div>`);
 }
@@ -1159,6 +1223,7 @@ async function openNewScan(prefill = "") {
             <div class="field"><label>Requests / second</label><input class="input" type="number" id="o-nuclei-rate" value="150" min="1" max="1000"></div>
             <div class="field"><label>Template concurrency</label><input class="input" type="number" id="o-nuclei-conc" value="50" min="1" max="200"></div>
           </div>
+          <label class="row" style="margin-bottom:8px"><span class="switch"><input type="checkbox" id="o-nuclei-crawled"><span></span></span><span>Test every folder found, not only each site's start page (much slower)</span></label>
           <label class="row"><span class="switch"><input type="checkbox" id="o-nuclei-intrusive"><span></span></span><span>Include intrusive templates (dos, fuzz, intrusive, bruteforce)</span></label>
           <div class="warn-box" id="intrusiveAck" style="display:none"><label class="check"><input type="checkbox" id="o-nuclei-ack"> I have explicit permission for intrusive testing, and I accept the risk of service disruption or account lockouts.</label></div>
         </div>
@@ -1174,6 +1239,11 @@ async function openNewScan(prefill = "") {
         </div>
         <div class="opt-group" data-for="subfinder"><h5>subfinder</h5>
           <label class="row"><span class="switch"><input type="checkbox" id="o-subfinder-all"><span></span></span><span>Use every source (slower, more thorough)</span></label>
+        </div>
+        <div class="opt-group" data-for="zap"><h5>OWASP ZAP</h5>
+          <div class="cell-sub" style="margin-bottom:8px">Active-scans the forms and parameters the crawler found for flaws in the site's own code (SQL injection, cross-site scripting). This sends attack traffic, so it needs the acknowledgement below. Give it a login above to reach pages behind a sign-in.</div>
+          <div class="field"><label>Time budget (minutes)</label><input class="input" type="number" id="o-zap-scanmin" value="10" min="1" max="120"></div>
+          <div class="warn-box"><label class="check"><input type="checkbox" id="o-zap-ack"> I have explicit permission for intrusive testing, and I accept the risk of service disruption or changed data.</label></div>
         </div>
       </details>
       <details class="opts"><summary>Authenticated testing</summary>
@@ -1204,12 +1274,14 @@ async function openNewScan(prefill = "") {
     const options = {
       nmap: { ports: $("#o-nmap-ports").value.trim(), top_ports: Number($("#o-nmap-top").value) || 1000, timing: $("#o-nmap-timing").value, service_detection: $("#o-nmap-sv").checked },
       httpx: { ports: $("#o-httpx-ports").value.trim() },
-      nuclei: { severities: [...nsev], tags: $("#o-nuclei-tags").value.trim(), rate_limit: Number($("#o-nuclei-rate").value) || 150, concurrency: Number($("#o-nuclei-conc").value) || 50, include_intrusive: $("#o-nuclei-intrusive").checked },
+      nuclei: { severities: [...nsev], tags: $("#o-nuclei-tags").value.trim(), rate_limit: Number($("#o-nuclei-rate").value) || 150, concurrency: Number($("#o-nuclei-conc").value) || 50, include_intrusive: $("#o-nuclei-intrusive").checked, scan_crawled: $("#o-nuclei-crawled").checked },
       ffuf: { threads: Number($("#o-ffuf-threads").value) || 40, rate: Number($("#o-ffuf-rate").value), extensions: $("#o-ffuf-ext").value.trim(), wordlist: $("#o-ffuf-wordlist").value.trim() },
       subfinder: { all_sources: $("#o-subfinder-all").checked },
+      zap: { max_scan_minutes: Number($("#o-zap-scanmin").value) || 10 },
     };
     if (auth) options.auth = auth;
-    return { target: $("#scanTarget").value.trim(), engines: [...chosen], acknowledge_intrusive: $("#o-nuclei-ack").checked, options };
+    const ack = $("#o-nuclei-ack").checked || $("#o-zap-ack").checked;
+    return { target: $("#scanTarget").value.trim(), engines: [...chosen], acknowledge_intrusive: ack, options };
   };
 
   let timer = null, seq = 0;
@@ -1349,7 +1421,8 @@ function connectStream() {
   const es = new EventSource("/api/stream");
   es.addEventListener("scans", ev => { try { onScans(JSON.parse(ev.data)); } catch (e) { /* ignore */ } });
   es.onerror = () => { setHealthRow(false, "Reconnecting to Elucetic…"); };
-  es.onopen = () => checkHealth();
+  let again = false; // the first time, boot asks
+  es.onopen = () => { if (again) checkHealth(); again = true; };
 }
 
 function setHealthRow(ok, text) {
@@ -1463,7 +1536,7 @@ document.addEventListener("click", async e => {
   const exploitStop = t.closest("[data-exploitstop]");
   if (exploitStop) {
     exploitStop.disabled = true;
-    try { await api(`/exploit/runs/${exploitStop.dataset.exploitstop}/stop`, { method: "POST" }); toast("Stopping action…"); await LOAD.exploit(); }
+    try { const r = await api(`/exploit/runs/${exploitStop.dataset.exploitstop}/stop`, { method: "POST" }); toast(r && !ACTIVE.includes(r.status) ? "Action stopped." : "Stopping action…"); await LOAD.exploit(); }
     catch (err) { toast(err.message, "bad"); }
     return;
   }
@@ -1471,14 +1544,13 @@ document.addEventListener("click", async e => {
   // letting go outside it must not throw the form away.
   if (t.closest("[data-close]") || (t.id === "modalBackdrop" && pressedOn === t)) return closeModal();
   if (t.closest("[data-closedrawer]") || (t.id === "drawerBackdrop" && pressedOn === t)) return closeDrawer();
-  if (t.closest("#themeToggle")) return toggleTheme();
   if (t.closest("#refreshTools")) { Object.assign(state, { engines: [] }); renderTools(); await loadEngines(); return renderTools(); }
 
   const stop = t.closest("[data-stop]");
   if (stop) {
     e.stopPropagation();
     stop.disabled = true;
-    try { await api(`/scans/${stop.dataset.stop}/stop`, { method: "POST" }); toast("Stopping scan…"); } catch (err) { toast(err.message, "bad"); }
+    try { const r = await api(`/scans/${stop.dataset.stop}/stop`, { method: "POST" }); toast(r && !ACTIVE.includes(r.status) ? "Scan stopped." : "Stopping scan…"); } catch (err) { toast(err.message, "bad"); }
     return;
   }
   const rescan = t.closest("[data-rescan]");
@@ -1608,24 +1680,28 @@ document.addEventListener("keydown", e => {
   }
 });
 
-function toggleTheme() {
-  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("elucetic-theme", next); } catch (e) { /* private mode */ }
-  syncThemeButton();
+
+/* ---- links from the other apps ------------------------------------------ */
+// #finding=..., #scan=... from an incident, #newscan?incident=... to scan because of one.
+function follow() {
+  const h = location.hash.slice(1); if (!h) return;
+  history.replaceState(null, "", location.pathname);
+  const m = /^(finding|scan)=([\w-]{1,64})$/.exec(h);
+  if (m) { go(m[1] === "scan" ? "scans" : "findings"); (m[1] === "scan" ? openScan(m[2]) : openFinding(m[2])).catch(e => toast(e.message, "bad")); }
+  else if (h.startsWith("newscan?")) {
+    const p = new URLSearchParams(h.slice(8)); forIncident = (/^(INC|PRAC)-\d+-\d+$/.exec(p.get("incident") || "") || [""])[0];
+    openNewScan(); if (forIncident) toast(`For ${forIncident}. When the scan is done, open it and choose "Add to an incident".`);
+  } else if (PAGES.some(p => p.id === h)) go(h);
 }
-function syncThemeButton() {
-  const light = document.documentElement.dataset.theme === "light";
-  $("#themeToggle").innerHTML = `${light ? ICON.moon : ICON.sun}<span>${light ? "Dark theme" : "Light theme"}</span>`;
-}
+window.addEventListener("hashchange", follow);
 
 /* ---- boot --------------------------------------------------------------- */
 (async function boot() {
-  syncThemeButton();
   renderNav();
   go("dashboard");
-  loadEngines().catch(() => {});
+  loadEngines().then(() => { if (state.page === "scans") renderScans(); }).catch(() => {}); // the tools have their real names now
   connectStream();
   checkHealth();
   setInterval(checkHealth, 15000);
+  follow();
 })();

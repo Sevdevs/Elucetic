@@ -236,8 +236,8 @@ textarea.input { resize: vertical; min-height: 70px; }
 
 /* progress */
 .progress { height: 6px; border-radius: 6px; background: var(--surface-3); overflow: hidden; position: relative; }
-.progress > i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #5c38f0, #9b82ff); transition: width 0.6s var(--ease); }
-.progress.live > i { background-size: 200% 100%; background-image: linear-gradient(90deg, #5c38f0, #9b82ff, #5c38f0); animation: flow 1.6s linear infinite; }
+.progress > i { display: block; height: 100%; border-radius: 6px; background: var(--primary); transition: width 0.6s var(--ease); }
+.progress.live > i { background-size: 200% 100%; background-image: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 45%, var(--surface)), var(--primary)); animation: flow 1.6s linear infinite; }
 .progress.done > i { background: var(--success); }
 .progress.bad > i { background: var(--danger); }
 .progress.warn > i { background: var(--warning); }
@@ -442,13 +442,13 @@ details.opts[open] summary::before { transform: rotate(90deg); }
 /* ---- exploitability priority (2.12) ------------------------------------- */
 .tier { font-weight: 700; letter-spacing: .01em; }
 .tier-P1 { color: var(--danger); background: color-mix(in srgb, var(--danger) 15%, transparent); }
-.tier-P2 { color: #f28b3b; background: color-mix(in srgb, #f28b3b 15%, transparent); }
+.tier-P2 { color: var(--sev-high); background: color-mix(in srgb, var(--sev-high) 15%, transparent); }
 .tier-P3 { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
 .tier-P4 { color: var(--text-weak); background: var(--surface-3); }
 .sig { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
   color: var(--text-weak); background: var(--surface-3); white-space: nowrap; }
 .sig-exploit { color: var(--danger); background: color-mix(in srgb, var(--danger) 13%, transparent); }
-.sig-kev { color: #f28b3b; background: color-mix(in srgb, #f28b3b 13%, transparent); }
+.sig-kev { color: var(--sev-high); background: color-mix(in srgb, var(--sev-high) 13%, transparent); }
 .sig-verified { color: var(--info); background: color-mix(in srgb, var(--info) 13%, transparent); }
 .badge.owasp { background: color-mix(in srgb, var(--info) 14%, transparent); color: var(--info); font-variant-numeric: tabular-nums; }
 .badge.popia-dot { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); margin-left: 4px; }
@@ -473,3 +473,25 @@ ul.why { margin: 8px 0 0; padding-left: 18px; color: var(--text-weak); font-size
 a.brand { color: inherit; text-decoration: none; border-radius: 10px; }
 a.brand:hover .brand-mark { filter: brightness(1.12); }
 a.nav-item { text-decoration: none; }
+
+/* problems tab */
+.problem { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+.problem > summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.problem > summary::-webkit-details-marker { display: none; }
+.problem > summary:hover { background: var(--surface-2); border-radius: 10px; }
+.problem .grow { flex: 1; min-width: 0; }
+.problem .cell-sub { display: block; overflow-wrap: anywhere; }
+.problem .kv { padding: 4px 14px 0; line-height: 1.5; }
+.cover { padding: 4px 0 8px; }
+.cover > div { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.cover > div:last-child { border-bottom: 0; }
+.cover span { font-weight: 600; font-size: 12px; }
+.cover p { grid-column: 1 / -1; margin: 0; color: var(--text-weak); overflow-wrap: anywhere; }
+
+/* every tool of a scan as a bar */
+.card.now { margin-bottom: 14px; } .gantt { margin: 4px 0 14px; }
+.gantt > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) 150px; gap: 14px; align-items: center; min-height: 30px; } .gantt b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt .lane { position: relative; height: 15px; background: linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 12.5% 100%; } .gantt i { position: absolute; top: 0; height: 15px; border-radius: 3px; background: var(--line-1); box-sizing: border-box; }
+.gantt .running { background: var(--need); } .gantt .pending { background: none; border: 1.5px dashed var(--border-strong); } .gantt .bad { background: var(--danger); } .gantt :is(.skipped, .stopped) { background: var(--surface-3); }
+.gantt .say { font-size: 14px; color: var(--text-weak); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gantt .axis { min-height: 20px; } .gantt .axis .lane { background: none; } .gantt small { position: absolute; font-size: 13px; color: var(--text-weak); white-space: nowrap; } .gantt small + small { transform: translateX(-100%); }
+@media (max-width: 760px) { .gantt > div { grid-template-columns: 74px minmax(0, 1fr) 84px; gap: 8px; } }
