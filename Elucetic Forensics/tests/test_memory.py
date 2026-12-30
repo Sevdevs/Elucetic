@@ -173,10 +173,10 @@ def test_case_report_contains_everything_and_its_anchor_verifies(app_client, cas
 # ---- rule units -------------------------------------------------------------
 
 def test_name_distance():
-    assert rules._osa("scvhost.exe", "svchost.exe") == 1
-    assert rules._osa("lsas.exe", "lsass.exe") == 1
-    assert rules._osa("svch0st.exe", "svchost.exe") == 1
-    assert rules._osa("iexplore.exe", "explorer.exe") > 1
+    assert rules.one_apart("scvhost.exe", "svchost.exe")
+    assert rules.one_apart("lsas.exe", "lsass.exe")
+    assert rules.one_apart("svch0st.exe", "svchost.exe")
+    assert not rules.one_apart("iexplore.exe", "explorer.exe")
 
 
 def test_path_normalisation():

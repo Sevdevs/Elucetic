@@ -128,7 +128,7 @@ def test_analysing_with_the_drive_unplugged_says_so(app_client, case, external):
 
 def test_a_file_still_being_written_is_not_sealed(app_client, case, inbox, monkeypatch):
     name = put(inbox, f"growing-{case['id']}.bin", b"q" * 5000)
-    monkeypatch.setattr(ev_mod, "CHUNK", 1000)
+    monkeypatch.setattr(ev_mod.hashing, "BLOCK", 1000)
     monkeypatch.setattr(ev_mod, "_PROGRESS_EVERY", 5000)
     real = ev_mod.jobs.progress
 
@@ -152,7 +152,7 @@ def test_a_file_still_being_written_is_not_sealed(app_client, case, inbox, monke
 
 def test_copy_stops_when_the_store_fills_up(app_client, case, inbox, monkeypatch):
     name = put(inbox, f"full-{case['id']}.bin", b"q" * 50_000)
-    monkeypatch.setattr(ev_mod, "CHUNK", 1000)
+    monkeypatch.setattr(ev_mod.hashing, "BLOCK", 1000)
     monkeypatch.setattr(ev_mod, "_PROGRESS_EVERY", 1000)
     free = iter([10**9] + [5] * 3 + [0] * 100)
     monkeypatch.setattr(ev_mod, "store_free", lambda: next(free))
