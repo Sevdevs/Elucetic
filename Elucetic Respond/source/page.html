@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elucetic Respond</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0yIDAgMTIyIDEyMiIgZmlsbD0iIzliODBmZiI+PHBhdGggZD0iTTE3LjAgODguNUwxNi44IDg0LjNMMTYuOCA4MC4xTDE2LjggNzUuOUwxNi44IDcxLjhMMTcuMCA2Ny43TDE3LjIgNjMuNkwxNy41IDU5LjVMMTcuOSA1NS40TDE4LjMgNTEuNEwxOC44IDQ3LjRMMTkuMyA0My4zTDE5LjkgMzkuM0wyMC42IDM1LjNMMjEuNCAzMS4zQTcuNSA3LjUgMCAwIDAgNi42IDI4LjdMNi4wIDMzLjJMNS42IDM3LjZMNS4zIDQyLjBMNS4yIDQ2LjRMNS4xIDUwLjhMNS4yIDU1LjFMNS41IDU5LjVMNS45IDYzLjlMNi40IDY4LjJMNy4xIDcyLjVMNy45IDc2LjhMOC44IDgxLjFMOS45IDg1LjNMMTEuMCA4OS41QTMuMCAzLjAgMCAwIDAgMTcuMCA4OC41WiIvPjxwYXRoIGQ9Ik0yNy4wIDkxLjdMMjkuMCA4Ni4xTDMxLjAgODAuNUwzMy4xIDc1LjBMMzUuMyA2OS42TDM3LjYgNjQuMkw0MC4wIDU4LjlMNDIuNCA1My42TDQ1LjAgNDguNEw0Ny43IDQzLjJMNTAuNCAzOC4xTDUzLjMgMzMuMUw1Ni4yIDI4LjBMNTkuMiAyMy4xTDYyLjMgMTguMkE4LjIgOC4yIDAgMCAwIDQ4LjEgOS45TDQ1LjMgMTUuM0w0Mi42IDIwLjlMNDAuMSAyNi40TDM3LjcgMzIuMEwzNS40IDM3LjdMMzMuMyA0My40TDMxLjMgNDkuMUwyOS41IDU0LjlMMjcuNyA2MC43TDI2LjIgNjYuNUwyNC43IDcyLjRMMjMuNCA3OC4zTDIyLjIgODQuM0wyMS4yIDkwLjNBMy4wIDMuMCAwIDAgMCAyNy4wIDkxLjdaIi8+PHBhdGggZD0iTTM1LjIgOTguM0wzOS4zIDkzLjRMNDMuNSA4OC41TDQ3LjggODMuOEw1Mi4yIDc5LjJMNTYuNyA3NC43TDYxLjIgNzAuM0w2NS44IDY1LjlMNzAuNSA2MS43TDc1LjMgNTcuNkw4MC4xIDUzLjZMODUuMSA0OS43TDkwLjEgNDUuOUw5NS4yIDQyLjJMMTAwLjQgMzguNkE4LjUgOC41IDAgMCAwIDkwLjEgMjUuMUw4NS4xIDI5LjRMODAuMSAzMy45TDc1LjMgMzguNEw3MC42IDQzLjFMNjYuMCA0Ny44TDYxLjUgNTIuN0w1Ny4yIDU3LjZMNTMuMCA2Mi42TDQ4LjkgNjcuOEw0NC45IDczLjBMNDEuMSA3OC4zTDM3LjQgODMuOEwzMy44IDg5LjNMMzAuMyA5NC45QTMuMCAzLjAgMCAwIDAgMzUuMiA5OC4zWiIvPjxwYXRoIGQ9Ik00MC4yIDEwNy4wTDQ1LjEgMTA0LjNMNTAuMSAxMDEuNkw1NS4xIDk5LjFMNjAuMSA5Ni43TDY1LjEgOTQuNEw3MC4yIDkyLjJMNzUuMyA5MC4yTDgwLjUgODguMkw4NS43IDg2LjRMOTAuOSA4NC44TDk2LjIgODMuMkwxMDEuNSA4MS43TDEwNi44IDgwLjRMMTEyLjIgNzkuMkE4LjIgOC4yIDAgMCAwIDEwNy45IDYzLjJMMTAyLjMgNjUuMUw5Ni44IDY3LjFMOTEuMyA2OS4zTDg1LjkgNzEuNUw4MC42IDc0LjBMNzUuNCA3Ni42TDcwLjMgNzkuM0w2NS4yIDgyLjFMNjAuMiA4NS4xTDU1LjQgODguM0w1MC42IDkxLjVMNDUuOSA5NC45TDQxLjMgOTguNUwzNi43IDEwMi4xQTMuMCAzLjAgMCAwIDAgNDAuMiAxMDcuMFoiLz48cGF0aCBkPSJNNDEuNyAxMTcuMEw0NS45IDExNi40TDUwLjEgMTE2LjBMNTQuMiAxMTUuNkw1OC4zIDExNS4zTDYyLjQgMTE1LjJMNjYuNSAxMTUuMUw3MC42IDExNS4xTDc0LjYgMTE1LjFMNzguNyAxMTUuM0w4Mi43IDExNS42TDg2LjcgMTE1LjlMOTAuNyAxMTYuM0w5NC44IDExNi44TDk4LjggMTE3LjRBNy41IDcuNSAwIDAgMCAxMDAuOCAxMDIuNkw5Ni4zIDEwMi4yTDkxLjggMTAxLjlMODcuNCAxMDEuOEw4Mi45IDEwMS45TDc4LjUgMTAyLjFMNzQuMSAxMDIuNUw2OS43IDEwMy4xTDY1LjQgMTAzLjhMNjEuMSAxMDQuNkw1Ni44IDEwNS43TDUyLjYgMTA2LjhMNDguNCAxMDguMUw0NC4yIDEwOS42TDQwLjEgMTExLjJBMy4wIDMuMCAwIDAgMCA0MS43IDExNy4wWiIvPjwvc3ZnPg==">
+<script nonce="{{NONCE}}" src="/shell/look.js"></script>
+<link rel="stylesheet" href="/shell/shell.css">
+<script nonce="{{NONCE}}" src="/shell/shell.js"></script>
+<style>
+  :root { /* this page's names for the shared colours */
+    --panel: var(--surface); --panel2: var(--surface-2); --line: var(--border); --weak: var(--text-weak); --hint: var(--text-weak); --brand: var(--primary); --ring: var(--primary);
+    --ok: var(--success); --bad: var(--danger); --wait: var(--warning); --s1: var(--sev-low); --s2: var(--sev-medium); --s3: var(--sev-high); --s4: var(--sev-critical);
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  .grow { flex: 1; }
+  input, select, textarea { font: inherit; font-size: 14px; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; outline: none; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; }
+  label.f { display: block; font-size: 13px; color: var(--weak); margin: 14px 0 5px; font-weight: 500; }
+  label.f + input, label.f + select { width: 100%; }
+  .mono { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+  .hint { color: var(--hint); font-size: 13px; }
+  .err { color: var(--danger); font-size: 13px; min-height: 20px; margin-top: 8px; }
+  .note { border: 1px solid color-mix(in srgb, var(--wait) 45%, transparent); background: color-mix(in srgb, var(--wait) 9%, transparent); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px;
+    display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .note > div { flex: 1 1 320px; }
+
+  #view > * { max-width: 1180px; }
+  .cols { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 16px; align-items: start; }
+
+
+  .sev { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; color: var(--on-sev); background: var(--s1); white-space: nowrap; }
+  .sev.s2 { background: var(--s2); } .sev.s3 { background: var(--s3); } .sev.s4 { background: var(--s4); }
+  .alert { display: grid; grid-template-columns: 74px minmax(0,1fr) auto; gap: 14px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 6px; cursor: pointer; }
+  .alert .sev { justify-self: start; }
+  .alert:first-child { border-top: 0; } .alert:hover { background: var(--surface-2); }
+  .alert b { display: block; font-weight: 600; overflow-wrap: anywhere; } .alert small { color: var(--weak); font-size: 13px; } .alert time { color: var(--hint); font-size: 13px; white-space: nowrap; text-align: right; }
+  .alert.closed b { color: var(--weak); font-weight: 500; }
+
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+
+  .check { display: flex; gap: 11px; align-items: flex-start; margin: 10px 0; cursor: pointer; }
+  .fields { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; } .fields label.f { margin-top: 0; } .fields input { width: 120px; }
+
+  dialog { padding: 0; width: min(760px, calc(100% - 30px)); }
+  .dlg { padding: 22px 24px 20px; max-height: 88vh; overflow: auto; } .dlg h2 { font-size: 20px; margin: 8px 0 6px; line-height: 1.3; overflow-wrap: anywhere; } .dlg p { margin: 8px 0; color: var(--weak); }
+  .dlg h3 { font-size: 14px; margin: 18px 0 4px; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; } .actions .left { margin-right: auto; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 11px 18px; opacity: 0; transition: opacity .2s; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.35); z-index: 60; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+  .row { display: grid; grid-template-columns: 78px minmax(0,1fr) 104px 128px 132px 110px; gap: 14px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 13px 6px; cursor: pointer; }
+  .row:first-of-type { border-top: 0; } .row:hover { background: var(--surface-2); } .row b { display: block; font-weight: 600; overflow-wrap: anywhere; } .row small, .row time { color: var(--weak); font-size: 13px; } .row .sev { justify-self: start; } .row time { text-align: right; white-space: nowrap; } .row .own { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row .own.none { color: var(--text-hint); } .row .clk { font-size: 13px; color: var(--weak); }
+  .prog { font-size: 12.5px; color: var(--weak); } .prog i { display: block; height: 5px; border-radius: 9px; background: var(--surface-3); margin-top: 4px; overflow: hidden; } .prog i::before { content: ""; display: block; height: 100%; width: var(--v); background: var(--primary); border-radius: 9px; }
+  .st { justify-self: start; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--surface-3); color: var(--text); white-space: nowrap; } .st.new { background: #ffb454; color: #2c1400; } .st.waiting, .st.closed { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--weak); }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; } .tabs button { font: 600 14px var(--font); border: 0; background: none; color: var(--weak); padding: 8px 14px; border-radius: 10px; cursor: pointer; } .tabs button[aria-selected=true] { background: var(--panel); color: var(--text); } .tabs small { font-weight: 500; color: var(--text-hint); margin-left: 4px; }
+  .casebar { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0; padding: 0; margin-bottom: 16px; } .casebar > div { padding: 14px 20px 16px; box-shadow: inset 1px 0 0 var(--line); } .casebar > div:first-child { box-shadow: none; } .casebar label, .casebar .lb { display: block; font-size: 13px; color: var(--weak); margin-bottom: 5px; font-weight: 500; } .casebar select { width: 100%; font-weight: 600; } .casebar .big { font: 650 19px/1.25 var(--head); padding-top: 5px; } .casebar .need { background: var(--need); border-radius: 18px; } .casebar .need * { color: var(--need-ink); } .casebar .btn { margin-top: 6px; }
+  .lk { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding: 9px 0; } .lk:first-of-type { border-top: 0; } .lk a { font-weight: 600; color: var(--text); overflow-wrap: anywhere; } .lk small { display: block; color: var(--weak); font-size: 13px; } .lkto { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .grid4 { display: grid; grid-template-columns: 110px repeat(2, minmax(0,1fr)); gap: 8px 12px; align-items: center; max-width: 560px; } .grid4 span.h { font-size: 13px; color: var(--weak); } .grid4 > div { display: flex; gap: 6px; } .grid4 input { width: 80px; }
+  .people { width: 100%; border-collapse: collapse; } .people th { text-align: left; font-size: 13px; color: var(--weak); font-weight: 500; padding: 4px 12px 7px 0; } .people td { border-top: 1px solid var(--line); padding: 9px 12px 9px 0; } .people .r { text-align: right; }
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--weak); white-space: nowrap; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; } .cards .panel { margin: 0; display: flex; flex-direction: column; } .cards p { color: var(--weak); flex: 1; margin: 6px 0 14px; } .cards h3 { margin: 8px 0 0; font-size: 16px; } .cards .btn { align-self: flex-start; }
+  .cards.law p { flex: none; margin: 4px 0; }
+  .cards.inner .panel { background: var(--surface-2); }
+  .cols.inc { grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); }
+  body .panel.casebar { padding: 0; margin-bottom: 14px; overflow: hidden; } .casebar .big { font-weight: 500 !important; }
+  .steps { margin-bottom: 14px; } .steps > header { display: flex; align-items: center; margin-bottom: 8px; } .steps > header h2 { flex: 1; margin: 0; font-size: 17px; } .board { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px; align-items: start; } .board h3 { display: flex; margin: 0 0 10px; padding-bottom: 7px; border-bottom: 2px solid var(--line); font-size: 15px; } .board h3 span { margin-left: auto; font-weight: 400; color: var(--weak); } .board .now h3 { border-color: var(--primary); } .board ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .task { display: grid; grid-template-columns: 18px minmax(0,1fr); gap: 10px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); align-items: start; } .task input { width: 17px; height: 17px; accent-color: var(--primary); margin: 2px 0 0; } .task label { cursor: pointer; font-weight: 500; overflow-wrap: anywhere; } .task p { margin: 3px 0 0; color: var(--weak); font-size: 14px; } .task small { display: block; color: var(--weak); font-size: 14px; margin-top: 5px; } .task small:empty { display: none; }
+  .task:is(.done, .skipped) { background: none; } .task:is(.done, .skipped) label { color: var(--weak); font-weight: 400; } .task.skipped label { text-decoration: line-through; } .task:is(.done, .skipped) p, .nowhy .task p { display: none; } .task.next { background: var(--need); border-color: var(--need); color: var(--need-ink); } .task.next :is(p, small) { color: inherit; } .task.next input { accent-color: var(--need-ink); } body .task .btn { margin-top: 8px; } body .task.next .btn { border-color: currentColor; color: inherit; background: none; }
+  @media (max-width: 1240px) { .board { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } }
+  .addline { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; } .addline input { flex: 1 1 180px; }
+  .tl { position: relative; padding: 0 0 14px 18px; border-left: 2px solid var(--line); margin-left: 5px; } .tl::before { content: ""; position: absolute; left: -6px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--viz-0); } .tl.note::before { background: var(--primary); } .tl.log::before { background: var(--viz-3); } .tl p { margin: 1px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; } .tl.change p { color: var(--weak); } .tl.log p { font: 12.5px var(--mono); } .tl small { color: var(--hint); } .tl:last-child { padding-bottom: 0; }
+  .clue { display: flex; gap: 10px; align-items: baseline; border-top: 1px solid var(--line); padding: 7px 0; } .clue .mono { flex: 1; } .clue:first-child { border: 0; }
+  .panel textarea, .panel .full { width: 100%; } .panel label.f:first-of-type { margin-top: 0; } .checks { display: flex; flex-wrap: wrap; gap: 4px 16px; } .checks label { display: flex; gap: 7px; align-items: center; } .checks input { accent-color: var(--primary); }
+  .law { font-size: 13.5px; } .law h3 { font-size: 14px; margin: 14px 0 2px; } .law p { margin: 2px 0; color: var(--weak); } a { color: var(--primary-text); } .late { color: var(--danger); font-weight: 600; } .soon { color: var(--warning); font-weight: 600; }
+  #paper { display: none; }
+  @media (max-width: 900px) { .cols, .cols.inc { grid-template-columns: minmax(0,1fr); } .row { grid-template-columns: 78px minmax(0,1fr); gap: 4px 14px; } .row > :not(.sev) { grid-column: 2; text-align: left; } .casebar { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .casebar > div:nth-child(odd) { box-shadow: none; } .phases span { font-size: 11.5px; } .task .btn { visibility: visible; } }
+  @media print {
+    @page { margin: 18mm; } html, body { height: auto; overflow: visible; background: #fff !important; color: #000; } body > :not(#paper) { display: none !important; }
+    #paper { display: block; font-size: 11pt; line-height: 1.45; } #paper h1 { font-size: 20pt; margin: 0 0 4pt; } #paper h2 { font-size: 13pt; margin: 16pt 0 5pt; border-bottom: 1px solid #999; padding-bottom: 3pt; break-after: avoid; } #paper table { width: 100%; border-collapse: collapse; } #paper td, #paper th { text-align: left; vertical-align: top; padding: 4pt 8pt 4pt 0; border-bottom: 1px solid #ddd; overflow-wrap: anywhere; } #paper tr { break-inside: avoid; } #paper p { white-space: pre-wrap; margin: 4pt 0; } #paper .foot { color: #555; font-size: 9pt; margin-top: 18pt; }
+  }
+</style>
+<link rel="stylesheet" href="/shell/look.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar"></aside>
+  <main class="main">
+    <header class="topbar"></header>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="paper"></div>
+<div class="toast" id="toast" role="status"></div>
+<script nonce="{{NONCE}}">
+"use strict";
+const TOKEN = "{{TOKEN}}";
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const VIEWS = [{ id: "dashboard", label: "Overview" }, { section: "Respond" }, { id: "incidents", label: "Incidents" }, { id: "countries", label: "Who to tell", icon: "world" }, { section: "Training" }, { id: "practice", label: "Practice" },
+  { section: "Configuration" }, { id: "settings", label: "Settings" }];
+const { ICON, page, stat } = Shell;
+Shell.start("Respond", "New incident", 'data-do="new"');
+const SEV = ["", "Low", "Medium", "High", "Critical"], PHASE = { understand: "Understand", contain: "Contain", remove: "Remove", recover: "Recover", learn: "Learn" };
+const PHASE_WHY = { understand: "What happened, and how far does it reach?", contain: "Stop it getting worse.", remove: "Take away the cause.", recover: "Back to normal, safely.", learn: "So it doesn't happen again." };
+let S = null, I = null, broken = 0, view = "dashboard", shown = "", showWhy = true;
+try { showWhy = localStorage.getItem("respond-why") !== "no"; } catch (e) {}
+
+async function api(path, body) {
+  const o = { headers: { "X-Token": TOKEN }, cache: "no-store" };
+  if (body) { o.method = "POST"; o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+  const r = await fetch(path, o);
+  if (r.status === 403) { location.reload(); throw new Error("reloading"); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+function toast(m, ms = 3500) { const t = $("#toast"); t.textContent = m.charAt(0).toUpperCase() + m.slice(1); t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), ms); }
+function openDialog(h) { $("#dlgBody").innerHTML = h; const d = $("#dlg"); if (!d.open) d.showModal(); }
+function closeDialog() { if ($("#dlg").open) $("#dlg").close(); }
+$("#dlg").addEventListener("close", () => { $("#dlgBody").innerHTML = ""; });
+const sev = n => `<span class="sev s${n | 0}">${SEV[n] || "?"}</span>`;
+const real = t => t && new Date(t).getFullYear() > 2000;
+const exact = t => { const d = new Date(t); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + ", " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
+function ago(t) { const s = (Date.now() - new Date(t)) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : exact(t); }
+function span(ms) { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + " min" : m < 5760 ? Math.floor(m / 60) + " h " + m % 60 + " min" : Math.floor(m / 1440) + " days"; }
+const typeName = id => (S.types.find(t => t.id === id) || {}).name || "";
+const country = id => S.countries.find(c => c.id === id);
+const phaseNow = tasks => Object.keys(PHASE).find(p => tasks.some(t => t.phase === p && t.state === "open")) || "";
+
+function draw(html) {
+  if (html === shown) return;
+  const a = document.activeElement, id = a && a.id, typing = a && /INPUT|TEXTAREA/.test(a.tagName) && a.type !== "checkbox" && $("#view").contains(a);
+  if (typing && a.value !== a.defaultValue) return; // never throw away what is being typed
+  const top = $("#view").scrollTop, drafts = [...document.querySelectorAll("#view textarea[id], #view input[id]:not([type=checkbox])")].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.value]);
+  $("#view").innerHTML = html; shown = html; $("#view").scrollTop = top;
+  for (const [k, v] of drafts) { const x = document.getElementById(k); if (x && !x.disabled) x.value = v; }
+  if (id && $("#" + CSS.escape(id))) $("#" + CSS.escape(id)).focus();
+}
+function render() {
+  if (!S) return;
+  const open = queue().filter(i => i.status === "open");
+  Shell.me(S.who, S.team);
+  Shell.nav(VIEWS.map(v => v.id === "incidents" ? { ...v, count: open.length, hot: open.some(i => i.sev >= 3 || late(i)) } : v), I ? (I.practice && !I.from ? "practice" : "incidents") : view);
+  Shell.status(S.broken && S.broken.length ? "bad" : "ok", S.broken && S.broken.length ? "Some files can't be read" : open.length ? `${open.length} open ${open.length === 1 ? "incident" : "incidents"}` : "No open incidents");
+  if (I) incident(); else ({ dashboard, incidents, practice, countries, settings })[view]();
+}
+// The queue has the real incidents, and practice ones that came out of Watch like a real one would.
+const queue = () => S.incidents.filter(i => !i.practice || i.from);
+const late = i => i.status === "open" && new Date(i.due) < Date.now();
+const mineIs = i => i.lead && i.lead === S.who.name;
+const order = (a, b) => late(b) - late(a) || (b.stage === "new") - (a.stage === "new") || b.sev - a.sev || new Date(a.due) - new Date(b.due);
+const STAGE = { new: "New", active: "Active", waiting: "Waiting", closed: "Closed" };
+function clockText(i) { const m = new Date(i.due) - Date.now(), w = i.due_for === "take" ? "to take it" : "to solve it"; return m < 0 ? `<span class="late">Late by ${span(-m)}</span>` : `<span class="${m < 36e5 ? "soon" : ""}">${span(m)}</span> ${w}`; }
+const row = i => `<button class="row" data-open="${esc(i.id)}">${sev(i.sev)}<span><b>${esc(i.title)}</b><small>${esc(i.id)}, ${esc(typeName(i.type).toLowerCase())}${i.alerts.length > 1 ? `, ${i.alerts.length} alerts` : ""}${i.practice ? ", practice" : ""}</small></span><span class="st ${i.stage}">${STAGE[i.stage]}</span><span class="own ${i.lead ? "" : "none"}">${i.lead ? esc(i.lead) : i.status === "open" ? "Nobody yet" : ""}</span>${i.status === "open" ? `<span class="clk">${clockText(i)}</span>` : `<span class="clk">${i.outcome ? esc(S.outcomes[i.outcome]) : ""}</span>`}<span class="prog">${i.status === "closed" ? "Closed " + ago(i.closed) : PHASE[i.phase] || "All steps done"}${i.status === "closed" ? "" : `<i style="--v:${i.all ? Math.round(i.done / i.all * 100) : 0}%"></i>`}</span></button>`;
+const practiceCard = p => `<div class="panel"><div><span class="tag">${esc(p.level)}</span></div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><button class="btn" data-practice="${esc(p.id)}">Start</button></div>`;
+const unreadable = () => S.broken && S.broken.length ? `<div class="note"><div><b>Some files can't be read:</b> ${S.broken.map(esc).join(", ")}. They are still in the respond-data folder.</div></div>` : "";
+function dashboard() {
+  const all = queue(), open = all.filter(i => i.status === "open").sort(order), free = open.filter(i => !i.lead).length, over = open.filter(late).length, mine = open.filter(mineIs).length, home = country(S.home);
+  const done = all.filter(i => i.status === "closed" && !i.practice), month = done.filter(i => Date.now() - new Date(i.closed) < 30 * 864e5), avg = l => l.length ? span(l.reduce((a, b) => a + b, 0) / l.length) : "";
+  const took = avg(month.map(i => new Date(i.closed) - new Date(i.came)).filter(x => x >= 0)), first = avg(all.filter(i => !i.practice && real(i.taken)).map(i => new Date(i.taken) - new Date(i.came)).filter(x => x >= 0));
+  const need = over || free;
+  page(over ? `${over} ${over === 1 ? "incident is" : "incidents are"} late` : free ? `${free} ${free === 1 ? "incident has" : "incidents have"} no owner` : mine ? `${mine} ${mine === 1 ? "incident is" : "incidents are"} yours` : open.length ? "Everything is in hand" : "All quiet", open.length ? "Pick up where you left off" : "Something went wrong? Open an incident and follow the steps");
+  draw(`<div class="stats">${stat("incidents", "Open", open.length, mine ? `${mine} of them yours` : "In the queue")}${stat("alerts", over ? "Late" : "Without an owner", over || free, over ? "Past their target" : free ? "Waiting for somebody" : "Everything has one", need > 0)}
+    ${stat("clock", "Time to take one", first || "\u2013", "Average, all incidents")}${stat("check", "Time to solve one", took || "\u2013", `${month.length} closed in the last 30 days`)}</div>${unreadable()}
+    <div class="panel"><h2>Work on these first</h2>${open.length ? open.slice(0, 6).map(row).join("") + (open.length > 6 ? `<button class="btn small" data-view="incidents" style="margin-top:10px">See all ${open.length}</button>` : "") : `<div class="empty">${ICON.rules}<b>No open incidents</b>Alerts from Watch can be sent here, or start one with New incident.</div>`}</div>
+    <div class="cols"><div>${S.team.people.length > 1 ? `<div class="panel"><h2>Who has what</h2><table class="people"><tr><th>Name</th><th class="r">Open</th><th class="r">Late</th><th class="r">Closed, 30 days</th></tr>${S.team.people.map(p => `<tr><td>${esc(p.name)}</td><td class="r">${open.filter(i => i.lead === p.name).length}</td><td class="r">${open.filter(i => i.lead === p.name && late(i)).length}</td><td class="r">${month.filter(i => i.lead === p.name).length}</td></tr>`).join("")}</table></div>` : ""}
+      <div class="panel"><h2>Practise on a made-up incident</h2><div class="cards inner">${S.practice.slice(0, 2).map(practiceCard).join("")}</div></div></div>
+    <div class="panel law"><h2>Who to tell${home ? ` in ${esc(home.name)}` : ""}</h2>${home ? lawText(home) : `<p>Choose your country, and its rules for reporting a data breach show here.</p><button class="btn small" data-view="settings" style="margin-top:8px">Choose a country</button>`}</div></div>`);
+}
+let who = "all";
+// In the security centre a list has the chosen one beside it. Only what changed is drawn anew, so typing and ticking go on.
+const soc = () => document.documentElement.dataset.setup === "soc";
+const part = (id, html) => { const e = document.getElementById(id); if (e && e.was !== html) { e.innerHTML = html; e.was = html; } };
+const SEVC = ["", "var(--sev-low)", "var(--sev-medium)", "var(--sev-high)", "var(--sev-critical)"];
+const sevBar = l => `<div class="bar"><div>${[4, 3, 2, 1].map(n => [n, l.filter(x => x.sev === n).length]).filter(x => x[1]).map(([n, c]) => `<i style="flex:${c};--c:${SEVC[n]}"></i>`).join("")}</div>${[4, 3, 2, 1].map(n => `<span style="--c:${SEVC[n]}">${SEV[n]} <b style="display:inline;font-size:inherit">${l.filter(x => x.sev === n).length}</b></span>`).join("")}</div>`;
+const G = { q: "", sev: "", kind: "open", at: "", tick: new Set(), detail: null };
+function incidentGrid() {
+  page("Incidents", "");
+  if (!$("#gq")) draw(`<div class="panel lsum" id="gsum"></div><div class="lcmd"><input type="search" id="gq" placeholder="Search by number, title or owner" aria-label="Search incidents"><select id="gk" aria-label="Which"><option value="open">Open</option><option value="mine">Mine</option><option value="free">Without an owner</option><option value="closed">Closed</option></select><select id="gs" aria-label="Severity"><option value="">Every severity</option>${[4, 3, 2, 1].map(n => `<option value="${n}">${SEV[n]}</option>`).join("")}</select></div><div class="lmd"><div class="panel list" id="glist"></div><aside class="panel" id="gpane"></aside></div>`);
+  $("#gq").value = G.q; $("#gk").value = G.kind; $("#gs").value = G.sev;
+  const all = queue(), open = all.filter(i => i.status === "open").sort(order), w = G.q.trim().toLowerCase();
+  const cut = { open, mine: open.filter(mineIs), free: open.filter(i => !i.lead), closed: all.filter(i => i.status !== "open").sort((a, b) => new Date(b.closed) - new Date(a.closed)) };
+  const l = cut[G.kind].filter(i => (!G.sev || i.sev === +G.sev) && (!w || `${i.id} ${i.title} ${i.lead} ${typeName(i.type)}`.toLowerCase().includes(w)));
+  if (!l.some(i => i.id === G.at)) G.at = l.length ? l[0].id : "";
+  part("gsum", `<div><b>${open.length}</b>Open</div><div><b>${cut.free.length}</b>Without an owner</div><div><b>${open.filter(late).length}</b>Late</div>${sevBar(open)}`);
+  part("glist", l.length ? `<table><thead><tr><th></th><th>Severity</th><th>Number</th><th>Title</th><th>Alerts</th><th>Status</th><th>Owner</th><th>Time left</th></tr></thead><tbody>${l.slice(0, 300).map(i => `<tr data-pick="${esc(i.id)}" class="${i.id === G.at ? "at" : ""}"><td></td><td>${sev(i.sev)}</td><td class="nw">${esc(i.id)}</td><td><button class="t" data-pick="${esc(i.id)}">${esc(i.title)}</button></td><td>${i.alerts.length}</td><td class="nw">${i.status === "closed" ? "Closed" : STAGE[i.stage]}</td><td>${i.lead ? esc(i.lead) : "Nobody yet"}</td><td class="nw">${i.status === "open" ? clockText(i) : ago(i.closed)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">${ICON.rules}<b>${w || G.sev ? "Nothing matches" : "Nothing here"}</b>${w || G.sev ? "Try other words, or every severity." : "Alerts from Watch can be made into an incident, or start one yourself."}</div>`);
+  const i = l.find(x => x.id === G.at), me = S.who, shut = i && i.status === "closed";
+  const owner = !i ? "" : S.can.assign && S.team.people.length > 1 && !shut ? `<select id="gown" aria-label="Owner"><option value="">Nobody yet</option>${i.lead && !S.team.people.some(p => p.name === i.lead) ? `<option value="?" selected>${esc(i.lead)}</option>` : ""}${S.team.people.map(p => `<option value="${esc(p.id)}" ${p.name === i.lead ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : i.lead ? esc(i.lead) : "Nobody yet";
+  part("gpane", !i ? `<p class="hint">Choose an incident to see more of it.</p>` : `<span class="hint">${esc(i.id)}${i.practice ? ", practice" : ""}</span><h2>${esc(i.title)}</h2><dl><dt>Severity</dt><dd>${sev(i.sev)}</dd><dt>Owner</dt><dd>${owner}</dd><dt>Status</dt><dd>${shut ? `Closed${i.outcome ? ", " + esc(S.outcomes[i.outcome]) : ""}` : `<select id="gstage" aria-label="Status">${["new", "active", "waiting"].map(k => `<option value="${k}" ${k === i.stage ? "selected" : ""}>${STAGE[k]}</option>`).join("")}</select>`}</dd>${shut ? "" : `<dt>Time left</dt><dd>${clockText(i)}</dd>`}<dt>Kind</dt><dd>${esc(typeName(i.type))}</dd><dt>Steps</dt><dd>${i.done} of ${i.all} done${shut ? "" : `, now: ${esc((PHASE[i.phase] || "all done").toLowerCase())}`}</dd></dl>
+    ${i.alerts.length ? `<h3>Alerts</h3>${i.alerts.slice(0, 6).map((u, n) => `<p style="margin:4px 0"><a href="${esc(u)}">Alert ${n + 1} in Watch</a></p>`).join("")}` : ""}<p style="margin-top:14px"><button class="btn primary" data-open="${esc(i.id)}">Open incident</button>${!shut && !i.lead ? `<button class="btn" data-gtake="${esc(i.id)}">Take it</button>` : ""}</p>`);
+}
+function incidents() {
+  if (soc()) return incidentGrid();
+  const all = queue(), open = all.filter(i => i.status === "open").sort(order), closed = all.filter(i => i.status !== "open").sort((a, b) => new Date(b.closed) - new Date(a.closed));
+  const cut = { all: open, mine: open.filter(mineIs), free: open.filter(i => !i.lead), closed }, tab = (k, t) => `<button role="tab" aria-selected="${who === k}" data-who="${k}">${t}<small>${cut[k].length}</small></button>`;
+  page("Incidents", "The queue: late ones first, then what nobody has taken yet");
+  const none = { all: "All quiet", mine: "Nothing is yours right now", free: "Everything has an owner", closed: "Nothing closed yet" }[who];
+  draw(`${unreadable()}<div class="tabs" role="tablist">${tab("all", "Open")}${tab("mine", "Mine")}${tab("free", "Without an owner")}${tab("closed", "Closed")}</div><div class="panel">${cut[who].length ? cut[who].map(row).join("") : `<div class="empty">${ICON.rules}<b>${none}</b>${who === "all" ? `New to this? Try a practice incident first. You can't break anything.<br><br><button class="btn" data-view="practice">Practise</button>` : ""}</div>`}</div>`);
+}
+function practice() {
+  const mine = S.incidents.filter(i => i.practice && !i.from);
+  page("Practice", "Made-up incidents with the same steps as real ones. Each step says why it matters");
+  draw(`<div class="cards">${S.practice.map(practiceCard).join("")}</div>
+    ${mine.length ? `<div class="panel" style="margin-top:16px"><h2>Your practice incidents</h2>${mine.map(row).join("")}</div>` : ""}`);
+}
+const lawText = c => `<p>${esc(c.limit)}</p><p>${esc(c.people)}</p><p>${esc(c.how)}</p><p class="hint">${esc(c.law)}. <a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">${esc(c.authority)}</a>. Checked ${new Date(c.checked).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.</p>`;
+function countries() {
+  page("Who to tell", "When personal information was exposed, most countries make you report it");
+  draw(`<p class="hint" style="margin:0 0 16px">A guide to start from, not legal advice: laws change, so read the authority's own page too.</p>
+    <div class="cards law">${S.countries.map(c => `<div class="panel"><h3 style="margin-top:0">${esc(c.name)}</h3>${lawText(c)}</div>`).join("")}</div>`);
+}
+function settings() {
+  if ($("#me")) return;
+  const solo = S.who.id === "me" && S.team.people.length < 2, mins = [["1", "minutes"], ["60", "hours"], ["1440", "days"]], unit = v => v % 1440 === 0 ? 1440 : v % 60 === 0 ? 60 : 1;
+  const t2 = (k, s, v) => `<div><input type="number" min="1" id="${k}${s}" value="${v / unit(v)}" aria-label="${SEV[s]}, ${k === "take" ? "taken" : "solved"} within" ${S.can.targets ? "" : "disabled"}><select id="${k}${s}u" aria-label="Unit" ${S.can.targets ? "" : "disabled"}>${mins.map(([a, b]) => `<option value="${a}" ${+a === unit(v) ? "selected" : ""}>${b}</option>`).join("")}</select></div>`;
+  page("Settings", solo ? "Your name, your country and how fast incidents should be handled" : "Your country and how fast incidents should be handled");
+  draw(`<div class="panel"><form id="setForm" style="max-width:460px">${solo ? `<label class="f" for="me">Your name</label><input id="me" maxlength="60" value="${esc(S.me)}">` : `<input id="me" type="hidden" value="${esc(S.me)}">`}<p class="hint">${solo ? "Written next to everything you add to a timeline. " : `You are working as ${esc(S.who.name)}. `}People and their jobs are set up in <a href="http://127.0.0.1:8760/#people">Elucetic Home</a>.</p>
+    <label class="f" for="home">Your country</label><select id="home"><option value="">Not set</option>${S.countries.map(c => `<option value="${c.id}" ${c.id === S.home ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><p class="hint">New incidents start with this country's reporting rules. An incident can have more than one.</p><div class="err" id="serr"></div><button class="btn primary">Save</button></form></div>
+    <div class="panel"><h2>Targets</h2><p class="hint" style="margin-top:0">How soon somebody should take an incident, and how soon it should be solved. The clock starts when it reaches the queue.</p><form id="targetForm"><div class="grid4"><span></span><span class="h">Taken within</span><span class="h">Solved within</span>${[4, 3, 2, 1].map(n => `<span>${sev(n)}</span>${t2("take", n, S.targets[n].take)}${t2("fix", n, S.targets[n].fix)}`).join("")}</div><div class="err" id="terr"></div>${S.can.targets ? `<button class="btn primary">Save</button>` : `<p class="hint">A manager sets these.</p>`}</form></div>
+    <div class="panel"><h2>About</h2><div class="hint">Elucetic Respond ${esc(S.version)}. Everything stays on this PC. Every line in a timeline is sealed with the one before it, so a line that is edited in the file afterwards shows up. The seal can't stop someone with access to this PC from rewriting the whole file.</div></div>`);
+}
+
+/* ---- one incident ---- */
+function clock(c) {
+  if (!c.hours || I.personal !== "yes") return "";
+  if (!I.tasks.some(t => t.law === c.id && t.state === "open" && t.do.includes("tell the ") && !t.do.endsWith("people affected"))) return `<p>Dealt with.</p>`;
+  const left = new Date(I.found).getTime() + c.hours * 36e5 - Date.now();
+  return left < 0 ? `<p class="late">The ${c.hours} hours are over, by ${span(-left)}. Report anyway, and say why it is late.</p>` : `<p class="${left < 12 * 36e5 ? "soon" : ""}">${span(left)} left to tell the authority, counted from when it was found.</p>`;
+}
+function incident() {
+  const i = I, shut = i.status === "closed", dis = shut ? "disabled" : "", now = phaseNow(i.tasks), phasesIn = Object.keys(PHASE);
+  const area = (f, label, ph) => `<label class="f" for="f-${f}">${label}</label><textarea id="f-${f}" data-field="${f}" placeholder="${esc(ph)}" ${dis}>${esc(i[f])}</textarea>`;
+  const first = shut ? null : i.tasks.find(t => t.phase === now && t.state === "open");
+  const task = t => `<li class="task ${t.state} ${t.law ? "law" : ""} ${t === first ? "next" : ""}"><input type="checkbox" id="t-${t.id}" data-task="${t.id}" ${t.state === "done" ? "checked" : ""} ${dis}><div><label for="t-${t.id}">${esc(t.do)}</label>${t.why ? `<p>${esc(t.why)}</p>` : ""}<small>${t.state !== "open" ? `${t.state === "skipped" ? "Skipped" : "Done"} by ${esc(t.by)}, ${ago(t.at)}` : t === first ? "Do this now" : t.law ? "The law may ask for this" : ""}</small>${shut ? "" : t.state === "open" ? `<button class="btn small" data-skip="${t.id}">Skip</button>` : t.state === "skipped" ? `<button class="btn small" data-unskip="${t.id}">Undo</button>` : ""}</div></li>`;
+  page(i.title, `${i.id}${i.practice ? " · practice" : ""} · found ${exact(i.found)}${real(i.contained) ? ` · contained after ${span(new Date(i.contained) - new Date(i.found))}` : ""}${shut ? ` · closed ${exact(i.closed)}` : ""}`,
+    `<button class="btn" data-do="back">Back</button><button class="btn" data-do="report">Report</button>${i.practice ? `<button class="btn danger" data-do="del">Delete</button>` : ""}${shut ? `<button class="btn" data-do="reopen">Open again</button>` : `<button class="btn primary" data-do="shut">Close incident</button>`}`);
+  draw(`${broken ? `<div class="note"><div><b>The timeline was changed outside Respond.</b> Line ${broken} is not as it was written, so don't rely on this record as proof.</div></div>` : ""}
+    ${i.practice && i.hint ? `<div class="panel"><details><summary>Hint</summary><p style="margin-bottom:0">${esc(i.hint)}</p></details></div>` : ""}
+    <div class="panel casebar">${caseBar(i, shut)}</div>
+    <section class="steps ${showWhy ? "" : "nowhy"}"><header><h2>Steps</h2><button class="btn small" data-do="why">${showWhy ? "Hide the reasons" : "Show the reasons"}</button></header>
+      <div class="board">${phasesIn.map(p => { const ts = i.tasks.filter(t => t.phase === p), done = ts.filter(t => t.state !== "open").length; return `<section class="${p === now ? "now" : ""}"><h3 title="${esc(PHASE_WHY[p])}">${PHASE[p]}<span>${ts.length ? `${done} of ${ts.length}` : "Nothing"}</span></h3><ul>${ts.map(task).join("")}</ul></section>`; }).join("")}</div>
+      ${shut ? "" : `<form class="addline" id="taskForm"><input id="tdo" maxlength="300" placeholder="Add your own step" aria-label="Your own step"><select id="tphase" aria-label="Phase">${phasesIn.map(p => `<option value="${p}" ${p === now ? "selected" : ""}>${PHASE[p]}</option>`).join("")}</select><button class="btn">Add</button></form>`}</section>
+    <div class="cols inc"><div>
+      <div class="panel"><h2>${ICON.clock}Timeline</h2><form id="noteForm" style="margin-bottom:18px"><textarea id="ntext" placeholder="What did you see or do? Write facts, not guesses." aria-label="Note"></textarea><div class="addline" style="margin-top:8px"><input id="nwhen" maxlength="60" placeholder="When it happened, if not now" aria-label="When it happened"><button class="btn primary">Add to timeline</button></div></form>
+        ${i.timeline.slice().reverse().map(l => `<div class="tl ${l.kind}"><small>${l.when ? esc(l.when) + ", added " : ""}${exact(l.t)} · ${esc(l.who)}</small><p>${esc(l.text)}</p></div>`).join("")}</div>
+    </div><div>
+      <div class="panel"><h2>${ICON.report}Facts</h2><label class="f" for="f-type">Kind</label><select class="full" id="f-type" data-field="type" ${dis}>${S.types.map(t => `<option value="${t.id}" ${t.id === i.type ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
+        ${area("summary", "What happened", "In a few sentences, for someone who wasn't there")}${area("affected", "What is affected", "Devices, accounts, people, services")}</div>
+      <div class="panel"><h2>In the other apps</h2>${linksIn(i, shut)}</div>
+      <div class="panel"><h2>Clues</h2><p class="hint" style="margin-top:0">Addresses, links, file hashes and names that point to the attacker.</p>${(i.clues || []).map(c => `<div class="clue"><span class="tag">${esc(c.kind)}</span><span class="mono">${esc(c.v)}</span><a class="btn small" href="${esc(inWatch(`search "${c.v.replace(/["\\\\]/g, "")}"\n| sort by TimeGenerated desc\n| take 200`))}" title="Search every log for it">Search logs</a>${shut ? "" : `<button class="btn small" data-unclue="${esc(c.v)}" aria-label="Remove ${esc(c.v)}">Remove</button>`}</div>`).join("")}${shut ? "" : `<form class="addline" id="clueForm"><input id="cv" maxlength="500" placeholder="203.0.113.50 or a link" aria-label="Clue"><button class="btn">Add</button></form>`}</div>
+      <div class="panel law"><h2>${ICON.world}Who must be told?</h2><label class="f" for="f-personal">Was personal information exposed?</label><select class="full" id="f-personal" data-field="personal" ${dis}><option value="" ${!i.personal ? "selected" : ""}>Not sure yet</option><option value="yes" ${i.personal === "yes" ? "selected" : ""}>Yes, or probably</option><option value="no" ${i.personal === "no" ? "selected" : ""}>No</option></select>
+        ${i.personal === "yes" ? `<label class="f" for="f-people">About how many people</label><input class="full" id="f-people" data-field="people" maxlength="60" value="${esc(i.people)}" ${dis}><label class="f">Where do they live?</label><div class="checks">${S.countries.map(c => `<label><input type="checkbox" data-country="${c.id}" ${(i.countries || []).includes(c.id) ? "checked" : ""} ${dis}>${esc(c.name)}</label>`).join("")}</div>${(i.countries || []).map(country).filter(Boolean).map(c => `<h3>${esc(c.name)}</h3>${clock(c)}${lawText(c)}`).join("")}<p class="hint">A guide, not legal advice. Reporting early with half the facts is usually better than late with all of them.</p>` : `<p class="hint">Names, contact details, ID numbers, health or payment details of real people all count.</p>`}</div>
+      <div class="panel"><h2>${ICON.refresh}Afterwards</h2>${area("cause", "The cause", "What made this possible?")}${area("lessons", "Lessons", "What will change, who does it, and by when?")}</div>
+    </div></div>`);
+}
+const inWatch = q => "http://127.0.0.1:8795/#q=" + encodeURIComponent(q);
+function caseBar(i, shut) {
+  const D = I.x || {}, people = S.team.people.map(p => p.name), me = S.who, dis = shut ? "disabled" : "";
+  const owner = S.can.assign && S.team.people.length > 1 ? `<label for="b-owner">Owner</label><select id="b-owner" ${dis}><option value="">Nobody yet</option>${i.lead && !people.includes(i.lead) ? `<option value="?" selected>${esc(i.lead)}</option>` : ""}${S.team.people.map(p => `<option value="${esc(p.id)}" ${p.name === i.lead ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : `<span class="lb">Owner</span><div class="big">${i.lead ? esc(i.lead) : "Nobody yet"}</div>${shut ? "" : !i.lead ? `<button class="btn small primary" data-do="take">Take it</button>` : i.lead === me.name ? `<button class="btn small" data-do="giveback">Give it back</button>` : ""}`;
+  const c = { ...i, due: D.due, due_for: D.due_for, status: i.status };
+  return `<div>${owner}</div><div><label for="b-stage">Status</label>${shut ? `<div class="big">Closed</div>` : `<select id="b-stage">${["new", "active", "waiting"].map(k => `<option value="${k}" ${k === D.stage ? "selected" : ""}>${STAGE[k]}</option>`).join("")}</select>`}</div>
+    <div><label for="f-sev">Priority</label><select id="f-sev" data-field="sev" ${dis}>${[4, 3, 2, 1].map(n => `<option value="${n}" ${n === i.sev ? "selected" : ""}>P${5 - n}, ${SEV[n].toLowerCase()}</option>`).join("")}</select></div>
+    <div class="${!shut && late(c) ? "need" : ""}"><span class="lb">${shut ? "Outcome" : "Clock"}</span><div class="big">${shut ? esc(S.outcomes[i.outcome || ""]) : clockText(c)}</div></div>`;
+}
+const APP = { watch: "Watch", offense: "Offense", forensics: "Forensics" };
+function linksIn(i, shut) {
+  const l = i.links || [], q = new URLSearchParams({ incident: i.id, title: i.title }), ip = ((i.clues || []).find(c => c.kind === "Address") || {}).v || "", dev = (i.device || "").trim();
+  return `${l.length ? l.map(x => `<div class="lk"><span><a href="${esc(x.url)}">${esc(x.title)}</a><small>${esc(APP[x.app] || x.app)}${x.kind ? ", " + esc(x.kind) : ""}${x.sev ? ", " + SEV[x.sev].toLowerCase() : ""}. Added by ${esc(x.by)}, ${ago(x.at)}</small></span>${shut ? "" : `<button class="btn small" data-unlink="${esc(x.url)}" aria-label="Take out ${esc(x.title)}">Take out</button>`}</div>`).join("") : `<p class="hint" style="margin:0">Alerts, scans and evidence that belong to this incident show here, and go into the report.</p>`}
+    ${shut ? "" : `<div class="lkto"><a class="btn small" href="${esc(inWatch(`WatchLogs\n| where ${dev && !/devices$|^Removed/.test(dev) ? `Computer == ${JSON.stringify(dev)}` : `TimeGenerated > ago(1d)`}\n| where TimeGenerated between (datetime(${new Date(+new Date(i.found) - 36e5).toISOString()}) .. datetime(${new Date(+new Date(i.found) + 36e5).toISOString()}))\n| sort by TimeGenerated asc`))}">Logs around it</a><a class="btn small" href="http://127.0.0.1:8770/#newcase?${esc(q)}">Examine evidence</a><a class="btn small" href="http://127.0.0.1:8765/#newscan?${esc(q)}">Scan for weak spots</a></div>`}`;
+}
+function closeDialogFor() {
+  const i = I, stuck = i.sev >= 3 && (!i.practice || i.from) && !S.can.serious;
+  if (stuck) return openDialog(`<h2>Hand it on</h2><p>As a junior analyst you don't close a high or critical incident. Write down the cause and what you did, then ask a senior analyst or a manager to look at it and close it.</p><div class="actions"><button class="btn primary" data-do="cancel">OK</button></div>`);
+  openDialog(`<h2>Close this incident</h2><form id="closeForm"><label class="f" for="oc">How did it turn out?</label><select id="oc" required><option value="">Choose</option>${["real", "harmless", "false"].map(k => [k, S.outcomes[k]]).map(([k, v]) => `<option value="${k}" ${k === i.outcome ? "selected" : ""}>${esc(v)}</option>`).join("")}</select><label class="f" for="cc">The cause</label><textarea id="cc" placeholder="What made this possible? &quot;Unknown&quot; is an answer too." required>${esc(i.cause)}</textarea><div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Close incident</button></div></form>`);
+}
+// Another app sends something over: http://127.0.0.1:8775/#link?app=...&title=...&url=... The person decides where it goes.
+function linkDialog(p) {
+  const x = { app: p.get("app") || "", kind: p.get("kind") || "", title: p.get("title") || "", url: p.get("url") || "", sev: p.get("sev") || "0" }, open = queue().filter(i => i.status === "open").concat(S.incidents.filter(i => i.practice && !i.from && i.status === "open")), want = p.get("incident") || ""; linkDialog.x = x;
+  openDialog(`<h2>Add this to an incident</h2><p><b style="color:var(--text)">${esc(x.title)}</b><br>From ${esc(APP[x.app] || "another app")}${x.kind ? ", " + esc(x.kind) : ""}</p><form id="linkForm"><label class="f" for="li">Incident</label><select id="li">${open.map(i => `<option value="${esc(i.id)}" ${i.id === want ? "selected" : ""}>${esc(i.id)}: ${esc(i.title)}</option>`).join("")}<option value="">A new incident</option></select><div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Add</button></div></form>`);
+}
+function newIncident() {
+  openDialog(`<h2>New incident</h2><form id="newForm"><label class="f" for="nt">What is going on, in a few words</label><input id="nt" maxlength="160" placeholder="Strange login to the finance mailbox" required><label class="f" for="nk">Kind</label><select id="nk">${S.types.map(t => `<option value="${t.id}">${esc(t.name)}: ${esc(t.about)}</option>`).join("")}</select>
+    <label class="f" for="ns">How serious does it look?</label><select id="ns"><option value="1">Low: annoying, nothing lost</option><option value="2" selected>Medium: one person or device</option><option value="3">High: several people, money or private data</option><option value="4">Critical: work has stopped, or it is spreading</option></select>
+    <label class="f" for="nd">What you know so far (optional)</label><textarea id="nd"></textarea><p class="hint">You can change all of this later.</p><div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Open incident</button></div></form>`);
+}
+function facts() {
+  const i = I, f = [["Number", i.id + (i.practice ? " (practice, not a real incident)" : "")], ["Kind", typeName(i.type)], ["Severity", SEV[i.sev]], ["Status", i.status === "closed" ? "Closed" : "Open"], ["Owner", i.lead], ["Outcome", i.outcome ? S.outcomes[i.outcome] : ""], ["Found", exact(i.found)]];
+  if (real(i.contained)) f.push(["Contained", exact(i.contained) + ", after " + span(new Date(i.contained) - new Date(i.found))]);
+  if (real(i.closed)) f.push(["Closed", exact(i.closed)]);
+  f.push(["Affected", i.affected], ["Personal information", i.personal === "yes" ? "Yes" + (i.people ? ", about " + i.people + " people" : "") + ((i.countries || []).length ? ". Countries: " + i.countries.map(c => country(c).name).join(", ") : "") : i.personal === "no" ? "No" : "Not established"]);
+  return f.filter(x => x[1]);
+}
+function reportDialog() { openDialog(`<h2>Report</h2><p>The whole incident in one document: what happened, what was done, who was told and what comes next. Everyone's notes in the timeline are included, so read it before you share it.</p><div class="actions"><button class="btn left" data-do="cancel">Close</button><button class="btn" data-do="md">Save as text</button><button class="btn primary" data-do="print">Print or save as PDF</button></div>`); }
+function paper() {
+  const i = I, sec = (t, v) => v ? `<h2>${t}</h2><p>${esc(v)}</p>` : "";
+  $("#paper").innerHTML = `<h1>${esc(i.title)}</h1><p>Incident report. ${exact(new Date())}</p><table>${facts().map(([k, v]) => `<tr><th style="width:30%">${k}</th><td>${esc(v)}</td></tr>`).join("")}</table>${sec("What happened", i.summary)}${sec("Cause", i.cause)}${sec("Lessons", i.lessons)}
+    <h2>Steps</h2><table>${i.tasks.map(t => `<tr><td style="width:16%">${PHASE[t.phase]}</td><td>${esc(t.do)}</td><td style="width:28%">${t.state === "open" ? "Not done" : (t.state === "done" ? "Done" : "Skipped") + ", " + esc(t.by) + ", " + exact(t.at)}</td></tr>`).join("")}</table>
+    ${(i.clues || []).length ? `<h2>Clues</h2><table>${i.clues.map(c => `<tr><td style="width:20%">${esc(c.kind)}</td><td>${esc(c.v)}</td></tr>`).join("")}</table>` : ""}
+    ${(i.links || []).length ? `<h2>Alerts, scans and evidence</h2><table>${i.links.map(l => `<tr><td style="width:20%">${esc(APP[l.app])}${l.kind ? ", " + esc(l.kind) : ""}</td><td>${esc(l.title)}</td><td style="width:16%">${l.sev ? SEV[l.sev] : ""}</td></tr>`).join("")}</table>` : ""}
+    <h2>Timeline</h2><table>${i.timeline.map(l => `<tr><td style="width:24%">${esc(l.when) || exact(l.t)}</td><td style="width:18%">${esc(l.who)}</td><td>${esc(l.text)}</td></tr>`).join("")}</table>
+    <p class="foot">Made with Elucetic Respond. ${broken ? "WARNING: line " + broken + " of the timeline was changed outside Respond." : "The timeline is as it was written. Last seal: " + i.timeline[i.timeline.length - 1].hash}</p>`;
+}
+function markdown() {
+  const i = I, c = v => String(v ?? "").replace(/[\\|<>`*_\[\]]/g, "\\$&").replace(/\n/g, " "), sec = (t, v) => v ? `\n## ${t}\n\n${v}\n` : "";
+  return `# ${i.title}\n\nIncident report, ${exact(new Date())}\n\n| | |\n|---|---|\n${facts().map(([k, v]) => `| ${k} | ${c(v)} |`).join("\n")}\n${sec("What happened", i.summary)}${sec("Cause", i.cause)}${sec("Lessons", i.lessons)}\n## Steps\n\n${i.tasks.map(t => `- [${t.state === "done" ? "x" : " "}] ${PHASE[t.phase]}: ${c(t.do)}${t.state === "skipped" ? " (skipped)" : ""}`).join("\n")}\n\n## Clues\n\n${(i.clues || []).map(x => `- ${x.kind}: ${c(x.v)}`).join("\n") || "None"}${(i.links || []).length ? `\n\n## Alerts, scans and evidence\n\n${i.links.map(l => `- ${APP[l.app]}${l.kind ? ", " + c(l.kind) : ""}: ${c(l.title)}`).join("\n")}` : ""}\n\n## Timeline\n\n| When | Who | What |\n|---|---|---|\n${i.timeline.map(l => `| ${c(l.when || exact(l.t))} | ${c(l.who)} | ${c(l.text)} |`).join("\n")}\n`;
+}
+function saveFile(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
+/* ---- events ---- */
+async function load(id) { const d = await api("/api/incident?id=" + encodeURIComponent(id)); I = d.incident; I.x = { due: d.due, due_for: d.due_for, stage: d.stage }; broken = d.broken; }
+async function refresh() { S = await api("/api/state"); if (I) { try { await load(I.id); } catch (e) { I = null; } } render(); }
+async function act(fn, ok) { try { await fn(); if (ok) toast(ok); await refresh(); return true; } catch (e) { const d = $("#derr"); if (d && $("#dlg").open) d.textContent = e.message; else toast(e.message, 6000); shown = ""; render(); return false; } }
+async function show(id) { try { await load(id); shown = ""; $("#view").innerHTML = ""; await refresh(); $("#view").scrollTop = 0; Look.turn(1); } catch (e) { toast(e.message); } }
+function go(v) { view = v; I = null; shown = ""; $("#view").innerHTML = ""; render(); $("#view").scrollTop = 0; Look.turn(1); }
+const DO = {
+  new: newIncident, cancel: closeDialog, back: () => go(I.practice && !I.from ? "practice" : "incidents"), report: reportDialog,
+  why: () => { showWhy = !showWhy; try { localStorage.setItem("respond-why", showWhy ? "yes" : "no"); } catch (e) {} render(); },
+  shut: closeDialogFor, take: () => act(() => api("/api/assign", { id: I.id, to: "me" }), "It's yours now"), giveback: () => act(() => api("/api/assign", { id: I.id, to: "" }), "Back in the queue"), reopen: () => act(() => api("/api/status", { id: I.id, to: "open" }), "Opened again"),
+  del: () => act(async () => { await api("/api/delete", { id: I.id }); go("practice"); }, "Deleted"),
+  md: () => saveFile(I.id + ".md", markdown(), "text/markdown"), print: () => { paper(); closeDialog(); setTimeout(() => window.print(), 50); }
+};
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.view) go(d.view);
+  else if (d.do) await DO[d.do]();
+  else if (d.open) show(d.open);
+  else if (d.practice) { try { show((await api("/api/practice", { id: d.practice })).id); } catch (e) { toast(e.message); } }
+  else if (d.skip) act(() => api("/api/task", { id: I.id, task: d.skip, state: "skipped" }));
+  else if (d.unskip) act(() => api("/api/task", { id: I.id, task: d.unskip, state: "open" }));
+  else if (d.who) { who = d.who; incidents(); }
+  else if (d.unlink) act(() => api("/api/link/remove", { id: I.id, url: d.unlink }));
+  else if (d.unclue) act(() => api("/api/clue", { id: I.id, v: d.unclue, remove: "yes" }));
+});
+document.addEventListener("change", ev => {
+  const t = ev.target, d = t.dataset;
+  if (d.task) act(() => api("/api/task", { id: I.id, task: d.task, state: t.checked ? "done" : "open" }));
+  else if (d.field) act(async () => { const v = t.value; await api("/api/set", { id: I.id, field: d.field, value: v }); if ("defaultValue" in t) t.defaultValue = v; });
+  else if (t.id === "b-owner") { if (t.value !== "?") act(() => api("/api/assign", { id: I.id, to: t.value })); }
+  else if (t.id === "b-stage") act(() => api("/api/stage", { id: I.id, to: t.value }));
+  else if (d.country) act(() => api("/api/set", { id: I.id, field: "countries", value: [...document.querySelectorAll("[data-country]:checked")].map(x => x.dataset.country).join(",") }));
+});
+document.addEventListener("submit", async ev => {
+  ev.preventDefault(); const id = ev.target.id, empty = s => { $(s).value = ""; $(s).defaultValue = ""; };
+  if (id === "newForm") { try { const r = await api("/api/new", { title: $("#nt").value, type: $("#nk").value, sev: $("#ns").value, summary: $("#nd").value }); closeDialog(); show(r.id); } catch (e) { $("#derr").textContent = e.message; } }
+  else if (id === "noteForm") act(async () => { await api("/api/note", { id: I.id, text: $("#ntext").value, when: $("#nwhen").value }); empty("#ntext"); empty("#nwhen"); }, "Added");
+  else if (id === "taskForm") act(async () => { await api("/api/task/add", { id: I.id, do: $("#tdo").value, phase: $("#tphase").value }); empty("#tdo"); });
+  else if (id === "clueForm") act(async () => { await api("/api/clue", { id: I.id, v: $("#cv").value }); empty("#cv"); });
+  else if (id === "closeForm") act(async () => { await api("/api/set", { id: I.id, field: "cause", value: $("#cc").value }); await api("/api/set", { id: I.id, field: "outcome", value: $("#oc").value }); await api("/api/status", { id: I.id, to: "closed" }); closeDialog(); }, "Closed");
+  else if (id === "linkForm") { try {
+    let to = $("#li").value; const x = linkDialog.x; if (!to) to = (await api("/api/new", { title: x.title.slice(0, 160), type: "other", sev: String(Math.min(4, Math.max(1, +x.sev || 2))), summary: "" })).id;
+    await api("/api/link", { id: to, ...x }); closeDialog(); toast("Added"); show(to); } catch (e) { $("#derr").textContent = e.message; } }
+  else if (id === "targetForm") { const q = {}; for (const n of [1, 2, 3, 4]) for (const k of ["take", "fix"]) q[k + n] = String(Math.round(+$("#" + k + n).value * +$("#" + k + n + "u").value)); try { await api("/api/targets", q); $("#terr").textContent = ""; toast("Saved"); await refresh(); } catch (e) { $("#terr").textContent = e.message; } }
+  else if (id === "setForm") { if (await act(() => api("/api/settings", { me: $("#me").value, home: $("#home").value }), "Saved")) {} }
+});
+// Where a link from another app leads: an incident, the incident an alert went into, or something to add.
+let waitFor = "";
+function follow() {
+  const h = location.hash.slice(1); if (!h) return; history.replaceState(null, "", location.pathname);
+  const a = /^alert=(\w+)$/.exec(h), n = /^incident=((?:INC|PRAC)-\d+-\d+)$/.exec(h);
+  if (h.startsWith("link?")) linkDialog(new URLSearchParams(h.slice(5))); else if (n) show(n[1]); else if (a) { waitFor = a[1]; follow.till = Date.now() + 15000; arrive(); } else if (VIEWS.some(v => v.id === h)) go(h);
+}
+function arrive() { // Respond looks in its inbox every two seconds
+  if (!waitFor) return; const i = S.incidents.find(x => x.alerts.some(u => u.endsWith("#alert=" + waitFor)));
+  if (i) { waitFor = ""; show(i.id); } else if (Date.now() < follow.till) setTimeout(async () => { try { S = await api("/api/state"); } catch (e) {} arrive(); }, 700); else { waitFor = ""; go("incidents"); }
+}
+addEventListener("hashchange", () => { if (S) follow(); });
+document.addEventListener("input", ev => { if (ev.target.id === "gq") { G.q = ev.target.value; incidentGrid(); } });
+document.addEventListener("change", async ev => {
+  const t = ev.target; if (t.id === "gk") G.kind = t.value; else if (t.id === "gs") G.sev = t.value;
+  else if (t.id === "gown" || t.id === "gstage") { if (t.value === "?") return; try { await api(t.id === "gown" ? "/api/assign" : "/api/stage", { id: G.at, to: t.value }); toast("Saved"); } catch (e) { toast(e.message); } document.getElementById("gpane").was = ""; await refresh(); return; }
+  else return; incidentGrid();
+});
+document.addEventListener("click", async ev => {
+  const k = ev.target.closest("[data-gtake]"), p = ev.target.closest("[data-pick]");
+  if (k) { try { await api("/api/assign", { id: k.dataset.gtake, to: "me" }); toast("It's yours now"); await refresh(); } catch (e) { toast(e.message); } } else if (p) { G.at = p.dataset.pick; incidentGrid(); }
+});
+addEventListener("elucetic-look", () => { if (S && view === "incidents" && !I) { shown = ""; $("#view").innerHTML = ""; render(); } });
+let failing = 0;
+(async function loop() {
+  try { const first = !S; if (!document.hidden || !S) await refresh(); failing = 0; if (first) { follow(); Look.ready(); } } catch (e) { if (++failing === 3) { toast("Respond isn't answering. Is Elucetic still running?", 8000); Shell.status("bad", "Respond is not responding"); } }
+  setTimeout(loop, 4000);
+})();
+</script>
+</body>
+</html>
