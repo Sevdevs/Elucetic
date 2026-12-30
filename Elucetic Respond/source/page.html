@@ -172,14 +172,13 @@ function dashboard() {
 }
 let who = "all";
 // In the security centre a list has the chosen one beside it. Only what changed is drawn anew, so typing and ticking go on.
-const soc = () => document.documentElement.dataset.setup === "soc";
 const part = (id, html) => { const e = document.getElementById(id); if (e && e.was !== html) { e.innerHTML = html; e.was = html; } };
 const SEVC = ["", "var(--sev-low)", "var(--sev-medium)", "var(--sev-high)", "var(--sev-critical)"];
 const sevBar = l => `<div class="bar"><div>${[4, 3, 2, 1].map(n => [n, l.filter(x => x.sev === n).length]).filter(x => x[1]).map(([n, c]) => `<i style="flex:${c};--c:${SEVC[n]}"></i>`).join("")}</div>${[4, 3, 2, 1].map(n => `<span style="--c:${SEVC[n]}">${SEV[n]} <b style="display:inline;font-size:inherit">${l.filter(x => x.sev === n).length}</b></span>`).join("")}</div>`;
 const G = { q: "", sev: "", kind: "open", at: "", tick: new Set(), detail: null };
-function incidentGrid() {
+function incidents() {
   page("Incidents", "");
-  if (!$("#gq")) draw(`<div class="panel lsum" id="gsum"></div><div class="lcmd"><input type="search" id="gq" placeholder="Search by number, title or owner" aria-label="Search incidents"><select id="gk" aria-label="Which"><option value="open">Open</option><option value="mine">Mine</option><option value="free">Without an owner</option><option value="closed">Closed</option></select><select id="gs" aria-label="Severity"><option value="">Every severity</option>${[4, 3, 2, 1].map(n => `<option value="${n}">${SEV[n]}</option>`).join("")}</select></div><div class="lmd"><div class="panel list" id="glist"></div><aside class="panel" id="gpane"></aside></div>`);
+  if (!$("#gq")) draw(`${unreadable()}<div class="panel lsum" id="gsum"></div><div class="lcmd"><input type="search" id="gq" placeholder="Search by number, title or owner" aria-label="Search incidents"><select id="gk" aria-label="Which"><option value="open">Open</option><option value="mine">Mine</option><option value="free">Without an owner</option><option value="closed">Closed</option></select><select id="gs" aria-label="Severity"><option value="">Every severity</option>${[4, 3, 2, 1].map(n => `<option value="${n}">${SEV[n]}</option>`).join("")}</select></div><div class="lmd"><div class="panel list" id="glist"></div><aside class="panel" id="gpane"></aside></div>`);
   $("#gq").value = G.q; $("#gk").value = G.kind; $("#gs").value = G.sev;
   const all = queue(), open = all.filter(i => i.status === "open").sort(order), w = G.q.trim().toLowerCase();
   const cut = { open, mine: open.filter(mineIs), free: open.filter(i => !i.lead), closed: all.filter(i => i.status !== "open").sort((a, b) => new Date(b.closed) - new Date(a.closed)) };
@@ -191,14 +190,6 @@ function incidentGrid() {
   const owner = !i ? "" : S.can.assign && S.team.people.length > 1 && !shut ? `<select id="gown" aria-label="Owner"><option value="">Nobody yet</option>${i.lead && !S.team.people.some(p => p.name === i.lead) ? `<option value="?" selected>${esc(i.lead)}</option>` : ""}${S.team.people.map(p => `<option value="${esc(p.id)}" ${p.name === i.lead ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : i.lead ? esc(i.lead) : "Nobody yet";
   part("gpane", !i ? `<p class="hint">Choose an incident to see more of it.</p>` : `<span class="hint">${esc(i.id)}${i.practice ? ", practice" : ""}</span><h2>${esc(i.title)}</h2><dl><dt>Severity</dt><dd>${sev(i.sev)}</dd><dt>Owner</dt><dd>${owner}</dd><dt>Status</dt><dd>${shut ? `Closed${i.outcome ? ", " + esc(S.outcomes[i.outcome]) : ""}` : `<select id="gstage" aria-label="Status">${["new", "active", "waiting"].map(k => `<option value="${k}" ${k === i.stage ? "selected" : ""}>${STAGE[k]}</option>`).join("")}</select>`}</dd>${shut ? "" : `<dt>Time left</dt><dd>${clockText(i)}</dd>`}<dt>Kind</dt><dd>${esc(typeName(i.type))}</dd><dt>Steps</dt><dd>${i.done} of ${i.all} done${shut ? "" : `, now: ${esc((PHASE[i.phase] || "all done").toLowerCase())}`}</dd></dl>
     ${i.alerts.length ? `<h3>Alerts</h3>${i.alerts.slice(0, 6).map((u, n) => `<p style="margin:4px 0"><a href="${esc(u)}">Alert ${n + 1} in Watch</a></p>`).join("")}` : ""}<p style="margin-top:14px"><button class="btn primary" data-open="${esc(i.id)}">Open incident</button>${!shut && !i.lead ? `<button class="btn" data-gtake="${esc(i.id)}">Take it</button>` : ""}</p>`);
-}
-function incidents() {
-  if (soc()) return incidentGrid();
-  const all = queue(), open = all.filter(i => i.status === "open").sort(order), closed = all.filter(i => i.status !== "open").sort((a, b) => new Date(b.closed) - new Date(a.closed));
-  const cut = { all: open, mine: open.filter(mineIs), free: open.filter(i => !i.lead), closed }, tab = (k, t) => `<button role="tab" aria-selected="${who === k}" data-who="${k}">${t}<small>${cut[k].length}</small></button>`;
-  page("Incidents", "The queue: late ones first, then what nobody has taken yet");
-  const none = { all: "All quiet", mine: "Nothing is yours right now", free: "Everything has an owner", closed: "Nothing closed yet" }[who];
-  draw(`${unreadable()}<div class="tabs" role="tablist">${tab("all", "Open")}${tab("mine", "Mine")}${tab("free", "Without an owner")}${tab("closed", "Closed")}</div><div class="panel">${cut[who].length ? cut[who].map(row).join("") : `<div class="empty">${ICON.rules}<b>${none}</b>${who === "all" ? `New to this? Try a practice incident first. You can't break anything.<br><br><button class="btn" data-view="practice">Practise</button>` : ""}</div>`}</div>`);
 }
 function practice() {
   const mine = S.incidents.filter(i => i.practice && !i.from);
@@ -368,17 +359,16 @@ function arrive() { // Respond looks in its inbox every two seconds
   if (i) { waitFor = ""; show(i.id); } else if (Date.now() < follow.till) setTimeout(async () => { try { S = await api("/api/state"); } catch (e) {} arrive(); }, 700); else { waitFor = ""; go("incidents"); }
 }
 addEventListener("hashchange", () => { if (S) follow(); });
-document.addEventListener("input", ev => { if (ev.target.id === "gq") { G.q = ev.target.value; incidentGrid(); } });
+document.addEventListener("input", ev => { if (ev.target.id === "gq") { G.q = ev.target.value; incidents(); } });
 document.addEventListener("change", async ev => {
   const t = ev.target; if (t.id === "gk") G.kind = t.value; else if (t.id === "gs") G.sev = t.value;
   else if (t.id === "gown" || t.id === "gstage") { if (t.value === "?") return; try { await api(t.id === "gown" ? "/api/assign" : "/api/stage", { id: G.at, to: t.value }); toast("Saved"); } catch (e) { toast(e.message); } document.getElementById("gpane").was = ""; await refresh(); return; }
-  else return; incidentGrid();
+  else return; incidents();
 });
 document.addEventListener("click", async ev => {
   const k = ev.target.closest("[data-gtake]"), p = ev.target.closest("[data-pick]");
-  if (k) { try { await api("/api/assign", { id: k.dataset.gtake, to: "me" }); toast("It's yours now"); await refresh(); } catch (e) { toast(e.message); } } else if (p) { G.at = p.dataset.pick; incidentGrid(); }
+  if (k) { try { await api("/api/assign", { id: k.dataset.gtake, to: "me" }); toast("It's yours now"); await refresh(); } catch (e) { toast(e.message); } } else if (p) { G.at = p.dataset.pick; incidents(); }
 });
-addEventListener("elucetic-v3-look", () => { if (S && view === "incidents" && !I) { shown = ""; $("#view").innerHTML = ""; render(); } });
 let failing = 0;
 (async function loop() {
   try { const first = !S; if (!document.hidden || !S) await refresh(); failing = 0; if (first) { follow(); Look.ready(); } } catch (e) { if (++failing === 3) { toast("Respond isn't answering. Is Elucetic still running?", 8000); Shell.status("bad", "Respond is not responding"); } }
