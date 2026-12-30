@@ -429,17 +429,17 @@ func TestUpdateEndpoints(t *testing.T) {
 	if code, m := call(t, srv, "POST", "/api/update/check", "", tok(ag)); code != 200 || m["ok"] != true {
 		t.Fatalf("check: %d %v", code, m)
 	}
-	st := ag.state()["update"].(map[string]any)
+	st := ag.state(Person{})["update"].(map[string]any)
 	if st["latest"].(*Available).Version != "1.3.0" || st["offer"] != true {
 		t.Fatalf("state: %v", st)
 	}
 	call(t, srv, "POST", "/api/update/later", "", tok(ag))
-	if ag.state()["update"].(map[string]any)["offer"] != false {
+	if ag.state(Person{})["update"].(map[string]any)["offer"] != false {
 		t.Fatal("later should hide the offer")
 	}
 	ag.changeSettings(func(s *Settings) { s.RemindAfter = "" })
 	call(t, srv, "POST", "/api/update/skip", `{"version":"1.3.0"}`, tok(ag))
-	if ag.state()["update"].(map[string]any)["offer"] != false || LoadSettings(ag.settingsPath).Skipped != "1.3.0" {
+	if ag.state(Person{})["update"].(map[string]any)["offer"] != false || LoadSettings(ag.settingsPath).Skipped != "1.3.0" {
 		t.Fatal("skip should hide and persist")
 	}
 	if code, _ := call(t, srv, "POST", "/api/update/install", `{"version":"1.3.0"}`, tok(ag)); code != 409 {
@@ -455,10 +455,10 @@ func TestUpdateEndpoints(t *testing.T) {
 	if v := <-installed; v != "1.3.0" {
 		t.Fatal(v)
 	}
-	for i := 0; i < 50 && ag.state()["update"].(map[string]any)["progress"].(updateState).Stage != "failed"; i++ {
+	for i := 0; i < 50 && ag.state(Person{})["update"].(map[string]any)["progress"].(updateState).Stage != "failed"; i++ {
 		time.Sleep(10 * time.Millisecond)
 	}
-	if p := ag.state()["update"].(map[string]any)["progress"].(updateState); p.Stage != "failed" || p.Error != "disk full" {
+	if p := ag.state(Person{})["update"].(map[string]any)["progress"].(updateState); p.Stage != "failed" || p.Error != "disk full" {
 		t.Fatalf("failure shown: %+v", p)
 	}
 	if code, _ := call(t, srv, "POST", "/api/update/restore", "", tok(ag)); code != 409 {

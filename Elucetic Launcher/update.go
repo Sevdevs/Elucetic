@@ -111,9 +111,9 @@ var protectedPrefixes = []string{
 	"Elucetic Forensics/data/", "Elucetic Forensics/evidence-store/", "Elucetic Forensics/evidence-inbox/",
 	"Elucetic Forensics/evidence-external/", "Elucetic Forensics/.env",
 	"Elucetic Offense/data/", "Elucetic Offense/.env", "Elucetic Offense/.venv/",
-	"Elucetic Home/logs/", "Elucetic Home/updates/", "Elucetic Home/settings.json",
+	"Elucetic Home/logs/", "Elucetic Home/updates/", "Elucetic Home/settings.json", "Elucetic Home/people.json", "Elucetic Home/accounts.json", "Elucetic Home/remote.json", "Elucetic Home/remote-key.pem",
 	"Elucetic Console/console-logs/", "Elucetic Collect/Elucetic-Collections/",
-	"Elucetic Vault/vault/",
+	"Elucetic Vault/vault/", "Elucetic Watch/watch-data/", "Elucetic Respond/respond-data/",
 }
 
 // SafeReleasePath checks a path from a release: relative, forward slashes,
