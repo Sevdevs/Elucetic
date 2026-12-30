@@ -11,6 +11,12 @@
 * Home/logs/
 * Home/updates/
 * Home/settings.json
+* Home/accounts.json
+* Home/people.json
+* Home/remote.json
+* Home/remote-key.pem
+* Watch/watch-data/
+* Respond/respond-data/
 * Vault/vault/
 
 # Build and test leftovers
