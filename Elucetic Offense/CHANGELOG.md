@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.22.11 (build 26.12.31.1)
+
+- One layout, with a Home page in front and colours that follow the time of day. That can be turned off.
+
 ## 2.22.10 (build 26.12.30.4)
 
 - Works through Elucetic from other computers, and the menu has Compliance.
