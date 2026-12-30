@@ -14,7 +14,7 @@ func TestShellMatchesHome(t *testing.T) {
 		t.Skip("Elucetic Home isn't beside this folder")
 	}
 	files, _ := shellFS.ReadDir("shell")
-	if len(files) != 14 {
+	if len(files) != 12 {
 		t.Fatalf("%d shared files", len(files))
 	}
 	mux := http.NewServeMux()

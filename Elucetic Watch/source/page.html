@@ -198,12 +198,11 @@ function statusText(d) {
     : d.kind === "syslog" ? "Last message " + when(d.last) : d.kind === "cloud" ? "Last looked " + when(d.last) : d.kind === "demo" ? "Practice device, nothing real" : "Reporting";
 }
 // In the security centre a list has the chosen one beside it. Only what changed is drawn anew, so typing and ticking go on.
-const soc = () => document.documentElement.dataset.setup === "soc";
 const part = (id, html) => { const e = document.getElementById(id); if (e && e.was !== html) { e.innerHTML = html; e.was = html; } };
 const SEVC = ["", "var(--sev-low)", "var(--sev-medium)", "var(--sev-high)", "var(--sev-critical)"];
 const sevBar = l => `<div class="bar"><div>${[4, 3, 2, 1].map(n => [n, l.filter(x => x.sev === n).length]).filter(x => x[1]).map(([n, c]) => `<i style="flex:${c};--c:${SEVC[n]}"></i>`).join("")}</div>${[4, 3, 2, 1].map(n => `<span style="--c:${SEVC[n]}">${SEV[n]} <b style="display:inline;font-size:inherit">${l.filter(x => x.sev === n).length}</b></span>`).join("")}</div>`;
 const G = { q: "", sev: "", kind: "open", at: "", tick: new Set(), detail: null };
-function alertGrid() {
+function alerts() {
   page("Alerts", "");
   if (!$("#gq")) draw(`<div class="panel lsum" id="gsum"></div><div class="lcmd"><input type="search" id="gq" placeholder="Search by title, device or rule" aria-label="Search alerts"><select id="gk" aria-label="Status"><option value="open">Open</option><option value="closed">Closed</option><option value="">All</option></select><select id="gs" aria-label="Severity"><option value="">Every severity</option>${[4, 3, 2, 1].map(n => `<option value="${n}">${SEV[n]}</option>`).join("")}</select><span id="gcmd" style="display:contents"></span></div><div class="lmd"><div class="panel list" id="glist"></div><aside class="panel" id="gpane"></aside></div>`);
   $("#gq").value = G.q; $("#gk").value = G.kind; $("#gs").value = G.sev;
@@ -221,14 +220,7 @@ function alertGrid() {
     ${d ? `<h3>What to check</h3><p>${esc(d.rule.do)}</p>${byLine(d.rule)}${d.alert.events.length ? `<h3>Behind it</h3>${d.alert.events.slice(-4).map(e => `<pre>${esc(e.msg.length > 260 ? e.msg.slice(0, 260) + "\u2026" : e.msg)}</pre>`).join("")}` : ""}` : `<p class="hint">Opening it...</p>`}
     <p style="margin-top:14px"><button class="btn primary" data-alert="${esc(a.id)}">Open</button>${S.respond ? `<button class="btn" data-respond="${esc(a.id)}">${a.sent ? "Its incident" : "Make an incident"}</button>` : ""}</p>`);
 }
-async function gridPane(id) { gridPane.busy = id; try { const d = await api("/api/alert?id=" + encodeURIComponent(id)); if (G.at === id) { G.detail = d; if (view === "alerts" && soc()) alertGrid(); } } catch (e) {} finally { if (gridPane.busy === id) setTimeout(() => { if (gridPane.busy === id) gridPane.busy = ""; }, 3000); } }
-function alerts() {
-  if (soc()) return alertGrid();
-  const open = S.alerts.filter(a => a.status === "open").sort(bySev), closed = S.alerts.filter(a => a.status !== "open");
-  page("Alerts", "Worst first. Open one to see the log lines behind it and what to check", `<button class="btn" data-do="closed">${showClosed ? "Hide closed" : `Show closed (${closed.length})`}</button>`);
-  draw(`<div class="panel">${open.length ? open.map(alertRow).join("") : `<div class="empty">${ICON.rules}<b>No open alerts</b>New ones appear here by themselves.</div>`}</div>
-    ${showClosed ? `<div class="panel"><h2>Closed</h2>${closed.length ? closed.map(alertRow).join("") : `<div class="hint">None yet.</div>`}</div>` : ""}`);
-}
+async function gridPane(id) { gridPane.busy = id; try { const d = await api("/api/alert?id=" + encodeURIComponent(id)); if (G.at === id) { G.detail = d; if (view === "alerts") alerts(); } } catch (e) {} finally { if (gridPane.busy === id) setTimeout(() => { if (gridPane.busy === id) gridPane.busy = ""; }, 3000); } }
 const evRow = e => {
   const f = Object.entries(e.f || {}).filter(([k]) => !["level", "event"].includes(k)).map(([k, v]) => `${esc(k)}: ${esc(v)}`);
   if (e.ip) f.unshift("from " + esc(e.ip)); if (e.user && !e.msg.includes(e.user)) f.unshift("user: " + esc(e.user));
@@ -255,7 +247,7 @@ async function loadLogs(more) {
 }
 function devices() {
   const m = (n, v) => `<span>${n} ${v | 0}%<i class="${v >= 90 ? "hot" : ""}" style="--v:${Math.min(100, v | 0)}%"></i></span>`;
-  page("Devices", "What Watch listens to, and whether it is hearing it", `<button class="btn primary onlysoc" data-do="add">Add a device</button>`);
+  page("Devices", "What Watch listens to, and whether it is hearing it", `<button class="btn primary" data-do="add">Add a device</button>`);
   draw(`${notes()}
     ${S.pending.length ? `<div class="panel"><h2>${ICON.plug}Trying to send logs</h2><div class="hint">These sent something but were not added, so nothing from them is kept.</div>${S.pending.map(p => `<div class="dev"><span class="dot waiting"></span><span><b>${esc(p.ip)}</b><small>${num(p.count)} ${p.count === 1 ? "message" : "messages"}, last ${when(p.last)}</small></span><small class="mono">${esc(p.sample)}</small><span class="acts"><button class="btn small primary" data-approve="${esc(p.ip)}">Add</button><button class="btn small" data-ignore="${esc(p.ip)}">Ignore</button></span></div>`).join("")}</div>` : ""}
     <div class="panel">${S.devices.map(d => `<div class="dev"><span class="dot ${d.status}"></span><span><b>${esc(d.name)}</b><small>${[statusText(d), d.ip, d.health && d.health.os !== "Windows" && d.health.os, d.health && uptime(d.health.uptime)].filter(Boolean).map(esc).join(" · ")}</small>
@@ -487,7 +479,7 @@ document.addEventListener("click", async ev => {
   else if (d.logs) { L.dev = d.logs; L.q = ""; L.kind = ""; go("logs"); }
   else if (d.approve) addSyslog(d.approve);
   else if (d.ignore) act(() => api("/api/device/ignore", { ip: d.ignore }), "Ignored. Adding it by its address later still works.");
-  else if (d.pick) { if (!ev.target.closest("[data-tick]")) { G.at = d.pick; G.detail = null; gridPane.busy = ""; alertGrid(); } }
+  else if (d.pick) { if (!ev.target.closest("[data-tick]")) { G.at = d.pick; G.detail = null; gridPane.busy = ""; alerts(); } }
   else if (d.bulk) act(async () => { const ids = [...G.tick]; for (const id of ids) await api("/api/alert/close", { id, reason: d.bulk, note: "", mute: "" }); G.tick.clear(); }, "Closed");
   else if (d.cdev) { CD = d.cdev; swq = ""; shown = ""; render(); }
   else if (d.weak) { WO = WO === d.weak ? "" : d.weak; shown = ""; const y = $("#view").scrollTop; weak(); $("#view").scrollTop = y; const b = document.querySelector(`[data-weak="${CSS.escape(d.weak)}"]`); if (b) b.focus({ preventScroll: true }); }
@@ -524,9 +516,8 @@ document.addEventListener("submit", ev => {
 function follow() { const h = decodeURIComponent(location.hash.slice(1)), m = /^alert=(\w+)$/.exec(h); if (h.startsWith("q=")) openSearch(h.slice(2), ""); else if (m) { go("alerts"); openAlert(m[1]); } else if (VIEWS.some(v => v.id === h) || h === "sigma") go(h); }
 document.addEventListener("input", ev => { if (ev.target.id === "swq") { swq = ev.target.value; drawSoftware(); } });
 addEventListener("hashchange", () => { if (S) follow(); });
-document.addEventListener("input", ev => { if (ev.target.id === "gq") { G.q = ev.target.value; alertGrid(); } });
-document.addEventListener("change", ev => { const t = ev.target; if (t.id === "gk") G.kind = t.value; else if (t.id === "gs") G.sev = t.value; else if (t.id === "gall") { for (const b of document.querySelectorAll("[data-tick]")) t.checked ? G.tick.add(b.dataset.tick) : G.tick.delete(b.dataset.tick); } else if (t.dataset.tick) t.checked ? G.tick.add(t.dataset.tick) : G.tick.delete(t.dataset.tick); else return; alertGrid(); });
-addEventListener("elucetic-v3-look", () => { if (S && view === "alerts") { shown = ""; $("#view").innerHTML = ""; render(); } });
+document.addEventListener("input", ev => { if (ev.target.id === "gq") { G.q = ev.target.value; alerts(); } });
+document.addEventListener("change", ev => { const t = ev.target; if (t.id === "gk") G.kind = t.value; else if (t.id === "gs") G.sev = t.value; else if (t.id === "gall") { for (const b of document.querySelectorAll("[data-tick]")) t.checked ? G.tick.add(b.dataset.tick) : G.tick.delete(b.dataset.tick); } else if (t.dataset.tick) t.checked ? G.tick.add(t.dataset.tick) : G.tick.delete(t.dataset.tick); else return; alerts(); });
 let failing = 0;
 async function refresh() { S = await api("/api/state"); failing = 0; render(); }
 async function loop() {
