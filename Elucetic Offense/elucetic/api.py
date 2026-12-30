@@ -141,7 +141,7 @@ async def health():
         r.ping()
         from .worker import celery_app
 
-        return bool(celery_app.control.ping(timeout=1.0))
+        return bool(celery_app.control.ping(timeout=1.0, limit=1))  # limit: the first answer will do; without it this always takes the full second
 
     try:
         report["worker"] = await asyncio.to_thread(_queue_checks)
@@ -290,6 +290,12 @@ def _validate_scan(body: ScanIn, s: Session) -> dict:
             errors.append(str(exc))
     if clean_options.get("nuclei", {}).get("include_intrusive") and not body.acknowledge_intrusive:
         errors.append("Intrusive Nuclei templates need your explicit acknowledgement.")
+    if "zap" in engines:
+        if not body.acknowledge_intrusive:
+            errors.append("An OWASP ZAP active scan submits attack payloads, so it needs your explicit "
+                          "acknowledgement that you have permission for intrusive testing.")
+        else:
+            clean_options["zap"]["acknowledged"] = True
     if body.options.get("auth"):
         try:
             # Store the normalised header list; the engines and the redactor
@@ -534,8 +540,35 @@ def delete_schedule(schedule_id: int, s: Session = Depends(get_session)):
     s.commit()
 
 
+def _task_running_on_worker(task_id: str) -> bool | None:
+    """Is this job actually being worked by a live worker right now?
+
+    Returns True (yes), False (no — nothing is working it) or None (could not
+    tell). Stop uses this to clear a job whose worker has gone away — Elucetic
+    was restarted, the PC slept, or the worker crashed — instead of leaving the
+    operator looking at a Stop button that does nothing, because the flag it
+    sets is only ever read by the worker that owns the job. None means "don't
+    touch it": never reclaim a job that might still be running."""
+    if not task_id:
+        return None
+    try:
+        from .worker import celery_app
+
+        if not celery_app.control.ping(timeout=1.0):
+            return False  # no worker answered at all, so nothing is working it
+        active = celery_app.control.inspect(timeout=1.0).active()
+        if not active:  # inspection unavailable — stay safe, don't reclaim
+            return None
+        running = {t.get("id") for tasks in active.values() for t in (tasks or [])}
+        return task_id in running
+    except Exception:
+        return None
+
+
 @router.post("/scans/{scan_id}/stop")
 def stop_scan(scan_id: str, s: Session = Depends(get_session)):
+    from .models import utcnow
+
     scan = s.get(Scan, scan_id)
     if scan is None:
         raise HTTPException(404, "Scan not found.")
@@ -543,8 +576,6 @@ def stop_scan(scan_id: str, s: Session = Depends(get_session)):
         return scan_out(scan)
     scan.cancel_requested = True
     if scan.status == "queued":
-        from .models import utcnow
-
         scan.status, scan.finished_at, scan.error = "stopped", utcnow(), "Stopped before it started."
         for r in scan.runs:
             r.status = "stopped"
@@ -555,6 +586,16 @@ def stop_scan(scan_id: str, s: Session = Depends(get_session)):
                 celery_app.control.revoke(scan.task_id)
             except Exception:
                 pass
+    elif _task_running_on_worker(scan.task_id) is False:
+        # The worker running it is gone, so the flag would never be read. Clear
+        # it now rather than wait for the heartbeat reaper.
+        from .orchestrator import RUN_TERMINAL
+
+        for r in scan.runs:
+            if r.status not in RUN_TERMINAL:
+                r.status, r.finished_at, r.pid = "stopped", utcnow(), None
+        scan.status, scan.finished_at = "stopped", utcnow()
+        scan.error = "Stopped. The worker running it was no longer alive, so results gathered so far were kept."
     audit.record(s, "scan stop requested", entity="scan", entity_id=scan.id, target=scan.target)
     return scan_out(scan)
 
@@ -685,6 +726,28 @@ def export_scan(scan_id: str, format: str = Query("json", pattern="^(json|csv)$"
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 
 
+def _scan_quality(scan: Scan, findings: list[dict], s: Session) -> tuple[dict, dict]:
+    """The scan's findings merged into problems, and what it did not check."""
+    from . import quality
+
+    return quality.problems(findings), quality.coverage(scan_out(scan), findings)
+
+
+@router.get("/scans/{scan_id}/problems")
+def scan_problems(scan_id: str, s: Session = Depends(get_session)):
+    """What needs fixing after this scan, each problem once with the tools that
+    saw it, how sure it is and how to fix it; and what the scan didn't check."""
+    from .priority import attach
+
+    scan = s.get(Scan, scan_id)
+    if scan is None:
+        raise HTTPException(404, "Scan not found.")
+    merged, cov = _scan_quality(scan, attach(s, _scan_findings(scan, s)), s)
+    for p in merged["problems"] + merged["notes"]:
+        del p["findings"]  # the findings themselves are at /findings?scan_id=
+    return {**merged, "coverage": cov}
+
+
 def _report_data(scan: Scan, s: Session) -> dict:
     findings = _scan_findings(scan, s)
     eng = s.get(Engagement, scan.engagement_id) if scan.engagement_id else None
@@ -698,7 +761,11 @@ def _report_data(scan: Scan, s: Session) -> dict:
     from . import compliance
 
     compliance.attach(findings)
+    merged, cov = _scan_quality(scan, findings, s)
+    for p in merged["problems"]:
+        compliance.attach(p["findings"])  # the ones Elucetic worked out itself have none yet
     return {
+        "quality": merged, "coverage": cov,
         "scan": scan_out(scan), "engagement": engagement_out(eng) if eng else None,
         "findings": findings, "assets": assets, "version": __version__,
         "priorities": priorities,
@@ -1247,12 +1314,29 @@ def exploit_run_detail(run_id: str, s: Session = Depends(get_session)):
 
 @router.post("/exploit/runs/{run_id}/stop")
 def exploit_run_stop(run_id: str, s: Session = Depends(get_session)):
+    from .models import utcnow
+
     r = s.get(ExploitRun, run_id)
     if r is None:
         raise HTTPException(404, "Exploit run not found.")
     if r.status in EXPLOIT_ACTIVE:
         r.cancel_requested = True
         audit.record(s, "exploit stop requested", entity="exploit", entity_id=r.id, target=r.target)
+        if r.status == "queued":
+            r.status, r.finished_at, r.error = "stopped", utcnow(), "Stopped before it started."
+            if r.task_id:
+                try:
+                    from .worker import celery_app
+
+                    celery_app.control.revoke(r.task_id)
+                except Exception:
+                    pass
+        elif _task_running_on_worker(r.task_id) is False:
+            # The worker that launched this is gone (Elucetic was restarted, the
+            # PC slept, or it crashed), so nothing is left to honour the flag.
+            # Clear it now instead of leaving the operator waiting.
+            r.status, r.finished_at, r.pid = "stopped", utcnow(), None
+            r.error = "Stopped. The worker running it was no longer alive, so it was cleared."
     return exploit_run_out(r)
 
 

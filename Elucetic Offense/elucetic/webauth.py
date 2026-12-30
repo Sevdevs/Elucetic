@@ -118,6 +118,12 @@ def normalize_auth(raw) -> list[str]:
     return headers
 
 
+def split_header(line: str) -> tuple[str, str]:
+    """('Name', 'value') from a normalised 'Name: value' line; ('', '') if malformed."""
+    name, sep, value = line.partition(": ")
+    return (name.strip(), value.strip()) if sep else ("", "")
+
+
 def secret_values(headers: list[str]) -> list[str]:
     """The sensitive half (the value) of each header line, longest first so a
     value that is a substring of another is redacted correctly."""

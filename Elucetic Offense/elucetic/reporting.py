@@ -13,6 +13,7 @@ import html
 import io
 from pathlib import Path
 
+from . import quality
 from .config import local_zone
 
 SEVERITIES = ("critical", "high", "medium", "low", "info")
@@ -85,12 +86,39 @@ def _summary_sentence(counts: dict[str, int], target: str) -> str:
     urgent = counts["critical"] + counts["high"]
     total = sum(counts.values())
     if total == 0:
-        return f"The assessment of {target} did not surface any reportable findings."
+        return f"The assessment of {target} did not surface any reportable problems."
     if urgent == 0:
-        return (f"The assessment of {target} surfaced {total} finding(s), none rated high or critical. "
+        return (f"The assessment of {target} surfaced {total} problem(s), none rated high or critical. "
                 "The items below are lower-risk hardening opportunities.")
-    return (f"The assessment of {target} surfaced {total} finding(s), including {urgent} rated high or "
+    return (f"The assessment of {target} surfaced {total} problem(s), including {urgent} rated high or "
             "critical that warrant prompt attention.")
+
+
+def _merged(data: dict) -> dict:
+    """The scan's findings as problems and observations (see quality.py)."""
+    return data.get("quality") or quality.problems(data.get("findings") or [])
+
+
+def _problem_counts(merged: dict) -> dict[str, int]:
+    c = {s: 0 for s in SEVERITIES}
+    for p in merged["problems"]:
+        c[p["severity"]] = c.get(p["severity"], 0) + 1
+    return c
+
+
+_STATE = {"checked": ("Checked", "2F9E6E"), "partly": ("Partly", "D9A21B"), "not": ("Not checked", "C2415F")}
+
+
+def _coverage_sentence(cov: dict) -> str:
+    left = cov.get("not_checked") or []
+    if not left:
+        return "Every area below was looked at, some of them only in part."
+    return ("This report says nothing about the areas marked \"not checked\". No problem listed there "
+            "does not mean there is none.")
+
+
+def _names(p: dict) -> str:
+    return ", ".join(x for x in p["engines"] if x)
 
 
 def _screenshots(screenshot_dir: str | None) -> list[Path]:
@@ -109,7 +137,7 @@ FIX_FIRST_LIMIT = 25
 
 
 def _fix_first_html(data: dict, e) -> str:
-    items = [f for f in (data.get("priorities") or []) if f.get("priority")]
+    items = [p for p in _merged(data)["problems"] if p.get("priority")]
     if not items:
         return ""
     rows = []
@@ -119,16 +147,16 @@ def _fix_first_html(data: dict, e) -> str:
         rows.append(
             f'<tr><td><span class="pill" style="background:#{TIER_RGB.get(p["tier"], "888")}">'
             f'{e(p["tier"])} · {e(p["label"])}</span></td>'
-            f'<td><b>{e(f.get("title", ""))}</b><div class="mono muted" style="font-size:12px">'
-            f'{e(f.get("matched_at") or f.get("target", ""))}</div><ul class="why">{reasons}</ul></td></tr>')
+            f'<td><b>{e(f["title"])}</b><div class="mono muted" style="font-size:12px">'
+            f'{e(f["places"][0])}</div><ul class="why">{reasons}</ul></td></tr>')
     more = len(items) - FIX_FIRST_LIMIT
     return (
         "<h2>Fix first</h2>"
         "<p class='muted'>Ranked by evidence of exploitation, not just severity: exploited by Elucetic with "
         "Metasploit, listed in CISA's Known Exploited Vulnerabilities catalog, verified by an OWASP ZAP active "
         "scan, or likely to be exploited according to FIRST EPSS.</p>"
-        f"<table class='ff'><tr><th style='width:150px'>Priority</th><th>Finding and why</th></tr>{''.join(rows)}</table>"
-        + (f"<p class='muted'>{more} further open finding(s) are listed under Findings.</p>" if more > 0 else ""))
+        f"<table class='ff'><tr><th style='width:150px'>Priority</th><th>Problem and why</th></tr>{''.join(rows)}</table>"
+        + (f"<p class='muted'>{more} further problem(s) are listed below.</p>" if more > 0 else ""))
 
 
 def _integrity_lines(data: dict) -> list[tuple[str, str]]:
@@ -195,14 +223,58 @@ def _compliance_html(data: dict, e) -> str:
         + popia_html)
 
 
+def _coverage_html(data: dict, e) -> str:
+    cov = data.get("coverage")
+    if not cov or not cov.get("areas"):
+        return ""
+    rows = "".join(
+        f'<tr><td>{e(a["area"])}</td><td><b style="color:#{_STATE[a["state"]][1]}">{_STATE[a["state"]][0]}</b></td>'
+        f'<td>{e(a["detail"])}</td></tr>' for a in cov["areas"])
+    return ("<h2>What was and wasn't checked</h2>"
+            f"<p class='muted'>{e(_coverage_sentence(cov))}</p>"
+            "<table><tr><th style='width:170px'>Area</th><th style='width:100px'>Result</th><th>Detail</th></tr>"
+            f"{rows}</table>")
+
+
+EVIDENCE_LIMIT = 6
+
+
+def _evidence(found: list[dict]) -> tuple[list[tuple[str, str]], int]:
+    """(what a tool reported, its evidence) without repeats, and how many were left out."""
+    out: dict[str, tuple[str, str]] = {}
+    for f in found:
+        text = (f.get("evidence") or "").strip()
+        out.setdefault(text or f.get("title") or "", (f"{f.get('engine') or ''}: {f.get('title') or ''}", text))
+    return list(out.values())[:EVIDENCE_LIMIT], max(0, len(out) - EVIDENCE_LIMIT)
+
+
+def _evidence_html(found: list[dict], e) -> str:
+    shown, more = _evidence(found)
+    blocks = "".join(f'<div class="muted" style="font-size:12px">{e(head)}</div>'
+                     + (f"<pre>{e(text[:4000])}</pre>" if text else "") for head, text in shown)
+    return (f'<div class="evi"><b>Evidence</b>{blocks}'
+            + (f"<div class='muted'>and {more} more of the same kind</div>" if more else "") + "</div>")
+
+
+def _notes_html(notes: list[dict], e) -> str:
+    if not notes:
+        return ""
+    rows = "".join(
+        f'<tr><td>{e(p["title"])}</td><td>{e(", ".join(p["details"]) or p["places"][0])}</td><td>{e(_names(p))}</td></tr>'
+        for p in notes)
+    return ("<h2>Also observed</h2><p class='muted'>Facts about the target that need no action by themselves.</p>"
+            f"<table><tr><th>What</th><th>Where or which</th><th style='width:110px'>Seen by</th></tr>{rows}</table>")
+
+
 def build_html(data: dict) -> str:
     scan = data["scan"]
     eng = data.get("engagement") or {}
     findings = data.get("findings") or []
     assets = data.get("assets") or []
-    counts = _counts(findings)
-    rows = _reportable(findings)
-    hidden = len(findings) - len(rows)
+    merged = _merged(data)
+    rows = merged["problems"]
+    counts = _problem_counts(merged)
+    hidden = len(findings) - len(_reportable(findings))
     e = html.escape
     gen = _fmt(data.get("generated_at"))
     brand = _branding(data)
@@ -216,15 +288,17 @@ def build_html(data: dict) -> str:
         for s in SEVERITIES
     )
     finding_blocks = []
-    for f in rows:
+    for p in rows:
+        found = p["findings"]
+        cvss = max((f["cvss"] for f in found if f.get("cvss")), default=None)
         meta = " · ".join(x for x in [
-            f.get("engine"), f.get("cve"), (f"CVSS {f['cvss']}" if f.get("cvss") else ""),
-            f.get("severity_source"),
-        ] if x)
+            f'{p["confidence_label"]}: {p["why"]}', p["cve"], f"CVSS {cvss}" if cvss else "",
+            f"found by {_names(p)}" if _names(p) else ""] if x)
         # References come from the tools' templates: only web addresses become links.
-        refs = "".join(f'<li><a href="{e(r)}">{e(r)}</a></li>' if str(r).lower().startswith(("http://", "https://"))
-                       else f"<li>{e(r)}</li>" for r in (f.get("references") or []))
-        c = f.get("compliance") or {}
+        links = list(dict.fromkeys(str(r) for f in found for r in (f.get("references") or [])))[:12]
+        refs = "".join(f'<li><a href="{e(r)}">{e(r)}</a></li>' if r.lower().startswith(("http://", "https://"))
+                       else f"<li>{e(r)}</li>" for r in links)
+        c = next((f["compliance"] for f in found if (f.get("compliance") or {}).get("mapped")), {})
         comp_bits = []
         if c.get("owasp"):
             comp_bits.append(f'{e(c["owasp"]["id"])} {e(c["owasp"]["name"])}')
@@ -232,20 +306,23 @@ def build_html(data: dict) -> str:
             comp_bits.append(", ".join(e(x) for x in c["cwe"]))
         if c.get("iso27001"):
             comp_bits.append("ISO " + ", ".join(e(i["id"]) for i in c["iso27001"]))
-        if c.get("popia"):
+        if any((f.get("compliance") or {}).get("popia") for f in found):
             comp_bits.append("<b>POPIA Condition 7</b>")
         comp_row = (f'<tr><td>Compliance</td><td>{" · ".join(comp_bits)}</td></tr>' if comp_bits else "")
+        which = f'<tr><td>Which</td><td>{e(", ".join(p["details"]))}</td></tr>' if p["details"] else ""
+        fix = "".join(f"<tr><td>{label}</td><td>{e(p[k])}</td></tr>" for label, k in (
+            ("What it means", "means"), ("How to fix it", "fix"), ("Check the fix", "check")) if p[k])
+        hosts = list(dict.fromkeys(f.get("target") or "" for f in found))
         finding_blocks.append(f"""
         <div class="finding">
-          <div class="fhead">{sev_pill(f.get("severity", "info"))}<h3>{e(f.get("title", ""))}</h3></div>
+          <div class="fhead">{sev_pill(p["severity"])}<h3>{e(p["title"])}</h3></div>
           <div class="fmeta">{e(meta)}</div>
           <table class="kv">
-            <tr><td>Affected</td><td>{e(f.get("target", ""))}</td></tr>
-            <tr><td>Location</td><td class="mono">{e(f.get("matched_at", "") or "—")}</td></tr>
-            {comp_row}
+            <tr><td>Affected</td><td>{e(", ".join(hosts))}</td></tr>
+            <tr><td>Location</td><td class="mono">{"<br>".join(e(x) for x in p["places"][:10]) or "—"}</td></tr>
+            {which}{fix}{comp_row}
           </table>
-          {f'<p>{e(f.get("description", ""))}</p>' if f.get("description") else ""}
-          {f'<div class="evi"><b>Evidence</b><pre>{e(f.get("evidence", "")[:4000])}</pre></div>' if f.get("evidence") else ""}
+          {_evidence_html(found, e)}
           {f'<div class="refs"><b>References</b><ul>{refs}</ul></div>' if refs else ""}
         </div>""")
 
@@ -320,12 +397,16 @@ def build_html(data: dict) -> str:
 <div class="summary">{bars}</div>
 {f'<p class="muted">{hidden} finding(s) marked as false positive or resolved are excluded from the body.</p>' if hidden else ""}
 
+{_coverage_html(data, e)}
+
 {_fix_first_html(data, e)}
 
-{_compliance_html(data, e)}
+<h2>Problems and how to fix them</h2>
+{"".join(finding_blocks) if finding_blocks else "<p class='muted'>No reportable problems.</p>"}
 
-<h2>Findings</h2>
-{"".join(finding_blocks) if finding_blocks else "<p class='muted'>No reportable findings.</p>"}
+{_notes_html(merged["notes"], e)}
+
+{_compliance_html(data, e)}
 
 <h2>Appendix: assets observed</h2>
 <table><tr><th>Asset</th><th>Kind</th><th>Seen by</th><th>Scope</th></tr>{asset_rows or '<tr><td colspan=4 class="muted">None recorded.</td></tr>'}</table>
@@ -430,8 +511,9 @@ def build_docx(data: dict) -> bytes:
     eng = data.get("engagement") or {}
     findings = data.get("findings") or []
     assets = data.get("assets") or []
-    counts = _counts(findings)
-    rows = _reportable(findings)
+    merged = _merged(data)
+    rows = merged["problems"]
+    counts = _problem_counts(merged)
 
     brand = _branding(data)
 
@@ -472,7 +554,13 @@ def build_docx(data: dict) -> bytes:
     for i, s in enumerate(SEVERITIES):
         st.rows[0].cells[i].text = f"{s}: {counts[s]}"
 
-    prio = [f for f in (data.get("priorities") or []) if f.get("priority")]
+    cov = data.get("coverage") or {}
+    if cov.get("areas"):
+        doc.add_heading("What was and wasn't checked", level=1)
+        doc.add_paragraph(_coverage_sentence(cov))
+        kv_table([(a["area"], f"{_STATE[a['state']][0]}. {a['detail']}") for a in cov["areas"]])
+
+    prio = [p for p in rows if p.get("priority")]
     if prio:
         doc.add_heading("Fix first", level=1)
         doc.add_paragraph("Ranked by evidence of exploitation, not just severity: exploited by Elucetic with "
@@ -491,7 +579,59 @@ def build_docx(data: dict) -> bytes:
             for r in p.get("reasons", []):
                 doc.add_paragraph(r, style="List Bullet")
         if len(prio) > FIX_FIRST_LIMIT:
-            doc.add_paragraph(f"{len(prio) - FIX_FIRST_LIMIT} further open finding(s) are listed under Findings.")
+            doc.add_paragraph(f"{len(prio) - FIX_FIRST_LIMIT} further problem(s) are listed below.")
+
+    doc.add_heading("Problems and how to fix them", level=1)
+    if not rows:
+        doc.add_paragraph("No reportable problems.")
+    for p in rows:
+        found = p["findings"]
+        h = doc.add_heading(level=2)
+        run = h.add_run(f"[{p['severity'].upper()}] {p['title']}")
+        try:
+            run.font.color.rgb = RGBColor.from_string(SEV_RGB.get(p["severity"], "000000"))
+        except (ValueError, KeyError):
+            pass
+        cvss = max((f["cvss"] for f in found if f.get("cvss")), default=None)
+        # Italic lives on the run, not the paragraph; setting it on the
+        # paragraph is a silent no-op.
+        doc.add_paragraph().add_run(" · ".join(x for x in [
+            f"{p['confidence_label']}: {p['why']}", p["cve"], f"CVSS {cvss}" if cvss else "",
+            f"found by {_names(p)}" if _names(p) else ""] if x)).italic = True
+        doc.add_paragraph("Location: " + ", ".join(p["places"][:10]))
+        if p["details"]:
+            doc.add_paragraph("Which: " + ", ".join(p["details"]))
+        for label, k in (("What it means", "means"), ("How to fix it", "fix"), ("Check the fix", "check")):
+            if p[k]:
+                para = doc.add_paragraph()
+                para.add_run(f"{label}: ").bold = True
+                para.add_run(p[k])
+        fc = next((f["compliance"] for f in found if (f.get("compliance") or {}).get("mapped")), {})
+        bits = []
+        if fc.get("owasp"):
+            bits.append(f'{fc["owasp"]["id"]} {fc["owasp"]["name"]}')
+        if fc.get("cwe"):
+            bits.append(", ".join(fc["cwe"]))
+        if fc.get("iso27001"):
+            bits.append("ISO " + ", ".join(i["id"] for i in fc["iso27001"]))
+        if any((f.get("compliance") or {}).get("popia") for f in found):
+            bits.append("POPIA Condition 7")
+        if bits:
+            doc.add_paragraph(f"Compliance: {' · '.join(bits)}")
+        shown, more = _evidence(found)
+        for head, text in shown:
+            ev = doc.add_paragraph(head + (f"\n{text[:3000]}" if text else ""))
+            ev.runs[0].font.name = "Consolas"
+            ev.runs[0].font.size = Pt(9)
+        if more:
+            doc.add_paragraph(f"and {more} more of the same kind")
+        for r in list(dict.fromkeys(str(r) for f in found for r in (f.get("references") or [])))[:10]:
+            doc.add_paragraph(r, style="List Bullet")
+
+    if merged["notes"]:
+        doc.add_heading("Also observed", level=1)
+        doc.add_paragraph("Facts about the target that need no action by themselves.")
+        kv_table([(p["title"], ", ".join(p["details"]) or p["places"][0]) for p in merged["notes"]])
 
     comp = data.get("compliance") or {}
     if comp.get("mapped"):
@@ -513,46 +653,6 @@ def build_docx(data: dict) -> bytes:
         else:
             pp.add_run("POPIA: ").bold = True
             pp.add_run("no open finding maps to a direct personal-information security risk.")
-
-    doc.add_heading("Findings", level=1)
-    if not rows:
-        doc.add_paragraph("No reportable findings.")
-    for f in rows:
-        h = doc.add_heading(level=2)
-        run = h.add_run(f"[{f.get('severity', 'info').upper()}] {f.get('title', '')}")
-        try:
-            run.font.color.rgb = RGBColor.from_string(SEV_RGB.get(f.get("severity"), "000000"))
-        except (ValueError, KeyError):
-            pass
-        meta = " · ".join(x for x in [f.get("engine"), f.get("cve"),
-                                      (f"CVSS {f['cvss']}" if f.get("cvss") else ""), f.get("severity_source")] if x)
-        if meta:
-            # Italic lives on the run, not the paragraph; setting it on the
-            # paragraph is a silent no-op.
-            doc.add_paragraph().add_run(meta).italic = True
-        doc.add_paragraph(f"Affected: {f.get('target', '')}")
-        if f.get("matched_at"):
-            doc.add_paragraph(f"Location: {f.get('matched_at')}")
-        fc = f.get("compliance") or {}
-        if fc.get("mapped"):
-            bits = []
-            if fc.get("owasp"):
-                bits.append(f'{fc["owasp"]["id"]} {fc["owasp"]["name"]}')
-            if fc.get("cwe"):
-                bits.append(", ".join(fc["cwe"]))
-            if fc.get("iso27001"):
-                bits.append("ISO " + ", ".join(i["id"] for i in fc["iso27001"]))
-            if fc.get("popia"):
-                bits.append("POPIA Condition 7")
-            doc.add_paragraph(f"Compliance: {' · '.join(bits)}")
-        if f.get("description"):
-            doc.add_paragraph(f.get("description"))
-        if f.get("evidence"):
-            ev = doc.add_paragraph(f.get("evidence", "")[:3000])
-            ev.runs[0].font.name = "Consolas"
-            ev.runs[0].font.size = Pt(9)
-        for r in (f.get("references") or [])[:10]:
-            doc.add_paragraph(r, style="List Bullet")
 
     doc.add_heading("Appendix: assets observed", level=1)
     at = doc.add_table(rows=1, cols=4)

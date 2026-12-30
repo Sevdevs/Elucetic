@@ -1,7 +1,7 @@
-"""Scan execution: runs a scan's engines stage by stage inside a worker.
+"""Scan execution: runs a scan's engines inside a worker.
 
-Stage 1 engines (subfinder, Nmap, httpx) run in parallel. Stage 2 engines
-(Nuclei, ffuf) then run in parallel against the live web services httpx found.
+Each engine names the engines whose results it needs, and starts the moment
+those have finished: the crawler waits for httpx, but not for Nmap.
 Every tool is a separate process supervised by engines.base.run_process, so
 cancellation, time limits and progress behave identically for all of them."""
 
@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import logging
 import os
 import shlex
 import socket
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 from sqlalchemy import select, update
@@ -28,6 +29,8 @@ from .models import Asset, EngineRun, ExploitRun, Finding, Scan, utcnow
 from .scope import is_ip, matching_engagements, normalize_target
 from .webauth import normalize_auth, redact_command, redact_text
 
+log = logging.getLogger(__name__)
+
 try:
     import psutil
 except ImportError:  # pragma: no cover
@@ -41,6 +44,9 @@ CANCEL_POLL_SECONDS = 1.0
 # A tool can work for many minutes without printing progress. As long as its
 # process is being supervised the scan is alive, so say so this often.
 HEARTBEAT_SECONDS = 30.0
+# Tools of one scan working at the same time, so that starting each as early as
+# possible doesn't put more load on the target or this PC than needed.
+MAX_TOOLS_AT_ONCE = 5
 # Bound IN (...) lists so SQLite's variable limit is never hit.
 _IN_CHUNK = 500
 
@@ -355,28 +361,80 @@ def execute_scan(scan_id: str) -> None:
 
     workdir = settings.runs_dir / scan_id
     workdir.mkdir(parents=True, exist_ok=True)
-    upstream: dict = {}
+    login: dict = {}  # what the site showed with and without the login, before the web tools
     try:
-        for stage in sorted({p[2] for p in plan}):
-            stage_runs = [p for p in plan if p[2] == stage]
-            if _cancel_requested(scan_id):
-                for run_id, _, _ in stage_runs:
-                    _update_run(run_id, status="stopped", progress_label="Stopped", finished_at=utcnow())
-                continue
-            snapshot = dict(upstream)
-            with ThreadPoolExecutor(max_workers=len(stage_runs), thread_name_prefix=f"elucetic-{scan_id[:6]}") as pool:
-                futures = [
-                    pool.submit(_run_engine, scan_id, run_id, engine_id, target, options, workdir, snapshot)
-                    for run_id, engine_id, _ in stage_runs
-                ]
-                for fut, (run_id, _, _) in zip(futures, stage_runs):
-                    try:
-                        upstream.update(fut.result() or {})
-                    except Exception as exc:  # one engine must not stop the others, but say what happened
-                        _update_run(run_id, status="failed", progress=100, finished_at=utcnow(), pid=None,
-                                    progress_label="Failed", error=f"{type(exc).__name__}: {exc}"[:4000])
+        login = _run_plan(scan_id, plan, target, options, workdir)
+        _login_after(scan_id, plan, options, login)
     finally:
         finalize_scan(scan_id)
+
+
+_LOGIN = "login check"  # a step of its own: after httpx, before any tool that uses the login
+
+
+def _run_plan(scan_id: str, plan: list[tuple], target: str, options: dict, workdir: Path) -> dict:
+    """Run every engine as soon as what it needs is there. Returns the login check."""
+    runs = {engine_id: run_id for run_id, engine_id, _ in plan}
+    needs = {e: {n for n in get_engine(e).needs if n in runs} for e in runs}
+    if options.get("auth") and any("httpx" in n for n in needs.values()):
+        for n in needs.values():
+            if "httpx" in n:
+                n.add(_LOGIN)
+        needs[_LOGIN] = {"httpx"}
+    upstream: dict = {}
+    login: dict = {}
+    working: dict = {}
+    with ThreadPoolExecutor(max_workers=MAX_TOOLS_AT_ONCE, thread_name_prefix=f"elucetic-{scan_id[:6]}") as pool:
+        while needs or working:
+            ready = [e for e, n in needs.items() if not n]
+            if not ready and not working:  # engines that wait for each other: a mistake in the code, never a hang
+                ready = list(needs)
+            for e in ready:
+                del needs[e]
+                working[pool.submit(_login_before, options, dict(upstream)) if e == _LOGIN else
+                        pool.submit(_run_engine, scan_id, runs[e], e, target, options, workdir, dict(upstream))] = e
+            finished, _ = wait(working, return_when=FIRST_COMPLETED)
+            for fut in finished:
+                e = working.pop(fut)
+                try:
+                    result = fut.result() or {}
+                except Exception as exc:  # one engine must not stop the others, but say what happened
+                    result = {}
+                    if e == _LOGIN:
+                        log.exception("login check failed for scan %s", scan_id)
+                    else:
+                        _update_run(runs[e], status="failed", progress=100, finished_at=utcnow(), pid=None,
+                                    progress_label="Failed", error=f"{type(exc).__name__}: {exc}"[:4000])
+                if e == _LOGIN:
+                    login = result
+                else:
+                    upstream.update(result)
+                for n in needs.values():
+                    n.discard(e)
+    return login
+
+
+def _login_before(options: dict, upstream: dict) -> dict:
+    from . import logincheck
+
+    try:
+        return logincheck.start(upstream.get("live_urls") or [], normalize_auth(options.get("auth")))
+    except ValueError:  # a login that can't be used; every web tool already says so
+        return {}
+
+
+def _login_after(scan_id: str, plan: list[tuple], options: dict, before: dict) -> None:
+    """Record whether the login lasted. It is an extra, so it never fails a scan."""
+    from . import logincheck
+
+    run_id = next((r for r, engine, _ in plan if engine == "httpx"), None)
+    if not before or run_id is None or _cancel_requested(scan_id):
+        return
+    try:
+        found = logincheck.finish(before, normalize_auth(options.get("auth")))
+        persist_results(scan_id, run_id, "httpx", EngineResult(findings=found))
+    except Exception:
+        log.exception("login check failed for scan %s", scan_id)
 
 
 def finalize_scan(scan_id: str) -> None:
@@ -541,8 +599,27 @@ def _reap_exploit_runs(now: dt.datetime) -> int:
     return count
 
 
+def clear_orphan_exploits() -> int:
+    """At worker start, clear any exploit run still marked active. This is a
+    single-worker desktop app, so a freshly started worker never inherits a
+    previous one's in-flight action: whatever is still "running" lost its worker
+    when Elucetic last stopped. Unlike a scan (which the heartbeat reaper can
+    requeue), an exploit action is never silently re-run, so clearing it here is
+    safe and spares the operator a Stop that waits out the time limit."""
+    count = 0
+    with session_scope() as s:
+        for run in s.scalars(select(ExploitRun).where(ExploitRun.status.in_(("running", "queued")))):
+            run.status, run.finished_at, run.pid = "interrupted", utcnow(), None
+            run.error = ("Elucetic was restarted while this action was running, so it was cleared. "
+                         "Launch it again if you still need it.")
+            audit.record(s, "exploit interrupted", entity="exploit", entity_id=run.id,
+                         target=run.target, details="reaped: worker restarted")
+            count += 1
+    return count
+
+
 def recover_orphans() -> int:
-    """Called when a worker starts. Delegates to the heartbeat reaper so a
-    starting worker only reclaims genuinely stale scans, never ones another
-    live worker is actively running."""
-    return reap_stale_scans()
+    """Called when a worker starts. The heartbeat reaper reclaims genuinely
+    stale scans (never ones another live worker is running), and every exploit
+    run still marked active is cleared, since a new worker never inherits one."""
+    return reap_stale_scans() + clear_orphan_exploits()
