@@ -113,6 +113,7 @@ async function api(path, opts = {}) {
     init.body = JSON.stringify(opts.body);
   }
   const res = await fetch(`/api${path}`, init);
+  if (res.status === 401) { location.reload(); throw new Error("Sign in first"); }  // the page itself then leads to the sign-in page
   const type = res.headers.get("content-type") || "";
   const data = type.includes("json") ? await res.json() : await res.text();
   if (!res.ok) {
@@ -158,12 +159,13 @@ function renderNav() {
   ).join("");
 }
 
+const seen = new Set(); // pages whose data has been loaded once
 function go(page, opts = {}) {
   state.page = page;
   if (page === "case") {
     state.caseId = opts.caseId;
     state.caseTab = opts.tab || "overview";
-    state.c = null; state.findings = []; state.processes = []; state.connections = []; state.timeline = null;
+    state.c = null; state.findings = []; state.processes = []; state.connections = []; state.timeline = null; state.tlShape = null; state.tlSpan = null;
     state.custody = []; state.jobs = []; state.evFilter = ""; state.detections = null; state.arts = null; state.txns = null;
     location.hash = `#case/${opts.caseId}`;
   } else {
@@ -177,8 +179,9 @@ function go(page, opts = {}) {
   renderNav();
   renderTopActions();
   RENDER[page]();
-  LOAD[page] && LOAD[page]().catch(e => toast(e.message, "bad"));
-  $("#content").scrollTop = 0;
+  const loading = Promise.resolve(LOAD[page] && LOAD[page]()).then(() => seen.add(page)).catch(e => toast(e.message, "bad"));
+  if (!(page !== "case" && seen.has(page))) Look.wait(loading); // seen before: what it showed then is there at once, and is brought up to date
+  $("#content").scrollTop = 0; Look.turn(1);
 }
 
 function renderTopActions() {
@@ -194,6 +197,7 @@ function renderTopActions() {
         <a href="/api/cases/${c.id}/report.pdf" download data-report><b>PDF</b><span>A4, ready to send</span></a>
         <a href="/api/cases/${c.id}/report.docx" download data-report><b>Word</b><span>Editable .docx</span></a>
         <div class="menu-note">Each PDF or Word file's SHA-256 is sealed into the chain of custody.</div></div></details>
+      <a class="btn" href="${esc("http://127.0.0.1:8775/#link?" + new URLSearchParams({ app: "forensics", kind: "case", title: c.number + ": " + c.title, url: "http://127.0.0.1:8770/#case/" + c.id, incident: (/^(INC|PRAC)-\d+-\d+$/.exec(c.authority_ref || "") || [""])[0] }))}">Add to an incident</a>
       <button class="btn" data-casestatus="${c.status === "open" ? "closed" : "open"}">${c.status === "open" ? ICON.lock + "Close case" : ICON.refresh + "Reopen"}</button>`;
   } else el.innerHTML = "";
 }
@@ -251,8 +255,10 @@ async function loadCaseTab() {
     if (state.evFilter) p.set("evidence_id", state.evFilter);
     if (state.tlKinds.size) p.set("kind", [...state.tlKinds].join(","));
     if (state.tlQuery) p.set("q", state.tlQuery);
+    const shape = api(`/cases/${id}/timeline/shape?${p}`);
+    if (state.tlSpan) { p.set("start", state.tlSpan[0]); p.set("end", state.tlSpan[1]); }
     p.set("limit", "5000");
-    state.timeline = await api(`/cases/${id}/timeline?${p}`);
+    [state.timeline, state.tlShape] = await Promise.all([api(`/cases/${id}/timeline?${p}`), shape]);
   }
   if (tab === "custody" || tab === "overview") state.custody = await api(`/cases/${id}/custody`);
 }
@@ -356,12 +362,16 @@ function renderDashboard() {
   const d = state.dash, h = state.health, g = state.integrity;
   const urgent = d ? (d.findings.P1 || 0) + (d.findings.P2 || 0) : null;
   const svc = (ok, label, detail) => `<div class="row" style="justify-content:space-between;padding:6px 0"><span class="row"><span class="status-dot ${ok === null || ok === undefined ? "wait" : ok ? "ok" : "bad"}"></span>${label}</span><span class="hint">${esc(detail)}</span></div>`;
+  if (d && state.page === "dashboard") {
+    $("#pageTitle").textContent = urgent ? `${urgent} ${urgent === 1 ? "lead" : "leads"} to follow` : d.open_cases ? "No open leads" : "No open cases";
+    $("#pageSub").textContent = d.open_cases ? `Across ${d.open_cases} open ${d.open_cases === 1 ? "case" : "cases"}` : "Open a case, add evidence, and what stands out shows here";
+  }
   el.innerHTML = `${collectionCards()}
     <div class="grid grid-4">
-      <div class="card stat" style="--glow:rgba(109,74,255,.25)"><div class="stat-label">${ICON.cases}Open cases</div><div class="stat-value">${d ? d.open_cases : "—"}</div><div class="stat-foot">${state.cases.length} in total</div></div>
-      <div class="card stat" style="--glow:rgba(240,70,107,.22)"><div class="stat-label">${ICON.findings}Investigate now / soon</div><div class="stat-value">${urgent ?? "—"}</div><div class="stat-foot">P1 and P2 findings in open cases</div></div>
-      <div class="card stat" style="--glow:rgba(59,167,224,.2)"><div class="stat-label">${ICON.memory}Evidence items</div><div class="stat-value">${d ? d.evidence_items : "—"}</div><div class="stat-foot">Hashed, copied and verified</div></div>
-      <div class="card stat" style="--glow:rgba(31,191,143,.2)"><div class="stat-label">${ICON.inbox}In the inbox</div><div class="stat-value">${state.inbox ? state.inbox.files.length : "—"}</div><div class="stat-foot">Files ready to add to a case</div></div>
+      <div class="card stat"><div class="stat-label">${ICON.cases}Open cases</div><div class="stat-value">${d ? d.open_cases : "—"}</div><div class="stat-foot">${state.cases.length} in total</div></div>
+      <div class="card stat ${urgent ? "need" : ""}"><div class="stat-label">${ICON.findings}Investigate now or soon</div><div class="stat-value">${urgent ?? "—"}</div><div class="stat-foot">P1 and P2 findings in open cases</div></div>
+      <div class="card stat"><div class="stat-label">${ICON.memory}Evidence items</div><div class="stat-value">${d ? d.evidence_items : "—"}</div><div class="stat-foot">Hashed, copied and verified</div></div>
+      <div class="card stat"><div class="stat-label">${ICON.inbox}In the inbox</div><div class="stat-value">${state.inbox ? state.inbox.files.length : "—"}</div><div class="stat-foot">Files ready to add to a case</div></div>
     </div>
     <div class="card" style="margin-top:16px">
       <div class="card-title">${ICON.findings}<span class="t">Findings across open cases</span></div>
@@ -402,11 +412,12 @@ function renderCases() {
     : `<div class="card">${emptyState("cases", "No cases yet", "A case records who authorised the investigation, on what legal basis, and what is in scope. Evidence is always added to a case.", `<button class="btn btn-primary" data-newcase>${ICON.plus}New case</button>`)}</div>`;
 }
 
-function openCaseModal() {
+// from: what an incident in Respond already knows, when it sent the person here
+function openCaseModal(from = {}) {
   openModal(`
     <div class="modal-head"><h2>New case</h2><span class="spacer"></span><button class="btn btn-ghost icon-btn" data-close>${ICON.x}</button></div>
     <form id="caseForm"><div class="modal-body">
-      <div class="field"><label>Title</label><input class="input" name="title" required minlength="3" maxlength="200" placeholder="e.g. Suspected compromise of finance workstation FIN-07"></div>
+      <div class="field"><label>Title</label><input class="input" name="title" required minlength="3" maxlength="200" placeholder="e.g. Suspected compromise of finance workstation FIN-07" value="${esc(from.title || "")}"></div>
       <div class="field-row">
         <div class="field"><label>Client / organisation</label><input class="input" name="client" maxlength="200"></div>
         <div class="field"><label>Lead investigator</label><input class="input" name="investigator" required minlength="2" maxlength="200"></div>
@@ -416,7 +427,7 @@ function openCaseModal() {
         <div class="field"><label>Authorised by</label><input class="input" name="authorised_by" required minlength="2" maxlength="200" placeholder="Name and role of the person who signed off"></div>
         <div class="field"><label>Legal basis</label><select class="input" name="authority_basis" required>${Object.entries(BASIS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></div>
       </div>
-      <div class="field"><label>Reference</label><input class="input" name="authority_ref" maxlength="200" placeholder="Warrant, mandate, ticket or contract number"></div>
+      <div class="field"><label>Reference</label><input class="input" name="authority_ref" maxlength="200" placeholder="Warrant, mandate, ticket or contract number" value="${esc(from.incident || "")}"></div>
       <div class="field"><label>Scope</label><textarea class="input" name="scope" required minlength="3" rows="3" placeholder="Which devices, accounts and time period you may examine"></textarea><span class="hint">Stay inside this scope. It is printed on the report and sealed into the custody chain.</span></div>
       <div class="field"><label>Notes</label><textarea class="input" name="notes" rows="2"></textarea></div>
       <label class="check"><input type="checkbox" name="confirm" required> I hold the authority described above to examine this evidence.</label>
@@ -536,7 +547,7 @@ function tabEvidence() {
         ${segs.length ? `<div class="cell-sub" style="margin-top:4px">Split image: ${segs.length + 1} segments, each hashed and verified</div>` : ""}
         ${e.meta && e.meta.in_place ? `<div class="cell-sub" style="margin-top:4px">Analysed in place (not copied, because ${esc(e.meta.in_place_reason || "the examiner chose to")}): ${pathLabel(e.inbox_path)}</div>` : ""}
         ${encryptionLine(e)}
-        ${sys ? `<div class="cell-sub" style="margin-top:6px">System: <b style="color:var(--text);font-weight:600">${esc(sys.hostname || "unknown host")}</b>${sys.domain ? ` (${esc(sys.domain)})` : ""} · ${esc(sys.os_version || "Windows")}${sys.timezone ? ` · ${esc(sys.timezone)}` : ""}${(sys.ips || []).length ? ` · ${esc(sys.ips.join(", "))}` : ""}</div>
+        ${sys ? `<div class="cell-sub" style="margin-top:6px">System: <b style="color:var(--text);font-weight:600">${esc(sys.hostname || (sys.data_drive ? "data drive" : "unknown host"))}</b>${sys.domain ? ` (${esc(sys.domain)})` : ""} · ${esc(sys.os_version || "Windows")}${sys.timezone ? ` · ${esc(sys.timezone)}` : ""}${(sys.ips || []).length ? ` · ${esc(sys.ips.join(", "))}` : ""}</div>
           <div class="cell-sub">${Object.values(sys.artefacts || {}).reduce((a, b) => a + b, 0).toLocaleString()} artefacts from ${Object.keys(sys.artefacts || {}).length} sources · Dissect ${esc(sys.dissect || "?")}</div>
           ${(sys.warnings || []).map(w => `<div class="hint" style="color:var(--warning)">${esc(w)}</div>`).join("")}` : ""}
         ${logs ? `<div class="cell-sub" style="margin-top:6px">Event logs: ${logs.files} file(s) · ${logs.detections.toLocaleString()} rule matches (${["critical", "high", "medium", "low"].filter(l => logs.levels[l]).map(l => `${logs.levels[l]} ${l}`).join(", ") || "no alerts"}) · ${logs.computers.length} computer(s) · Hayabusa ${esc(logs.hayabusa || "?")}${logs.rules ? `, rules ${esc(logs.rules)}` : ""}</div>
@@ -750,12 +761,27 @@ function tabNetwork() {
 }
 
 const TL_KINDS = { finding: "Findings", transaction: "Flagged payments", artefact: "Artefacts", log_alert: "Log alerts", log_event: "Log events", process_start: "Process start", process_exit: "Process exit", network: "Network", acquisition: "Acquisition" };
+// The case at a glance: how much happened when, and what was found. A bar shows only its part below.
+function timelineShape() {
+  const h = state.tlShape; if (!h || !h.steps.length) return "";
+  const a = +new Date(h.from), w = (new Date(h.to) - a) / h.steps.length, max = Math.max(...h.steps), days = new Date(h.to) - a > 36 * 36e5, iso = i => new Date(a + i * w).toISOString();
+  const say = (t, short) => { const u = utc(new Date(t).toISOString()).replace(" UTC", ""); return days ? u.slice(0, short || u.slice(11, 16) === "00:00" ? 10 : 16) : u.slice(11, 16); }; // midnight: only the day is known
+  const flags = []; let hidden = 0; // as many as fit next to each other
+  for (const m of h.marks) { if (m.at <= .84 && flags.every(f => Math.abs(f.at - m.at) > .165) || !flags.length) flags.push(m); else hidden++; }
+  const hot = new Set(h.marks.map(m => Math.min(h.steps.length - 1, Math.floor(m.at * h.steps.length)))), on = state.tlSpan ? state.tlSpan[0] : "";
+  return `<div class="card shape"><div class="card-title"><span class="t">${esc(utc(h.from).slice(0, 10))}${days ? " to " + esc(utc(h.to).slice(0, 10)) : ""}</span><span class="hint" style="margin-left:auto">${h.shown.toLocaleString("en-ZA")} of ${h.total.toLocaleString("en-ZA")} events. Orange: something was found. Click a bar to see only that part</span></div>
+    <div class="plot"><ul class="flags">${flags.map(m => `<li class="${m.at > .84 ? "left" : ""}" style="--at:${(m.at * 100).toFixed(1)}%"><b>${esc(say(m.ts))}</b><span>${esc(m.summary)}</span></li>`).join("")}</ul>
+    <div class="bars">${h.steps.map((n, i) => `<button type="button" class="${hot.has(i) ? "hot" : ""} ${on === iso(i) ? "on" : ""}" data-tlspan="${i}" title="${esc(say(a + i * w))}: ${n} ${n === 1 ? "event" : "events"}" aria-label="${esc(say(a + i * w))}, ${n} events"><i style="height:${n ? Math.max(3, n / max * 100).toFixed(1) : 1}%"></i></button>`).join("")}</div>
+    <div class="ax">${[0, .25, .5, .75, 1].map(f => `<span>${esc(say(a + f * (h.steps.length * w), true))}</span>`).join("")}</div></div>
+    ${state.tlSpan ? `<p class="hint" style="margin:10px 0 0">Below: only ${esc(say(state.tlSpan[0]))} to ${esc(say(state.tlSpan[1]))} (UTC). <button class="btn btn-sm" data-tlall>Show everything</button></p>` : hidden ? `<p class="hint" style="margin:10px 0 0">${hidden} more in the list below.</p>` : ""}</div>`;
+}
 function tabTimeline() {
   const t = state.timeline;
   $("#caseTab").innerHTML = `
     <div class="toolbar">${Object.entries(TL_KINDS).map(([k, v]) => `<button class="chip ${state.tlKinds.has(k) ? "on" : ""}" data-tlkind="${k}">${v}</button>`).join("")}
       <span style="flex:1"></span>${t ? `<span class="hint">${t.events.length}${t.total > t.events.length ? ` of ${t.total}` : ""} events</span>` : ""}
       <div class="search" style="width:240px">${ICON.search}<input class="input" id="tlSearch" placeholder="Search events" value="${esc(state.tlQuery)}"></div></div>
+    ${timelineShape()}
     <div class="card">${!t ? '<div class="skeleton"></div>' : t.events.length ? `<div class="tl">${t.events.map(e => `
       <div class="tl-ev k-${esc(e.kind)} ${e.details && e.details.pid != null ? "clickable" : ""}" ${e.details && e.details.pid != null ? `data-tlpid="${e.details.pid}"` : ""}>
         <div class="tl-ts">${esc(utc(e.ts))}</div><div class="tl-kind">${esc(TL_KINDS[e.kind] || e.kind)}</div>
@@ -1099,7 +1125,6 @@ document.addEventListener("click", async e => {
   // letting go outside it must not throw the form away.
   if (t.closest("[data-close]") || (t.id === "modalBackdrop" && pressedOn === t)) return closeModal();
   if (t.closest("[data-closedrawer]") || (t.id === "drawerBackdrop" && pressedOn === t)) return closeDrawer();
-  if (t.closest("#themeToggle")) return toggleTheme();
   if (t.closest("#refreshInbox")) return LOAD.inbox();
 
   const oc = t.closest("[data-opencase]");
@@ -1189,6 +1214,9 @@ document.addEventListener("click", async e => {
   if (dl) { const l = dl.dataset.detlevel; state.detLevels.has(l) ? state.detLevels.delete(l) : state.detLevels.add(l); return refreshTab("logs", tabLogs); }
   const dr = t.closest("[data-det]");
   if (dr) return openDetection(Number(dr.dataset.det));
+  const span = t.closest("[data-tlspan]");
+  if (span) { const h = state.tlShape, a = +new Date(h.from), w = (new Date(h.to) - a) / h.steps.length, i = +span.dataset.tlspan, from = new Date(a + i * w).toISOString(); state.tlSpan = state.tlSpan && state.tlSpan[0] === from ? null : [from, new Date(a + (i + 1) * w).toISOString()]; return refreshTab("timeline", tabTimeline); }
+  if (t.closest("[data-tlall]")) { state.tlSpan = null; return refreshTab("timeline", tabTimeline); }
   const tk = t.closest("[data-tlkind]");
   if (tk) { const k = tk.dataset.tlkind; state.tlKinds.has(k) ? state.tlKinds.delete(k) : state.tlKinds.add(k); return refreshTab("timeline", tabTimeline); }
 
@@ -1235,17 +1263,6 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeDrawer(); } });
 
-/* ---- theme ------------------------------------------------------------- */
-function toggleTheme() {
-  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("elucetic-theme", next); } catch (e) { /* ignore */ }
-  syncThemeButton();
-}
-function syncThemeButton() {
-  const light = document.documentElement.dataset.theme === "light";
-  $("#themeToggle").innerHTML = `${light ? ICON.moon : ICON.sun}<span>${light ? "Dark theme" : "Light theme"}</span>`;
-}
 
 /* ---- routing & boot ---------------------------------------------------- */
 // The URL hash mirrors the page, so Back/Forward and bookmarks work.
@@ -1254,6 +1271,9 @@ function route() {
   const m = h.match(/^case\/(\d+)$/);
   if (m) {
     if (state.page !== "case" || state.caseId !== Number(m[1])) go("case", { caseId: Number(m[1]) });
+  } else if (h.startsWith("newcase?")) {
+    const p = new URLSearchParams(h.slice(8)), incident = (/^(INC|PRAC)-\d+-\d+$/.exec(p.get("incident") || "") || [""])[0];
+    go("cases"); openCaseModal({ title: (p.get("title") || "").slice(0, 200), incident });
   } else {
     const page = RENDER[h] && h !== "case" ? h : "dashboard";
     if (state.page !== page) go(page);
@@ -1262,9 +1282,9 @@ function route() {
 window.addEventListener("hashchange", route);
 
 (async function boot() {
-  syncThemeButton();
-  await Promise.all([checkHealth(), loadCases().catch(() => {}), loadInbox()]);
   state.page = null;
-  route();
+  route(); // each page loads what it shows: nothing waits for the health check
+  checkHealth();
+  if (state.page === "case" || state.page === "integrity") Promise.all([loadCases().catch(() => {}), loadInbox()]).then(renderNav); // for the numbers in the sidebar
   schedulePoll();
 })();

@@ -13,7 +13,7 @@
   transition: border-color .15s var(--ease), transform .15s var(--ease); }
 .tier-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
 .tier-card b { display: block; font-size: 26px; line-height: 1.1; margin-top: 4px; }
-.tier-card.t-P1 b { color: var(--danger); } .tier-card.t-P2 b { color: #f28b3b; }
+.tier-card.t-P1 b { color: var(--danger); } .tier-card.t-P2 b { color: var(--sev-high); }
 .tier-card.t-P3 b { color: var(--warning); } .tier-card.t-P4 b { color: var(--text-weak); }
 
 .ev-item { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: start;
