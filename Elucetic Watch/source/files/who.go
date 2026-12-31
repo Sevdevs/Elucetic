@@ -18,7 +18,7 @@ func WhoScript(roots []string, on bool) string {
 	if on {
 		do += "if (-not (Test-Path $k)) { $was = ''; try { $t = Join-Path $env:SystemRoot 'Temp\\elucetic-audit.csv'; Remove-Item $t -Force -ErrorAction SilentlyContinue; auditpol /backup /file:$t | Out-Null; " +
 			"$was = (Get-Content $t | Select-String '" + sub + "' | Select-Object -First 1).Line.Split(',')[-1].Trim(); Remove-Item $t -Force } catch {}; " +
-			"New-Item $k -Force | Out-Null; Set-ItemProperty $k FileAudit $was; Set-ItemProperty $k SecurityLog (Get-WinEvent -ListLog Security).MaximumSizeInBytes }; "
+			"New-Item $k -Force | Out-Null; Set-ItemProperty $k FileAudit $was; $m = (Get-WinEvent -ListLog Security).MaximumSizeInBytes; $o = Get-ItemProperty 'HKLM:\\" + RecordKey + "' -ErrorAction SilentlyContinue; if ($o -and $o.SecurityLog) { $m = $o.SecurityLog }; Set-ItemProperty $k SecurityLog $m }; "
 		do += "auditpol /set /subcategory:'{" + sub + "}' /success:enable | Out-Null; if ($LASTEXITCODE) { exit 3 }; " +
 			"if ((Get-WinEvent -ListLog Security).MaximumSizeInBytes -lt 134217728) { wevtutil sl Security /ms:134217728; if ($LASTEXITCODE) { exit 3 } }; "
 	}
@@ -36,7 +36,7 @@ func WhoScript(roots []string, on bool) string {
 	do += "$d.SetAccessControl($a) }; "
 	if !on {
 		do += "if (Test-Path $k) { $v = Get-ItemProperty $k; if ($v.FileAudit -eq '0' -or $v.FileAudit -eq '2') { auditpol /set /subcategory:'{" + sub + "}' /success:disable | Out-Null }; " +
-			"if ($v.SecurityLog -gt 1000000) { $m = [string]$v.SecurityLog; wevtutil sl Security /ms:$m }; Remove-Item $k -Recurse -Force }; "
+			"if ([long]$v.SecurityLog -gt 1000000 -and -not (Test-Path 'HKLM:\\" + RecordKey + "')) { $m = [string]$v.SecurityLog; wevtutil sl Security /ms:$m }; Remove-Item $k -Recurse -Force }; "
 	}
 	return do + "exit 0 } catch { exit 3 }"
 }

@@ -10,12 +10,53 @@ import (
 	"strings"
 )
 
-// Place is how far a log has been read. Windows compares times by the millisecond
-// only, so asking for what came after a time also gives what was written in that same
-// millisecond. Seen has all of those that were read.
+// Place is how far a log has been read. It goes by the numbers Windows gives the events,
+// never by their times: a clock that was ahead for a moment, by accident or because
+// somebody wants it so, would hide everything until that time comes. Clearing a log
+// doesn't restart the numbers; only another log file does (see replaced).
 type Place struct {
-	T    string   `json:"t"`    // the millisecond of the newest event read: 2026-12-30T14:57:24.448
-	Seen []uint64 `json:"seen"` // the numbers of the events read in it
+	N    uint64   `json:"n,omitempty"`    // the number of the newest event read
+	T    string   `json:"t"`              // and its time: 2026-12-30T14:57:24.448
+	Seen []uint64 `json:"seen,omitempty"` // instead of N, from before 0.18.1
+}
+
+func (p Place) upgrade() Place {
+	if p.N == 0 && len(p.Seen) > 0 {
+		p.N = slices.Max(p.Seen)
+	}
+	p.Seen = nil
+	return p
+}
+
+// after is what to ask Windows for. The first time that is one day back.
+func (p Place) after() string {
+	if p.N == 0 {
+		return "TimeCreated[timediff(@SystemTime) <= 86400000]"
+	}
+	return "(EventRecordID>" + strconv.FormatUint(p.N, 10) + ")"
+}
+
+// replaced says that this is another log file than the one the place is in, so that the
+// numbers mean nothing. same is the event that has the place's number now, newest the
+// last one of the log; both may be empty.
+func (p Place) replaced(same, newest string) bool {
+	if p.N == 0 {
+		return false
+	}
+	if t := reTime.FindStringSubmatch(same); t != nil {
+		return milli(t[1]) != milli(p.T)
+	}
+	n, ok := number(newest)
+	return ok && n < p.N
+}
+
+func number(raw string) (uint64, bool) {
+	r := reRecord.FindStringSubmatch(raw)
+	if r == nil {
+		return 0, false
+	}
+	n, err := strconv.ParseUint(r[1], 10, 64)
+	return n, err == nil
 }
 
 // Raw is one event as Windows writes it, and the place just after it.
@@ -32,25 +73,12 @@ var (
 
 // pass moves the place past this event. fresh is false for one that was read before.
 func (p Place) pass(raw string) (next Place, fresh bool) {
-	t, r := reTime.FindStringSubmatch(raw), reRecord.FindStringSubmatch(raw)
-	if t == nil || r == nil {
+	t := reTime.FindStringSubmatch(raw)
+	n, ok := number(raw)
+	if t == nil || !ok || n <= p.N {
 		return p, false
 	}
-	rec, err := strconv.ParseUint(r[1], 10, 64)
-	if err != nil {
-		return p, false
-	}
-	at, was := milli(t[1]), milli(p.T) // places from before 0.9.1 have a longer time
-	switch {
-	case at > was:
-		return Place{at, []uint64{rec}}, true
-	case at < was: // written late: it is new, but the place never goes back
-		return p, true
-	}
-	if slices.Contains(p.Seen, rec) {
-		return p, false
-	}
-	return Place{at, append(p.Seen[:len(p.Seen):len(p.Seen)], rec)}, true // a copy: earlier places stay as they are
+	return Place{N: n, T: milli(t[1])}, true
 }
 
 // milli cuts a time to the millisecond: "2026-12-30T14:57:24.448".

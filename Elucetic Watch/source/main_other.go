@@ -34,3 +34,4 @@ func localGuard(string, bool) error   { return errors.New("only on Windows. On L
 func localGuardState() map[string]any { return nil }
 func recordWho([]string, bool) error  { return errors.New("only on Windows") }
 func recordPrograms(bool) error       { return errors.New("only on Windows") }
+func recordsTasks() bool              { return true }

@@ -323,15 +323,3 @@ func TestSigmaWithRealEvents(t *testing.T) {
 		}
 	}
 }
-
-func TestRecordScript(t *testing.T) {
-	for _, on := range []bool{true, false} {
-		if s := recordScript(on); strings.Contains(s, `"`) || !strings.HasSuffix(s, "exit 3 }") { // it is passed on in single quotes
-			t.Error(s)
-		}
-	}
-	if f := os.Getenv("RECORD_SCRIPT"); f != "" {
-		_ = os.WriteFile(f, []byte(recordScript(true)), 0o600)
-		_ = os.WriteFile(f+".off", []byte(recordScript(false)), 0o600)
-	}
-}

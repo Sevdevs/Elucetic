@@ -10,6 +10,16 @@ import (
 	"elucetic-watch/files"
 )
 
+func powershell(script string) error {
+	if out, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput(); err != nil {
+		return errors.New("Windows didn't do it. " + string(out))
+	}
+	return nil
+}
+
+// record has Windows write down which programs start, what PowerShell runs and new tasks.
+func record(on bool) error { return powershell(files.RecordScript(on)) }
+
 // Programs that start are turned on from Windows' own policy; see the README.
 func who(on, _ bool, roots []string) error {
 	told := filepath.Join(filepath.Dir(defaultConfig()), "who.json")
@@ -17,12 +27,7 @@ func who(on, _ bool, roots []string) error {
 	if b, err := os.ReadFile(told); err == nil {
 		_ = json.Unmarshal(b, &before)
 	}
-	run := func(l []string, on bool) error {
-		if out, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", files.WhoScript(l, on)).CombinedOutput(); err != nil {
-			return errors.New("Windows didn't do it. " + string(out))
-		}
-		return nil
-	}
+	run := func(l []string, on bool) error { return powershell(files.WhoScript(l, on)) }
 	if len(before) > 0 {
 		if err := run(before, false); err != nil {
 			return err

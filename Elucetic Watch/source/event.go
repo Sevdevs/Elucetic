@@ -210,6 +210,9 @@ func parseWindows(raw string) (e Event, rec uint64, ok bool) {
 			e.Kind, e.User, e.Msg = kLocked, who, "The account "+who+" was locked after too many wrong passwords"
 		case 4720:
 			e.Kind, e.User, e.Msg = kUserAdd, who, by+" created the account "+who
+			if sid := d["TargetSid"]; strings.HasPrefix(sid, "S-1-5-21-") && reOwnAccount.MatchString(sid) {
+				e.Kind = kOther // Windows makes these itself on its first day; nobody else can get these numbers
+			}
 		case 4726:
 			e.Kind, e.User, e.Msg = kUserDel, who, by+" deleted the account "+who
 		case 4724:
@@ -236,6 +239,9 @@ func parseWindows(raw string) (e Event, rec uint64, ok bool) {
 			}
 		case 4719:
 			e.Kind, e.User, e.Msg = kAuditOff, by, by+" changed what Windows records in the Security log"
+			if c := d["AuditPolicyChanges"]; c != "" && !strings.Contains(c, "8448") && !strings.Contains(c, "8450") {
+				e.Kind, e.Msg = kOther, by+" had Windows record more in the Security log" // 8449 and 8451: added, not removed
+			}
 		case 4688:
 			e.Kind, e.User = kProcess, by
 			e.F["path"] = clean(d["NewProcessName"], 1500)
@@ -363,6 +369,9 @@ var sysmonSays = map[int][2]string{
 	15: {"made a file with a hidden part", "TargetFilename"}, 17: {"opened the pipe", "PipeName"}, 18: {"connected to the pipe", "PipeName"},
 	23: {"deleted the file", "TargetFilename"}, 26: {"deleted the file", "TargetFilename"}, 29: {"made the program", "TargetFilename"},
 }
+
+// The Administrator, Guest, DefaultAccount and WDAGUtilityAccount that every Windows has.
+var reOwnAccount = regexp.MustCompile(`-50[0134]$`)
 
 var reCommand = regexp.MustCompile(`(?s)<Command>(.*?)</Command>`)
 

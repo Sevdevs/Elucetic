@@ -102,11 +102,15 @@ func serve(dir string, syslogPort, agentPort int, ready func(url string)) error 
 
 // windowsCommand is one line for PowerShell. It downloads into a folder only administrators
 // can write in, and runs the download only if it is exactly this Watch's agent.
-func windowsCommand(host, pin, code string, agent []byte) string {
+func windowsCommand(host, pin, code string, agent []byte, record bool) string {
+	more := ""
+	if record {
+		more = " -record"
+	}
 	return fmt.Sprintf(`$d="$env:ProgramFiles\Elucetic Agent"; mkdir $d -Force -ErrorAction Stop | Out-Null; $f="$d\setup.exe"; `+
 		`curl.exe -fsSk --pinnedpubkey 'sha256//%s' 'https://%s/agent/windows-amd64?code=%s' -o $f; `+
-		`if ((Test-Path $f) -and (Get-FileHash $f).Hash -eq '%X') { & $f install -server '%s' -pin '%s' -code '%s' } else { Write-Host 'Elucetic: the download did not arrive in one piece. Nothing was installed.' }`,
-		pin, host, code, sha256.Sum256(agent), host, pin, code)
+		`if ((Test-Path $f) -and (Get-FileHash $f).Hash -eq '%X') { & $f install -server '%s' -pin '%s' -code '%s'%s } else { Write-Host 'Elucetic: the download did not arrive in one piece. Nothing was installed.' }`,
+		pin, host, code, sha256.Sum256(agent), host, pin, code, more)
 }
 
 func newToken() string {
@@ -339,7 +343,7 @@ func (a *App) Server() http.Handler {
 			if err != nil {
 				return nil, err
 			}
-			cmd = windowsCommand(host, a.n.Pin, code, b)
+			cmd = windowsCommand(host, a.n.Pin, code, b, q["record"] == "yes")
 		}
 		return map[string]any{"ok": true, "code": code, "until": until, "command": cmd}, nil
 	}))
@@ -365,7 +369,9 @@ func (a *App) Server() http.Handler {
 		if id := r.URL.Query().Get("id"); id != "" {
 			return a.h.sigmaOne(id)
 		}
-		return a.h.sigmaList(), nil
+		l := a.h.sigmaList()
+		l["tasks"] = recordsTasks()
+		return l, nil
 	})
 	api(post, "/api/sigma/add", func(r *http.Request, q map[string]string) (any, error) {
 		me := a.team(r).me()

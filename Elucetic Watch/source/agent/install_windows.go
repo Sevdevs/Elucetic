@@ -22,6 +22,7 @@ import (
 	"unicode/utf16"
 	"unsafe"
 
+	"elucetic-watch/files"
 	"elucetic-watch/guard"
 	"elucetic-watch/win"
 )
@@ -75,8 +76,21 @@ func own(cmd string, args []string) bool {
 		server := fs.String("server", "", "Watch's address, host:port")
 		pin := fs.String("pin", "", "Watch's key (SHA-256, base64)")
 		code := fs.String("code", "", "the one-time code")
+		rec := fs.Bool("record", false, "have Windows record which programs start, what PowerShell runs and new scheduled tasks")
 		_ = fs.Parse(args)
-		err = install(*server, *pin, *code)
+		if err = install(*server, *pin, *code); err == nil && *rec {
+			if e := record(true); e != nil {
+				fmt.Println("Elucetic: note: Windows doesn't record which programs start:", e)
+			} else {
+				fmt.Println("Elucetic: Windows records which programs start from now on. Undo it with record-off.")
+			}
+		}
+	case "record-on", "record-off":
+		if !admin() {
+			err = errors.New("this needs an administrator")
+		} else if err = record(cmd == "record-on"); err == nil {
+			fmt.Println(map[bool]string{true: "Elucetic: Windows records which programs start, what PowerShell runs and new scheduled tasks from now on.", false: "Elucetic: Windows records what it did before."}[cmd == "record-on"])
+		}
 	case "uninstall":
 		err = uninstall(len(args) > 0 && args[0] == "-window")
 	case "run":
@@ -223,9 +237,10 @@ func startService() error {
 // makeService creates the service, or puts an existing one right.
 func makeService(exe string) error {
 	const autoStart, normalErrors, ownProcess = 2, 1, 0x10
+	// The account has no password: that must be nothing (0). An empty text is a wrong password to Windows (error 1057).
 	path, user := `"`+exe+`" run`, `NT SERVICE\`+serviceName
 	err := withService(allRights, func(h uintptr) error {
-		if r, _, err := scChange.Call(h, ownProcess, autoStart, normalErrors, w16(path), 0, 0, 0, w16(user), w16(""), w16(title)); r == 0 {
+		if r, _, err := scChange.Call(h, ownProcess, autoStart, normalErrors, w16(path), 0, 0, 0, w16(user), 0, w16(title)); r == 0 {
 			return err
 		}
 		return nil
@@ -238,7 +253,7 @@ func makeService(exe string) error {
 		return err
 	}
 	defer scClose.Call(m)
-	h, _, err := scCreate.Call(m, w16(serviceName), w16(title), allRights, ownProcess, autoStart, normalErrors, w16(path), 0, 0, 0, w16(user), w16(""))
+	h, _, err := scCreate.Call(m, w16(serviceName), w16(title), allRights, ownProcess, autoStart, normalErrors, w16(path), 0, 0, 0, w16(user), 0)
 	if h == 0 {
 		return err
 	}
@@ -390,6 +405,10 @@ func uninstall(window bool) error {
 		for _, f := range []string{"guard.json", "state.json", "state.tmp", "last.json"} {
 			_ = os.Remove(filepath.Join(dir, f))
 		}
+	}
+	_ = who(false, false, nil) // Windows records what it did before the agent came
+	if win.Text(files.RecordKey, "SecurityLog") != "" {
+		_ = record(false)
 	}
 	if err := os.RemoveAll(filepath.Join(dir, "data")); err != nil {
 		return err

@@ -5,6 +5,8 @@ package win
 
 import (
 	"errors"
+	"strconv"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -34,14 +36,67 @@ const (
 	mostText   = 8 << 20
 )
 
+var (
+	knownMu sync.Mutex
+	known   = map[string]bool{} // logs of which this run has seen that they are still the same file
+)
+
+func nameOf(sid string) string {
+	s, err := syscall.StringToSid(sid)
+	if err != nil {
+		return ""
+	}
+	name, _, _, err := s.LookupAccount("")
+	if err != nil {
+		return ""
+	}
+	return name
+}
+
+// single gives one event, or nothing. how: 0x100 oldest first, 0x200 newest first.
+func single(name, query string, how uintptr) string {
+	ch, _ := syscall.UTF16PtrFromString(name)
+	q, _ := syscall.UTF16PtrFromString(query)
+	h, _, _ := evtQuery.Call(0, uintptr(unsafe.Pointer(ch)), uintptr(unsafe.Pointer(q)), 1|how)
+	if h == 0 {
+		return ""
+	}
+	defer evtClose.Call(h)
+	var ev uintptr
+	var n uint32
+	if ok, _, _ := evtNext.Call(h, 1, uintptr(unsafe.Pointer(&ev)), 5000, 0, uintptr(unsafe.Pointer(&n))); ok == 0 || n == 0 {
+		return ""
+	}
+	defer evtClose.Call(ev)
+	buf := make([]uint16, 32<<10)
+	raw, _ := render(ev, &buf)
+	return raw
+}
+
 // Read returns the events after the place, oldest first. more: there may be others waiting.
 func Read(name, pick string, p Place) (out []Raw, more bool, err error) {
-	after := "TimeCreated[timediff(@SystemTime) <= 86400000]" // the first time: one day back
-	if p.T != "" {
-		after = "TimeCreated[@SystemTime>='" + milli(p.T) + "Z']"
+	p = p.upgrade()
+	knownMu.Lock()
+	sure := known[name+pick]
+	knownMu.Unlock()
+	defer func() {
+		knownMu.Lock()
+		known[name+pick] = err == nil // after an error the log service may have restarted
+		knownMu.Unlock()
+	}()
+	if p.N != 0 && !sure && p.replaced(single(name, "*[System[(EventRecordID="+strconv.FormatUint(p.N, 10)+")]]", 0x100), single(name, "*", 0x200)) {
+		p = Place{}
 	}
+	out, more, err = read(name, pick, p)
+	if err == nil && len(out) == 0 && p.replaced("", single(name, "*", 0x200)) {
+		return read(name, pick, Place{})
+	}
+	return out, more, err
+}
+
+func read(name, pick string, p Place) (out []Raw, more bool, err error) {
 	ch, _ := syscall.UTF16PtrFromString(name)
-	q, _ := syscall.UTF16PtrFromString("*[System[" + pick + " and " + after + "]]")
+	q, _ := syscall.UTF16PtrFromString("*[System[" + pick + " and " + p.after() + "]]")
 	h, _, err := evtQuery.Call(0, uintptr(unsafe.Pointer(ch)), uintptr(unsafe.Pointer(q)), 0x1|0x100) // a log's name; oldest first
 	if h == 0 {
 		return nil, false, err
@@ -66,6 +121,7 @@ func Read(name, pick string, p Place) (out []Raw, more bool, err error) {
 			}
 			var fresh bool
 			if p, fresh = p.pass(raw); fresh {
+				raw = withName(raw, nameOf)
 				out = append(out, Raw{raw, reTime.FindStringSubmatch(raw)[1], p})
 				size += len(raw)
 			}

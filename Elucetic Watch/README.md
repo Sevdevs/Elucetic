@@ -35,7 +35,11 @@ medium ones, and shows which logs each device gives them.
   time, correlations, and logs it doesn't read (proxies, for example).
 - Most rules look at programs that start. Windows only writes that down when it is told to: **Turn it on** does that
   for this PC after Windows' own question (process creation auditing with command lines, PowerShell script block logging,
-  and 128 MB for the Security log). With Sysmon installed, Watch reads that too.
+  new scheduled tasks, and 128 MB for the Security log). With Sysmon installed, Watch reads that too.
+- For another Windows PC it is a tick in **Add a device**, on by default. Later: `elucetic-agent.exe record-on` as administrator.
+  `record-off`, or removing the agent, puts back what was there before.
+- The logs are followed by Windows' own event numbers, not by the time: setting the clock forward hides nothing.
+  Clearing a log or deleting its file doesn't either.
 - An event that is only read for these rules is kept only when a rule finds something in it.
 - When a rule needs a field that the log doesn't have, its exceptions can't be checked. Then it stays quiet.
 - One event gives one alert, from the most serious rule; the log line names the others. If one of Watch's own rules
@@ -62,7 +66,7 @@ On this PC and on Windows PCs with the agent:
   `/var/lib/elucetic-agent`), one a line. The agent takes no orders over the network, so Watch can't change it, and its account must be allowed to read the folder.
   The agent also can't see the settings of the people who sign in there, only those for the whole PC.
 - **Who made the change:** on this PC, Settings, Folders to watch, **Turn it on** (Windows asks). It uses Windows' own file auditing on those folders only.
-  On other Windows PCs `elucetic-agent.exe who-on`, on Linux `sudo /opt/elucetic-agent/elucetic-agent who-on` (it needs auditd; `-programs` also records which
+  On other Windows PCs `elucetic-agent.exe who-on` (as administrator), on Linux `sudo /opt/elucetic-agent/elucetic-agent who-on` (it needs auditd; `-programs` also records which
   programs start). `who-off` undoes it, and puts Windows' audit setting and the size of the Security log back as they were. The name and the program are then in the change and its alert.
 - Something that is made and removed between two looks is missed.
 
@@ -238,11 +242,11 @@ Keep that folder out of git and releases.
 
 The code is in `source/`. Run these there:
 
-    python3 "../../Elucetic Launcher/make_resources.py" 0.18.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
-    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.18.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
-    python3 "../../Elucetic Launcher/make_resources.py" 0.18.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
+    python3 "../../Elucetic Launcher/make_resources.py" 0.18.1 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
+    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.18.1" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
+    python3 "../../Elucetic Launcher/make_resources.py" 0.18.1 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
     go test ./...
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.18.0" -o ../EluceticWatch.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.18.1" -o ../EluceticWatch.exe .
 
 `go run . -data /tmp/watch -syslog 5514` serves the same app on Linux.
 

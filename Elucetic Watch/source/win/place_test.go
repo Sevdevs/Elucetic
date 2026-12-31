@@ -1,78 +1,75 @@
 package win
 
 import (
+	"encoding/json"
 	"fmt"
-	"reflect"
 	"testing"
 )
 
-const (
-	T1 = "2026-12-30T14:57:24.4480000Z"
-	T2 = "2026-12-30T14:57:24.4490000Z"
-)
+func ev(at string, n int) string {
+	return fmt.Sprintf("<Event><System><TimeCreated SystemTime='%s'/><EventRecordID>%d</EventRecordID></System><EventData><Data><EventRecordID>99</EventRecordID></Data></EventData></Event>", at, n)
+}
 
-func TestPlaceNeitherLosesNorRepeats(t *testing.T) {
-	ev := func(at string, rec int) string {
-		return fmt.Sprintf("<Event><System><TimeCreated SystemTime='%s'/><EventRecordID>%d</EventRecordID></System><EventData><Data><EventRecordID>99</EventRecordID></Data></EventData></Event>", at, rec)
+func TestPlaceGoesByNumber(t *testing.T) {
+	const now, ahead = "2026-12-31T11:44:36.4990000Z", "2026-12-31T21:17:26.3394321Z"
+	p, ok := Place{}.pass(ev(ahead, 169))
+	if !ok || p.N != 169 || p.T != "2026-12-31T21:17:26.339" {
+		t.Fatal(p, ok)
 	}
-	p, ok := Place{}.pass(ev(T1, 1))
-	a, ok2 := p.pass(ev(T1, 2))
-	b, ok3 := p.pass(ev(T1, 3)) // from the same place: must not write into a's list
-	if !ok || !ok2 || !ok3 || !reflect.DeepEqual(a.Seen, []uint64{1, 2}) || !reflect.DeepEqual(b.Seen, []uint64{1, 3}) {
-		t.Fatal(p, a, b)
+	// Seen on a real Windows Server: the clock was ten hours ahead while it was installed.
+	q, ok := p.pass(ev(now, 170))
+	if !ok || q.N != 170 || q.T != milli(now) || p.after() != "(EventRecordID>169)" {
+		t.Error("a clock that goes back hides what comes after it", q, p.after())
 	}
-	if _, again := a.pass(ev(T1, 1)); again {
+	if _, again := q.pass(ev(now, 170)); again {
 		t.Error("read twice")
 	}
-	if c, ok := a.pass(ev(T2, 1)); !ok || c.T != milli(T2) || len(c.Seen) != 1 {
-		t.Error("a cleared log starts counting at 1 again", c)
-	}
-	if n, ok := a.pass("<Event/>"); ok || n.T != milli(T1) {
+	if n, ok := q.pass("<Event/>"); ok || n.N != 170 {
 		t.Error("an odd event moves the place")
+	}
+	if a := (Place{}).after(); a != "TimeCreated[timediff(@SystemTime) <= 86400000]" {
+		t.Error(a)
 	}
 }
 
-// Seen on a real PC: three pieces of one script, written in the same millisecond. Windows
-// gives all three again each time, and they were stored again each time.
-func TestTheSameMillisecond(t *testing.T) {
-	ev := func(at string, rec int) string {
-		return fmt.Sprintf("<Event><System><TimeCreated SystemTime='%s'/><EventRecordID>%d</EventRecordID></System></Event>", at, rec)
+func TestPlaceOfAnEarlierVersion(t *testing.T) {
+	var p Place
+	if err := json.Unmarshal([]byte(`{"t":"2026-12-31T21:17:26.339","seen":[167,169,168]}`), &p); err != nil {
+		t.Fatal(err)
 	}
-	log := []string{ev("2026-12-30T14:57:24.4483054Z", 19460), ev("2026-12-30T14:57:24.4483301Z", 19461), ev("2026-12-30T14:57:24.4483405Z", 19462)}
-	read := func(p Place) (Place, int) {
-		n := 0
-		for _, e := range log {
-			var fresh bool
-			if p, fresh = p.pass(e); fresh {
-				n++
-			}
+	if p = p.upgrade(); p.N != 169 || p.replaced(ev("2026-12-31T21:17:26.3394321Z", 169), "") {
+		t.Error(p)
+	}
+	if b, _ := json.Marshal(p); string(b) != `{"n":169,"t":"2026-12-31T21:17:26.339"}` {
+		t.Error(string(b))
+	}
+	if p = (Place{T: "2026-12-31T21:17:26.339"}).upgrade(); p.N != 0 {
+		t.Error(p)
+	}
+}
+
+func TestAnotherLogFile(t *testing.T) {
+	p := Place{N: 500, T: "2026-12-31T12:00:00.123"}
+	for _, c := range []struct {
+		same, newest string
+		want         bool
+	}{
+		{ev("2026-12-31T12:00:00.1234567Z", 500), ev("2026-12-31T12:00:05Z", 501), false}, // as it was
+		{ev("2026-12-31T12:00:09Z", 500), ev("2026-12-31T12:00:10Z", 600), true},          // a new file that grew past the place
+		{"", ev("2026-12-31T12:00:10Z", 3), true},                                         // a new file, still short
+		{"", ev("2026-12-31T12:00:10Z", 501), false},                                      // cleared: the numbers go on
+		{"", "", false}, // cleared, and nothing written since
+	} {
+		if p.replaced(c.same, c.newest) != c.want {
+			t.Error(c)
 		}
-		return p, n
 	}
-	p, n := read(Place{})
-	if n != 3 {
-		t.Fatal("first time", n)
+	if (Place{}).replaced("", ev("2026-12-31T12:00:10Z", 3)) {
+		t.Error("nothing was read yet")
 	}
-	for range 3 {
-		if p, n = read(p); n != 0 {
-			t.Fatal("read again", n, p)
-		}
-	}
-	log = append(log, ev("2026-12-30T14:57:24.4489999Z", 19463))
-	if p, n = read(p); n != 1 {
-		t.Error("another one in that millisecond is lost", n)
-	}
-	// A place as version 0.9.0 left it: once more at most, then never again.
-	old := Place{"2026-12-30T14:57:24.4483405Z", []uint64{19462}}
-	if old, n = read(old); n != 3 {
-		t.Error(n)
-	}
-	if _, n = read(old); n != 0 {
-		t.Error("an old place keeps repeating")
-	}
-	if p, fresh := p.pass(ev("2026-12-30T14:57:20.0000000Z", 19464)); !fresh || p.T != "2026-12-30T14:57:24.448" {
-		t.Error("an event written late", p, fresh)
-	}
+}
+
+func TestMilli(t *testing.T) {
 	for in, want := range map[string]string{"2026-12-30T14:57:24Z": "2026-12-30T14:57:24.000", "2026-12-30T14:57:24.5Z": "2026-12-30T14:57:24.500", "": ""} {
 		if milli(in) != want {
 			t.Error(in, milli(in))

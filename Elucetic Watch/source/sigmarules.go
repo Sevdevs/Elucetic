@@ -260,26 +260,6 @@ func (h *Hub) sigmaRule(id string) *Rule {
 	return r
 }
 
-// recordScript tells Windows to write down every program that starts, with its command,
-// and every PowerShell command. Off: not any more.
-func recordScript(on bool) string {
-	what, line, script := "enable", "1", "1"
-	if !on {
-		what, line, script = "disable", "0", "0"
-	}
-	const audit = `HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit`
-	const ps = `HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging`
-	do := "$ErrorActionPreference = 'Stop'; try { " +
-		"auditpol /set /subcategory:'{0CCE922B-69AE-11D9-BED3-505054503030}' /success:" + what + " | Out-Null; if ($LASTEXITCODE) { exit 3 }; " +
-		"foreach ($k in '" + audit + "','" + ps + "') { if (-not (Test-Path $k)) { New-Item $k -Force | Out-Null } }; " +
-		"Set-ItemProperty '" + audit + "' ProcessCreationIncludeCmdLine_Enabled " + line + " -Type DWord; " +
-		"Set-ItemProperty '" + ps + "' EnableScriptBlockLogging " + script + " -Type DWord; "
-	if on { // 20 MB is full within hours
-		do += "if ((Get-WinEvent -ListLog Security).MaximumSizeInBytes -lt 134217728) { wevtutil sl Security /ms:134217728; if ($LASTEXITCODE) { exit 3 } }; "
-	}
-	return do + "exit 0 } catch { exit 3 }"
-}
-
 // ---- for the page -------------------------------------------------------------------
 
 type sigmaRow struct {

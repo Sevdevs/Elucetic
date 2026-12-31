@@ -422,13 +422,14 @@ function saveCloud(form) {
 function addLinux(os = "linux") {
   adding = os;
   openDialog(`<h2>Add a ${os === "windows" ? "Windows PC" : "Linux computer"}</h2><form id="linuxForm"><label class="f" for="lname">Name (optional)</label><input id="lname" maxlength="60" placeholder="Its own name is used if you leave this empty"><label class="f" for="laddr">This PC's address, as that computer sees it</label><input id="laddr" value="${esc(S.network.lan)}">
+    ${os === "windows" ? `<label class="check"><input type="checkbox" id="lrecord" checked><span><b>Have Windows record what attackers do (recommended)</b><br><span class="hint">Which programs start, PowerShell commands and new scheduled tasks. Most rules need this. Passwords typed in a command end up in that PC's Security log too, which only administrators and log readers can open. Removing the agent undoes it.</span></span></label>` : ""}
     <div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Make the command</button></div></form>`);
 }
 async function linuxCommand() {
   try {
-    const d = await api("/api/device/invite", { name: $("#lname").value, addr: $("#laddr").value, os: adding });
+    const d = await api("/api/device/invite", { name: $("#lname").value, addr: $("#laddr").value, os: adding, record: $("#lrecord")?.checked ? "yes" : "no" });
     const win = adding === "windows";
-    openDialog(`<h2>Run this on the ${win ? "Windows PC" : "Linux computer"}</h2><p>${win ? "On that PC, right-click Start, choose <b>Terminal (Admin)</b> or <b>PowerShell (Admin)</b>, and paste it there. It needs Windows 10, Windows Server 2016 or newer." : "Paste it into a terminal there."} It works once, for 30 minutes. It only trusts this PC, and installs an agent that can read logs but not change anything.</p><div class="cmd mono" id="cmd">${esc(d.command)}</div>
+    openDialog(`<h2>Run this on the ${win ? "Windows PC" : "Linux computer"}</h2><p>${win ? "On that PC, right-click Start, choose <b>Terminal (Admin)</b> or <b>PowerShell (Admin)</b>, and paste it there. It needs Windows 10, Windows Server 2016 or newer." : "Paste it into a terminal there."} It works once, for 30 minutes. It only trusts this PC, and installs an agent that can read logs but not change anything.${win && $("#lrecord")?.checked ? " It also has Windows record which programs start." : ""}</p><div class="cmd mono" id="cmd">${esc(d.command)}</div>
       <div id="linuxWait" class="hint">Waiting for it to connect...</div><div class="actions"><button class="btn left" data-do="copy">Copy</button><button class="btn primary" data-do="cancel">Close</button></div>`);
     waitTimer = setInterval(async () => { try { if ((await api("/api/device/invited", { code: d.code })).used) { clearInterval(waitTimer); $("#linuxWait").textContent = "Connected. It now shows under Devices."; refresh(); } } catch (e) {} }, 2000);
   } catch (e) { $("#derr").textContent = e.message; }

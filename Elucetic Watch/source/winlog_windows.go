@@ -71,8 +71,11 @@ func watchLocal(h *Hub, dir string) {
 	}
 }
 
-// recordPrograms does what recordScript says, after Windows' own administrator question.
-func recordPrograms(on bool) error { return asAdmin(recordScript(on)) }
+// recordPrograms does what files.RecordScript says, after Windows' own administrator question.
+func recordPrograms(on bool) error { return asAdmin(files.RecordScript(on)) }
+
+// recordsTasks: Watch before 0.18.1 had Windows record programs, but not new tasks.
+func recordsTasks() bool { return win.Text(files.RecordKey, "SecurityLog") != "" }
 
 // seal encrypts something for this Windows user on this PC, and unseal opens it.
 func seal(b []byte) ([]byte, error)   { return win.Protect(b) }
