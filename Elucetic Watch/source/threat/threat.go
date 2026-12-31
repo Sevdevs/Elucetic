@@ -17,15 +17,15 @@ import (
 
 // List is one source.
 type List struct {
-	ID    string   `json:"id"`
-	Name  string   `json:"name"`
-	What  string   `json:"what"`
-	Of    string   `json:"of"` // addresses, sites, files
-	Home  string   `json:"home"`
-	Terms string   `json:"terms"`
-	Ask   bool     `json:"ask"` // only used when somebody turns it on
-	Least int      `json:"-"`   // with fewer entries something is wrong with it
-	URLs  []string `json:"-"`
+	ID    string     `json:"id"`
+	Name  string     `json:"name"`
+	What  string     `json:"what"`
+	Of    string     `json:"of"` // addresses, sites, files
+	Home  string     `json:"home"`
+	Terms string     `json:"terms"`
+	Ask   bool       `json:"ask"` // only used when somebody turns it on
+	Least int        `json:"-"`   // with fewer entries something is wrong with it
+	URLs  [][]string `json:"-"`   // its parts, and of each the places that have it, best first
 }
 
 const Own = "own"
@@ -34,19 +34,22 @@ var Lists = []*List{
 	{ID: "networks", Name: "Networks run by criminals", Of: "addresses", Least: 300,
 		What: "Whole networks that were taken over or rented for crime. Nothing good comes from them or goes to them.",
 		Home: "https://www.spamhaus.org/blocklists/do-not-route-or-peer/", Terms: "The Spamhaus Project, DROP. Free for everybody.",
-		URLs: []string{"https://www.spamhaus.org/drop/drop_v4.json", "https://www.spamhaus.org/drop/drop_v6.json"}},
+		URLs: [][]string{{"https://www.spamhaus.org/drop/drop_v4.json"}, {"https://www.spamhaus.org/drop/drop_v6.json"}}},
 	{ID: "attackers", Name: "Addresses that attack", Of: "addresses", Least: 2000,
 		What: "Addresses that are on three or more public lists for attacks, spam or malware.",
 		Home: "https://github.com/stamparm/ipsum", Terms: "IPsum by Miroslav Stampar. Public domain.",
-		URLs: []string{"https://raw.githubusercontent.com/stamparm/ipsum/master/levels/3.txt"}},
+		URLs: [][]string{{"https://raw.githubusercontent.com/stamparm/ipsum/master/levels/3.txt"}}},
 	{ID: "sites", Name: "Bad sites", Of: "sites", Least: 20000,
 		What: "Sites for malware, phishing and scams, and servers that give orders to infected computers.",
-		Home: "https://github.com/hagezi/dns-blocklists", Terms: "HaGeZi's Threat Intelligence Feeds, medium. GPL 3.",
-		URLs: []string{"https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.medium-onlydomains.txt"}},
+		Home: "https://gitlab.com/hagezi/mirror", Terms: "HaGeZi's Threat Intelligence Feeds, medium. GPL 3.",
+		URLs: [][]string{{
+			"https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/wildcard/tif.medium-onlydomains.txt", // the author's own copies
+			"https://codeberg.org/hagezi/mirror2/raw/branch/main/dns-blocklists/wildcard/tif.medium-onlydomains.txt",
+			"https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.medium-onlydomains.txt"}}},
 	{ID: "files", Name: "Malware files", Of: "files", Least: 10000, Ask: true,
 		What: "Fingerprints (SHA-256) of files that were spread as malware lately.",
 		Home: "https://github.com/romainmarcoux/malicious-hash", Terms: "Collected by Romain Marcoux, for the most part from abuse.ch. abuse.ch's data is free for use that isn't commercial; a company should ask them first.",
-		URLs: []string{"https://raw.githubusercontent.com/romainmarcoux/malicious-hash/main/full-hash-sha256-aa.txt", "https://raw.githubusercontent.com/romainmarcoux/malicious-hash/main/full-hash-sha256-ab.txt"}},
+		URLs: [][]string{{"https://raw.githubusercontent.com/romainmarcoux/malicious-hash/main/full-hash-sha256-aa.txt"}, {"https://raw.githubusercontent.com/romainmarcoux/malicious-hash/main/full-hash-sha256-ab.txt"}}},
 }
 
 func ByID(id string) *List {

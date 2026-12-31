@@ -118,7 +118,7 @@ func TestRealLists(t *testing.T) {
 func TestIDs(t *testing.T) {
 	var ids []string
 	for _, l := range Lists {
-		if slices.Contains(ids, l.ID) || l.ID == Own || len(l.URLs) == 0 || l.Least == 0 || !strings.HasPrefix(l.URLs[0], "https://") || ByID(l.ID) != l {
+		if slices.Contains(ids, l.ID) || l.ID == Own || len(l.URLs) == 0 || l.Least == 0 || !strings.HasPrefix(l.URLs[0][0], "https://") || ByID(l.ID) != l {
 			t.Error(l.ID)
 		}
 		ids = append(ids, l.ID)

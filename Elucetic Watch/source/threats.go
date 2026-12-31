@@ -129,10 +129,19 @@ func (h *Hub) fetchThreat(x *threat.List) (err error) {
 	}
 	defer os.Remove(f.Name())
 	defer f.Close()
-	for _, u := range x.URLs {
-		b, err := fetchList(u)
+	for _, places := range x.URLs {
+		var b io.ReadCloser
+		var err error
+		for _, u := range places { // a site can be gone from one day to the next
+			var e error
+			if b, e = fetchList(u); e == nil {
+				err = nil
+				break
+			}
+			err = errors.Join(err, e)
+		}
 		if err != nil {
-			return err
+			return errors.New(strings.ReplaceAll(err.Error(), "\n", ". "))
 		}
 		n, err := io.Copy(f, io.LimitReader(b, threatMost))
 		_ = b.Close()

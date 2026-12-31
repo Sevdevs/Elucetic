@@ -131,7 +131,11 @@ func TestThreatConnections(t *testing.T) {
 // Fetching: the new list is used at once, and nonsense never takes the place of a good one.
 func TestFetchThreats(t *testing.T) {
 	page, hits := "", 0
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/gone" {
+			w.WriteHeader(404)
+			return
+		}
 		if hits++; page == "" {
 			w.WriteHeader(500)
 			return
@@ -141,8 +145,8 @@ func TestFetchThreats(t *testing.T) {
 	defer srv.Close()
 	was := threat.Lists
 	defer func() { threat.Lists = was }()
-	x := &threat.List{ID: "attackers", Name: "Addresses that attack", Of: "addresses", Least: 3, URLs: []string{srv.URL}}
-	threat.Lists = []*threat.List{x, {ID: "files", Of: "files", Ask: true, URLs: []string{srv.URL}}}
+	x := &threat.List{ID: "attackers", Name: "Addresses that attack", Of: "addresses", Least: 3, URLs: [][]string{{srv.URL + "/gone", srv.URL}}}
+	threat.Lists = []*threat.List{x, {ID: "files", Of: "files", Ask: true, URLs: [][]string{{srv.URL + "/gone", srv.URL}}}}
 	h := hub(t)
 	good := "1.2.3.4\n1.2.3.5\n1.2.3.6\n1.2.3.7\n1.2.3.8\n1.2.3.9\n1.2.3.10\n1.2.3.11\n1.2.3.12\n1.2.3.13\n"
 	page = good
