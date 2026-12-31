@@ -58,7 +58,7 @@ func folders(dir string, out chan<- Line) {
 			sent := make(chan bool)
 			time.Sleep(4 * time.Second) // who did it comes by way of another log
 			for i, c := range cs {
-				l := Line{T: time.Now(), Prog: "folder", UID: "0", File: c.Path, Act: c.Act, N: c.N, Msg: c.Msg}
+				l := Line{T: time.Now(), Prog: "folder", UID: "0", File: c.Path, Act: c.Act, N: c.N, Msg: c.Msg, Sum: c.Sum}
 				if l.Msg == "" {
 					l.Msg = c.Path + " was " + c.Act
 				}

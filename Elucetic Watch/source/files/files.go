@@ -34,6 +34,7 @@ type Change struct {
 	Old  string // and what it said
 	N    int    // for Many: how many files
 	Msg  string // for Many: which kinds and an example
+	Sum  string // the first half of the SHA-256 of an added or changed file
 }
 
 // Diff compares two lists of names and values. What skip names couldn't be read this
@@ -261,7 +262,9 @@ func sum(p string) (string, error) {
 
 // compare: part is set when not everything could be seen.
 func compare(root string, before, seen map[string]Entry, part bool) (out []Change) {
-	add := func(rel, act string) { out = append(out, Change{Path: filepath.Join(root, rel), Act: act}) }
+	add := func(rel, act string) {
+		out = append(out, Change{Path: filepath.Join(root, rel), Act: act, Sum: seen[rel].Sum})
+	}
 	for p, n := range seen {
 		o, ok := before[p]
 		switch {

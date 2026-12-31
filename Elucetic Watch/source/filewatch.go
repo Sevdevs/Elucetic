@@ -82,7 +82,7 @@ func (h *Hub) watchFiles() {
 }
 
 func folderLine(c files.Change, now time.Time) AgentLine {
-	l := AgentLine{T: now, Prog: "folder", UID: "0", File: c.Path, Act: c.Act, N: c.N, Msg: c.Msg}
+	l := AgentLine{T: now, Prog: "folder", UID: "0", File: c.Path, Act: c.Act, N: c.N, Msg: c.Msg, Sum: c.Sum}
 	if l.Msg == "" {
 		l.Msg = c.Path + " was " + c.Act
 	}

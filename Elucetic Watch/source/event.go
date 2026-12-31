@@ -29,7 +29,8 @@ type Event struct {
 
 	raw     map[string]string // a Windows event as it came, for the Sigma rules
 	channel string
-	extra   bool // only worth keeping when a Sigma rule finds something in it
+	known   *known // what the threat lists say about it
+	extra   bool   // only worth keeping when a Sigma rule finds something in it
 }
 
 const (
@@ -703,6 +704,7 @@ type AgentLine struct {
 	Act  string    `json:"act,omitempty"`  // with File: added, changed, deleted, updated, many
 	New  string    `json:"new,omitempty"`  // for a setting: what it says now
 	Old  string    `json:"old,omitempty"`  // and before
+	Sum  string    `json:"sum,omitempty"`  // of a file: the first half of its SHA-256
 	N    int       `json:"n,omitempty"`    // for many: how many files were changed or deleted
 
 	Kind string            `json:"kind,omitempty"` // with F: what these parts are of, see package logfile
@@ -734,7 +736,7 @@ func parseAgent(l AgentLine, now time.Time) Event {
 		} else if !strings.HasPrefix(l.File, "/") { // on Windows these are what starts by itself
 			e.Kind = kStart
 		}
-		for k, v := range map[string]string{"act": clean(l.Act, 20), "now": clean(l.New, 1500), "before": clean(l.Old, 1500)} {
+		for k, v := range map[string]string{"act": clean(l.Act, 20), "now": clean(l.New, 1500), "before": clean(l.Old, 1500), "sum": clean(l.Sum, 64)} {
 			if v != "" {
 				e.F[k] = v
 			}

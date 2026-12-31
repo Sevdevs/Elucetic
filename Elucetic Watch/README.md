@@ -63,7 +63,7 @@ On this PC and on Windows PCs with the agent:
   The agent also can't see the settings of the people who sign in there, only those for the whole PC.
 - **Who made the change:** on this PC, Settings, Folders to watch, **Turn it on** (Windows asks). It uses Windows' own file auditing on those folders only.
   On other Windows PCs `elucetic-agent.exe who-on`, on Linux `sudo /opt/elucetic-agent/elucetic-agent who-on` (it needs auditd; `-programs` also records which
-  programs start). `who-off` undoes it. The name and the program are then in the change and its alert.
+  programs start). `who-off` undoes it, and puts Windows' audit setting and the size of the Security log back as they were. The name and the program are then in the change and its alert.
 - Something that is made and removed between two looks is missed.
 
 ## Programs on Linux, web servers and cloud logs
@@ -85,6 +85,20 @@ Entra ID (sign-ins need P1 or P2), Azure's activity log, Microsoft 365, Google C
 - Failed sign-ins count for the rules about password guessing. An account that can't be read for half an hour raises an alert.
 - Adding Microsoft 365 asks Microsoft to start its audit feed for that app. That is the only thing Watch ever changes at a service.
 - Written after each service's documentation and tested with stand-ins for them, not with real accounts yet.
+
+## Threat lists
+
+**Threat lists** compares what happens here with what others have seen doing harm. The lists are fetched once a day; nothing about this network leaves it.
+
+- **Networks run by criminals** (Spamhaus DROP), **Addresses that attack** (IPsum, on three or more lists) and **Bad sites** (HaGeZi's Threat Intelligence Feeds) are on.
+  **Malware files** (collected for the most part from abuse.ch) is off until somebody turns it on: abuse.ch's data is free for use that isn't commercial.
+- **Your own:** addresses, networks, sites and file fingerprints that are always reported, and ones that never are.
+- What is compared: every log line (who logs in, what a firewall lets out, name servers such as dnsmasq, Pi-hole, unbound and BIND, and Sysmon), this PC's own connections every
+  ten seconds, the names this PC looks up, and new files in watched folders on every device.
+- A login from a known attacker and a known malware file are critical. Contact with such a network is high, with the other two lists medium. An address that only
+  knocks is no alert; the log line has `threat`, so it can be searched.
+- What it doesn't see: names that a browser looks up with its own secure DNS, and the connections of other computers, unless a firewall, name server or Sysmon there writes them down.
+- A new list only takes the place of the old one when it is the right kind and not much shorter. A few names that everybody uses, such as microsoft.com, are never reported because of a public list.
 
 ## Compliance
 
@@ -217,11 +231,11 @@ Keep that folder out of git and releases.
 
 The code is in `source/`. Run these there:
 
-    python3 "../../Elucetic Launcher/make_resources.py" 0.16.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
-    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.16.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
-    python3 "../../Elucetic Launcher/make_resources.py" 0.16.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
+    python3 "../../Elucetic Launcher/make_resources.py" 0.17.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
+    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.17.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
+    python3 "../../Elucetic Launcher/make_resources.py" 0.17.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
     go test ./...
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.16.0" -o ../EluceticWatch.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.17.0" -o ../EluceticWatch.exe .
 
 `go run . -data /tmp/watch -syslog 5514` serves the same app on Linux.
 

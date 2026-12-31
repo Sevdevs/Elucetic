@@ -44,6 +44,7 @@ type Line struct {
 	New  string            `json:"new,omitempty"`
 	Old  string            `json:"old,omitempty"`
 	N    int               `json:"n,omitempty"`
+	Sum  string            `json:"sum,omitempty"`  // the first half of the SHA-256 of File
 	Kind string            `json:"kind,omitempty"` // with F: which kind of log these parts are of
 	F    map[string]string `json:"f,omitempty"`
 

@@ -92,6 +92,7 @@ func serve(dir string, syslogPort, agentPort int, ready func(url string)) error 
 	go h.watchLogs()
 	go h.cloudLoop()
 	go h.weakLoop()
+	go h.threatLoop()
 	go h.mapLoop()
 	ready(fmt.Sprintf("http://127.0.0.1:%d/", port))
 	srv := &http.Server{Handler: a.Server(), ReadHeaderTimeout: 10 * time.Second}
@@ -401,6 +402,14 @@ func (a *App) Server() http.Handler {
 		go func() { _ = a.h.UpdateList() }()
 		return nil, nil
 	}))
+	api(get, "/api/threats", func(r *http.Request, _ map[string]string) (any, error) {
+		if q := r.URL.Query().Get("q"); q != "" {
+			return a.h.AskThreats(q)
+		}
+		return a.h.Threats(), nil
+	})
+	api(post, "/api/threats/set", only("rules", func(q map[string]string) (any, error) { return nil, a.h.SetThreats(q) }))
+	api(post, "/api/threats/update", only("rules", func(map[string]string) (any, error) { go a.h.fetchThreats(true); return nil, nil }))
 	api(get, "/api/map", func(r *http.Request, _ map[string]string) (any, error) { return a.h.Map(), nil })
 	api(post, "/api/map/allow", only("setup", func(q map[string]string) (any, error) { return nil, a.h.AllowNetwork(q["name"]) }))
 	api(post, "/api/map/scan", func(_ *http.Request, q map[string]string) (any, error) { return nil, a.h.ScanNow() })

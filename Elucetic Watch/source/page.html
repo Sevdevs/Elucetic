@@ -126,7 +126,7 @@
 const TOKEN = "{{TOKEN}}";
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const VIEWS = [{ id: "overview", label: "Overview", icon: "dashboard" }, { id: "boards", label: "Dashboards", icon: "chart" }, { section: "Monitor" }, { id: "alerts", label: "Alerts" }, { id: "kql", label: "Search", icon: "search" }, { id: "logs", label: "Logs" }, { section: "Detect" }, { id: "rules", label: "Rules" }, { id: "autos", label: "Automation", icon: "bolt" }, { id: "checks", label: "Device checks", icon: "rules" }, { id: "weak", label: "Weaknesses", icon: "alerts" }, { id: "report", label: "Compliance", icon: "logs" }, { section: "Network" }, { id: "devices", label: "Devices" }, { id: "map", label: "Map" },
+const VIEWS = [{ id: "overview", label: "Overview", icon: "dashboard" }, { id: "boards", label: "Dashboards", icon: "chart" }, { section: "Monitor" }, { id: "alerts", label: "Alerts" }, { id: "kql", label: "Search", icon: "search" }, { id: "logs", label: "Logs" }, { section: "Detect" }, { id: "rules", label: "Rules" }, { id: "threats", label: "Threat lists", icon: "world" }, { id: "autos", label: "Automation", icon: "bolt" }, { id: "checks", label: "Device checks", icon: "rules" }, { id: "weak", label: "Weaknesses", icon: "alerts" }, { id: "report", label: "Compliance", icon: "logs" }, { section: "Network" }, { id: "devices", label: "Devices" }, { id: "map", label: "Map" },
   { section: "Configuration" }, { id: "settings", label: "Settings" }];
 const { ICON, page, stat } = Shell;
 Shell.start("Watch", "Add a device", 'data-do="add"');
@@ -171,7 +171,7 @@ function render() {
   const off = S.devices.filter(d => d.status === "offline").length;
   Shell.status(off || S.problem ? "bad" : "ok", off ? `${off} of ${S.devices.length} devices not reporting` : S.problem ? "Watch has a problem" : `Watching ${S.devices.length} ${S.devices.length === 1 ? "device" : "devices"}`);
   Shell.me(S.me, S.team);
-  ({ overview, alerts, logs, devices, map, rules, settings, kql, boards, autos, checks, weak, sigma, report })[view]();
+  ({ overview, alerts, logs, devices, map, rules, settings, kql, boards, autos, checks, weak, sigma, report, threats })[view]();
 }
 const alertRow = a => `<button class="alert ${a.status}" data-alert="${esc(a.id)}">${sev(a.sev)}<span><b>${esc(a.title)}</b><small>${esc(devName(a.dev))}${a.count > 1 ? ` · seen ${num(a.count)} times` : ""}${a.status === "closed" ? ` · closed: ${esc(a.reason)}` : ""}</small></span><time>${when(a.last)}</time></button>`;
 const bySev = (a, b) => b.sev - a.sev || new Date(b.last) - new Date(a.last);

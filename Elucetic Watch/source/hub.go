@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"elucetic-watch/sigma"
+	"elucetic-watch/threat"
 	"encoding/base32"
 	"encoding/hex"
 	"encoding/json"
@@ -109,6 +110,7 @@ type Settings struct {
 	Folders   []string        `json:"folders,omitempty"` // to watch on this PC
 	WhoFor    []string        `json:"who_for,omitempty"` // of these Windows writes down who changes them
 	Sigma     SigmaSet        `json:"sigma"`
+	Threats   ThreatSet       `json:"threats"`
 	WeakOff   bool            `json:"weak_off,omitempty"` // don't download the list of known weaknesses
 }
 
@@ -129,6 +131,7 @@ type invite struct {
 }
 
 type Hub struct {
+	threats     threats
 	mu          sync.Mutex
 	dir         string
 	store       *Store
@@ -208,6 +211,7 @@ func OpenHub(dir string) (*Hub, error) {
 		}
 	}
 	h.weak.feed, h.weak.rest = nvdFeed, 6*time.Second
+	h.threats.known, h.threats.at, h.threats.errs, h.threats.tried = map[string]*threat.Known{}, map[string]time.Time{}, map[string]string{}, map[string]time.Time{}
 	return h, nil
 }
 
@@ -233,13 +237,14 @@ func (h *Hub) Ingest(dev string, evs []Event) {
 		h.mu.Unlock()
 		return
 	}
-	set, kind := h.sigmaSet(), d.Kind
+	set, kind, bad := h.sigmaSet(), d.Kind, h.threats.set.Load()
 	h.mu.Unlock()
 	looked := make([][]*sigma.Rule, len(evs))
 	seen := map[string]bool{}
 	for i := range evs {
 		var logs []string
 		looked[i], logs = sigmaLook(set, kind, &evs[i])
+		evs[i].known = threatLook(bad, &evs[i])
 		for _, l := range logs {
 			seen[l] = true
 		}
@@ -289,6 +294,12 @@ func (h *Hub) Ingest(dev string, evs []Event) {
 			if hit := r.check(h.det, e); hit != nil && !h.set.RulesOff[r.ID] {
 				hits = append(hits, own{r, hit})
 			}
+		}
+		if e.known != nil {
+			if e.F == nil {
+				e.F = map[string]string{}
+			}
+			e.F["threat"] = clean(e.known.what+": "+listNames(e.known.on), 600)
 		}
 		if len(found) > 0 {
 			e.mark(found)

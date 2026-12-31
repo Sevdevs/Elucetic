@@ -16,7 +16,12 @@ func main() {
 	// -background: started by Elucetic.exe, with no window and no browser tab;
 	// Elucetic Home opens it. Stopped by Elucetic.exe.
 	background := flag.Bool("background", false, "run without opening the browser (started by Elucetic.exe)")
+	names := flag.Bool("names", false, "tell the names this PC looks up (started by Watch itself)")
 	flag.Parse()
+	if *names {
+		tellNames()
+		return
+	}
 	if t, err := syscall.UTF16PtrFromString("Elucetic Watch"); err == nil {
 		syscall.NewLazyDLL("kernel32.dll").NewProc("SetConsoleTitleW").Call(uintptr(unsafe.Pointer(t)))
 	}

@@ -212,6 +212,30 @@ document.addEventListener("submit", ev => { if (ev.target.id === "sigmaForm") ac
 document.addEventListener("input", ev => { if (ev.target.id === "sq") { XF.q = ev.target.value; sigma(); } });
 document.addEventListener("change", ev => { if (ev.target.id === "sl") XF.log = ev.target.value; else if (ev.target.id === "sw") XF.show = ev.target.value; else return; sigma(); });
 
+/* ---- threat lists ---- */
+let H = null, hAt = 0;
+async function loadThreats() { hAt = Date.now(); try { H = await api("/api/threats"); if (view === "threats") threats(); } catch (e) { toast(e.message); } }
+function threats() {
+  page("Threat lists", "Addresses, sites and files that others have seen doing harm", S.can.rules ? `<button class="btn" data-do="threatsnow">Fetch now</button>` : "");
+  if (!$("#tlists")) {
+    H = null; loadThreats();
+    return draw(`<div class="panel" id="tlists"><p class="hint">Opening the lists...</p></div><div class="panel"><h2>Is it known?</h2><form id="threatAsk" class="lcmd" style="margin:0"><input type="search" id="tq" placeholder="An address, a site or the SHA-256 of a file" aria-label="Address, site or fingerprint" maxlength="300"><button class="btn">Look it up</button><span id="tsay" class="hint" role="status"></span></form></div>
+      <form class="panel" id="threatForm"><h2>Your own</h2><div class="fields two"><span><label class="f" for="town">Always report</label><textarea id="town" rows="6" class="mono" spellcheck="false" placeholder="203.0.113.9 # from the case of 7 May&#10;bad.example"></textarea></span><span><label class="f" for="tnever">Never report</label><textarea id="tnever" rows="6" class="mono" spellcheck="false" placeholder="our-vpn.example"></textarea></span></div><p class="hint">One a line: an address, a network such as 203.0.113.0/24, a site, or the fingerprint of a file. A remark can follow after a #. A site counts for everything under it.</p><div class="err" id="terr"></div>${S.can.rules ? `<button class="btn primary">Save</button>` : ""}</form><div class="panel" id="twhere"></div>`);
+  }
+  if (Date.now() - hAt > (H && H.lists.some(x => x.busy) ? 1500 : 15000)) loadThreats();
+  if (!H) return;
+  if (!threats.box || threats.box !== $("#town")) { threats.box = $("#town"); $("#town").value = H.own; $("#tnever").value = H.never; }
+  part("tlists", `<h2>Public lists</h2>${H.lists.map(x => `<label class="check"><input type="checkbox" data-threat="${esc(x.id)}" ${x.on ? "checked" : ""} ${S.can.rules ? "" : "disabled"}><span><b>${esc(x.name)}</b><br>${esc(x.what)}<br><span class="hint">${x.busy ? "Fetching it now. " : !x.on ? "" : x.count ? `${num(x.count)} entries, fetched ${when(x.at)}. ` : x.error ? "" : "It is fetched within a few minutes. "}${esc(x.terms)} <a href="${esc(x.home)}" target="_blank" rel="noopener noreferrer">Where it comes from</a></span>${x.on && x.error ? `<br><span class="no">${esc(x.error)}${x.count ? ". The one from before is still used" : ""}</span>` : ""}</span></label>`).join("")}<p class="hint">They are fetched once a day and compared here. Nobody is told what your devices do.</p>`);
+  const heard = H.heard && !H.heard.startsWith("0001");
+  part("twhere", `<h2>What is compared</h2><ul><li><b>Every log line:</b> who logs in, what firewalls let out, what name servers and Sysmon write.</li><li><b>This PC's connections:</b> ${H.conns ? `${num(H.conns)} a moment ago, looked at every ten seconds.` : "none seen, or this isn't Windows."}</li><li><b>Sites this PC looks up:</b> ${heard ? `last seen ${when(H.heard)}. A browser that uses its own secure DNS isn't seen here.` : esc(H.names || "starting.")}</li><li><b>New files in watched folders,</b> on every device (Log collection, Folders to watch).</li></ul><p class="hint">An address that only tries, and gets no further, is no alert: the log line says that it is known. Somebody who gets in from one is a critical alert.</p>`);
+}
+document.addEventListener("change", ev => { const t = ev.target; if (t.dataset && t.dataset.threat) act(async () => { await api("/api/threats/set", { list: t.dataset.threat, on: t.checked ? "yes" : "no" }); await loadThreats(); setTimeout(loadThreats, 1500); }); });
+document.addEventListener("submit", ev => {
+  if (ev.target.id === "threatAsk") { ev.preventDefault(); (async () => { const say = $("#tsay"); try { const r = await api("/api/threats?q=" + encodeURIComponent($("#tq").value.trim())); say.textContent = r.on ? "Known: " + r.on : "Not on any list that is used"; } catch (e) { say.textContent = e.message; } })(); }
+  if (ev.target.id === "threatForm") { ev.preventDefault(); (async () => { try { await api("/api/threats/set", { own: $("#town").value, never: $("#tnever").value }); $("#terr").textContent = ""; toast("Saved"); await loadThreats(); } catch (e) { $("#terr").textContent = e.message; } })(); }
+});
+Object.assign(DO, { threatsnow: () => act(async () => { await api("/api/threats/update", { all: "yes" }); setTimeout(loadThreats, 400); }, "Fetching. A list is fetched once an hour at most") });
+
 /* ---- blocking ---- */
 const LONGS = [[10, "10 minutes"], [60, "1 hour"], [360, "6 hours"], [1440, "1 day"], [10080, "7 days"]], longText = n => (LONGS.find(x => x[0] === n) || [0, num(n) + " minutes"])[1];
 function blockPanel() {

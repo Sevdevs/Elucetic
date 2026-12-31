@@ -7,7 +7,6 @@ package win
 import (
 	"encoding/binary"
 	"errors"
-	"net/netip"
 	"regexp"
 	"strconv"
 	"syscall"
@@ -230,34 +229,8 @@ func ReadFacts() Facts {
 // listening asks Windows which TCP ports are open, and by which program.
 func listening() (out []Port) {
 	names := running()
-	for _, fam := range []struct{ af, row, addr, port, pid, size int }{{2, 24, 4, 8, 20, 4}, {23, 56, 0, 20, 52, 16}} {
-		size := uint32(64 << 10)
-		var b []byte
-		for try := 0; ; try++ {
-			b = make([]byte, size)
-			r, _, _ := tcpTable.Call(uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(&size)), 0, uintptr(fam.af), 3, 0) // 3: listeners, with their process
-			if r == 0 {
-				break
-			}
-			if syscall.Errno(r) != errSmallBuffer || try == 5 {
-				b = nil
-				break
-			}
-			size += 4096 // it may grow in between
-		}
-		if len(b) < 4 {
-			continue
-		}
-		n := int(binary.LittleEndian.Uint32(b))
-		for i := 0; i < n && 4+(i+1)*fam.row <= len(b); i++ {
-			r := b[4+i*fam.row:]
-			a, ok := netip.AddrFromSlice(r[fam.addr : fam.addr+fam.size])
-			if !ok {
-				continue
-			}
-			pid := binary.LittleEndian.Uint32(r[fam.pid:])
-			out = append(out, Port{Addr: a.String(), Port: int(binary.BigEndian.Uint16(r[fam.port:])), Prog: names[pid]})
-		}
+	for _, r := range tcpRows(3) {
+		out = append(out, Port{Addr: r.here.Addr().String(), Port: int(r.here.Port()), Prog: names[r.pid]})
 	}
 	return
 }
