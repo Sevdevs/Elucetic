@@ -144,7 +144,7 @@ var (
 	reTempPath  = regexp.MustCompile(`(?i)(\\temp\\|\\appdata\\|\\users\\public\\|\\programdata\\[^\\]+\.(exe|bat|ps1)|powershell|cmd(\.exe)?\s+/c|%comspec%|\\\\[^\\]+\\admin\$)`)
 	reBadSudo   = regexp.MustCompile(`(/etc/shadow|/etc/sudoers|\bnc(at)?\b.*\s-\w*e|/dev/tcp/|\b(curl|wget)\b.*\|\s*(ba)?sh|history\s+-c|chattr\s+-i|systemctl\s+(stop|disable|mask)\s+\S*(rsyslog|auditd|syslog|ufw|firewalld|elucetic)|ufw\s+disable|(rm|truncate|shred)\s.*(/var/log|\.bash_history)|chmod\s+(u\+s|[42]\d{3}))`)
 	// Services and drivers Windows and common software add all the time.
-	reKnownSvc = regexp.MustCompile(`(?i)^"?(\\systemroot\\|%systemroot%\\|system32\\|c:\\windows\\system32\\(drivers|driverstore)\\|c:\\programdata\\microsoft\\windows defender\\|c:\\program files( \(x86\))?\\microsoft\\edge(update|webview)?\\)`)
+	reKnownSvc = regexp.MustCompile(`(?i)^"?(\\systemroot\\|%systemroot%\\|system32\\|c:\\windows\\system32\\(drivers|driverstore)\\|c:\\programdata\\microsoft\\windows defender\\|c:\\program files( \(x86\))?\\microsoft\\edge(update|webview)?\\|c:\\program files\\elucetic agent\\elucetic-agent\.exe" run$)`)
 )
 
 var rules = []*Rule{
@@ -255,13 +255,22 @@ var rules = []*Rule{
 			return h
 		}},
 	{ID: "log-cleared", Name: "Logs cleared", Sev: sevHigh, Attack: "T1070.001",
-		What: "A Windows event log was emptied, which hides what happened before.",
+		What: "A Windows event log was emptied or its file was deleted, which hides what happened before.",
 		Do:   "Find out who did it and why. Watch still has the events it collected before that.",
 		check: func(d *Detector, e *Event) *Hit {
 			if e.Kind != kCleared {
 				return nil
 			}
 			return &Hit{Key: e.Src, Title: e.Msg}
+		}},
+	{ID: "clock", Name: "The clock was changed", Sev: sevMedium, Attack: "T1070.006",
+		What: "Somebody or some program set the clock of a Windows PC ten minutes or more ahead or back. Wrong times hide when something really happened, and can keep expired passwords, tickets and certificates alive.",
+		Do:   "Normal once when a PC was off for long, or runs two systems. Otherwise find out who did it, and look at what happened around then.",
+		check: func(d *Detector, e *Event) *Hit {
+			if e.Kind != kClock {
+				return nil
+			}
+			return &Hit{Key: e.User, Title: e.Msg}
 		}},
 	{ID: "logging-off", Name: "Logging stopped or changed", Sev: sevMedium, Attack: "T1562",
 		What: "A Linux logging service stopped, or someone changed what Windows records.",

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"sync"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -39,6 +40,7 @@ const (
 var (
 	knownMu sync.Mutex
 	known   = map[string]bool{} // logs of which this run has seen that they are still the same file
+	told    = map[string]time.Time{}
 )
 
 func nameOf(sid string) string {
@@ -84,12 +86,25 @@ func Read(name, pick string, p Place) (out []Raw, more bool, err error) {
 		known[name+pick] = err == nil // after an error the log service may have restarted
 		knownMu.Unlock()
 	}()
+	fresh := func() ([]Raw, bool, error) { // the log starts over: say so, and read what is in it now
+		out, more, err := read(name, pick, Place{})
+		if knownMu.Lock(); time.Since(told[name]) > time.Hour { // a log can be here more than once
+			told[name] = time.Now()
+			s := startsOver(name, time.Now())
+			if len(out) > 0 {
+				s.After = out[len(out)-1].After // whichever comes last, the place is the same
+			}
+			out = append([]Raw{s}, out...)
+		}
+		knownMu.Unlock()
+		return out, more, err
+	}
 	if p.N != 0 && !sure && p.replaced(single(name, "*[System[(EventRecordID="+strconv.FormatUint(p.N, 10)+")]]", 0x100), single(name, "*", 0x200)) {
-		p = Place{}
+		return fresh()
 	}
 	out, more, err = read(name, pick, p)
 	if err == nil && len(out) == 0 && p.replaced("", single(name, "*", 0x200)) {
-		return read(name, pick, Place{})
+		return fresh()
 	}
 	return out, more, err
 }

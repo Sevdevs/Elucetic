@@ -4,10 +4,12 @@
 package win
 
 import (
+	"encoding/xml"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Place is how far a log has been read. It goes by the numbers Windows gives the events,
@@ -92,4 +94,16 @@ func milli(t string) string {
 		t += "0"
 	}
 	return t[:min(n, len(t))]
+}
+
+// OwnProvider is the name on the one event that Watch writes itself, startsOver.
+const OwnProvider = "Elucetic"
+
+// startsOver tells, as an event of the log itself, that the log's file is another one.
+// Windows doesn't write that down: deleting the file is how to empty a log in silence.
+func startsOver(name string, now time.Time) Raw {
+	at := now.UTC().Format("2006-01-02T15:04:05.0000000Z")
+	var b strings.Builder
+	_ = xml.EscapeText(&b, []byte(name))
+	return Raw{XML: "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='" + OwnProvider + "'/><EventID>1</EventID><Level>2</Level><TimeCreated SystemTime='" + at + "'/><EventRecordID>0</EventRecordID><Channel>" + b.String() + "</Channel></System></Event>", At: at}
 }

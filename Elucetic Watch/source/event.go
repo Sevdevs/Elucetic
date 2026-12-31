@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"elucetic-watch/win"
 )
 
 type Event struct {
@@ -45,6 +47,7 @@ const (
 	kPassword  = "password_changed"
 	kCleared   = "log_cleared"
 	kAuditOff  = "audit_changed"
+	kClock     = "clock_changed"
 	kLogStop   = "logging_stopped"
 	kService   = "service_installed"
 	kTask      = "task_created"
@@ -183,6 +186,10 @@ func parseWindows(raw string) (e Event, rec uint64, ok bool) {
 			}
 		}
 	}
+	own := x.System.Provider.Name == win.OwnProvider && id == 1 && x.System.Record == 0 // Windows never writes the number 0
+	if own {
+		e.Kind, e.Msg = kCleared, "The "+src+" log starts over: its file was deleted or replaced"
+	}
 	switch x.System.Channel {
 	case "Security":
 		switch id {
@@ -213,6 +220,16 @@ func parseWindows(raw string) (e Event, rec uint64, ok bool) {
 			if sid := d["TargetSid"]; strings.HasPrefix(sid, "S-1-5-21-") && reOwnAccount.MatchString(sid) {
 				e.Kind = kOther // Windows makes these itself on its first day; nobody else can get these numbers
 			}
+		case 4616:
+			// Windows keeps the time right as LOCAL SERVICE; that is no news, however far it was off.
+			from, err1 := time.Parse(time.RFC3339Nano, d["PreviousTime"])
+			to, err2 := time.Parse(time.RFC3339Nano, d["NewTime"])
+			e.User, e.Msg = by, by+" set the clock"
+			if by := to.Sub(from).Round(time.Minute); err1 == nil && err2 == nil && by.Abs() >= 10*time.Minute && d["SubjectUserSid"] != "S-1-5-19" {
+				e.Kind = kClock
+				e.Msg += map[bool]string{true: " ahead by ", false: " back by "}[by > 0] + howLong(by.Abs())
+			}
+			keep("PreviousTime", "NewTime", "ProcessName")
 		case 4726:
 			e.Kind, e.User, e.Msg = kUserDel, who, by+" deleted the account "+who
 		case 4724:
@@ -337,7 +354,7 @@ func parseWindows(raw string) (e Event, rec uint64, ok bool) {
 		e.Msg = x.System.Provider.Name + " event " + strconv.Itoa(id) + ": " + strings.Join(append(plain, p...), "  ")
 	}
 	e.Msg, e.User = clean(e.Msg, maxMsg), clean(e.User, 200)
-	e.raw, e.channel, e.extra = d, x.System.Channel, !worth(x.System.Channel, id, x.System.Level)
+	e.raw, e.channel, e.extra = d, x.System.Channel, !own && !worth(x.System.Channel, id, x.System.Level)
 	return e, x.System.Record, true
 }
 
@@ -346,7 +363,7 @@ func parseWindows(raw string) (e Event, rec uint64, ok bool) {
 func worth(channel string, id, level int) bool {
 	switch channel {
 	case "Security":
-		return slices.Contains([]int{1102, 4624, 4625, 4688, 4697, 4698, 4719, 4720, 4724, 4726, 4728, 4732, 4740, 4756, 4771}, id)
+		return slices.Contains([]int{1102, 4616, 4624, 4625, 4688, 4697, 4698, 4719, 4720, 4724, 4726, 4728, 4732, 4740, 4756, 4771}, id)
 	case "System":
 		return id == 104 || id == 7045 || level == 1 || level == 2
 	case "Application":
@@ -372,6 +389,17 @@ var sysmonSays = map[int][2]string{
 
 // The Administrator, Guest, DefaultAccount and WDAGUtilityAccount that every Windows has.
 var reOwnAccount = regexp.MustCompile(`-50[0134]$`)
+
+func howLong(d time.Duration) string {
+	unit, n := "minutes", int(d.Minutes())
+	switch {
+	case d >= 48*time.Hour:
+		unit, n = "days", int(d.Hours()/24)
+	case d >= 2*time.Hour:
+		unit, n = "hours", int(d.Hours())
+	}
+	return strconv.Itoa(n) + " " + unit
+}
 
 var reCommand = regexp.MustCompile(`(?s)<Command>(.*?)</Command>`)
 

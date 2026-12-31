@@ -83,6 +83,11 @@ func TestReadsWindows(t *testing.T) {
 		{winEvent("Security", 1102, "<UserData><LogFileCleared xmlns='x'><SubjectUserName>heinz</SubjectUserName></LogFileCleared></UserData>"), kCleared, "heinz", "log-cleared"},
 		{winEvent("Security", 4732, d("SubjectUserName", "heinz", "TargetUserName", "Administrateurs", "TargetSid", "S-1-5-32-544", "MemberName", "-", "MemberSid", "S-1-5-21-9")), kAdminAdd, "heinz", "new-admin"},
 		{winEvent("Security", 4720, d("SubjectUserName", "heinz", "TargetUserName", "ghost")), kUserAdd, "ghost", "new-user"},
+		{winEvent("Security", 4616, d("SubjectUserName", "eve", "SubjectUserSid", "S-1-5-21-1", "PreviousTime", "2026-12-31T12:21:51.1234567Z", "NewTime", "2026-12-31T22:21:51.1234567Z")), kClock, "eve", "clock"},
+		{winEvent("Security", 4616, d("SubjectUserName", "eve", "SubjectUserSid", "S-1-5-21-1", "PreviousTime", "2026-12-31T12:21:51.1234567Z", "NewTime", "2026-12-31T12:22:51.1234567Z")), kOther, "eve", ""},
+		{winEvent("Security", 4616, d("SubjectUserName", "LOCAL SERVICE", "SubjectUserSid", "S-1-5-19", "PreviousTime", "2026-12-31T12:21:51Z", "NewTime", "2026-12-31T22:21:51Z")), kOther, "LOCAL SERVICE", ""},
+		{winEvent("System", 7045, d("ServiceName", "Elucetic Agent", "ImagePath", `"C:\Program Files\Elucetic Agent\elucetic-agent.exe" run`)), kService, "", ""},
+		{winEvent("System", 7045, d("ServiceName", "Elucetic Agent", "ImagePath", `"C:\Program Files\Elucetic Agent\elucetic-agent.exe" run ; calc`)), kService, "", "new-service"},
 		{winEvent("Security", 4719, d("SubjectUserName", "PC$", "AuditPolicyChanges", "%%8449")), kOther, "PC$", ""},
 		{winEvent("Security", 4719, d("SubjectUserName", "eve", "AuditPolicyChanges", "%%8449, %%8450")), kAuditOff, "eve", "logging-off"},
 		{winEvent("Security", 4720, d("SubjectUserName", "PC$", "TargetUserName", "WDAGUtilityAccount", "TargetSid", "S-1-5-21-1-2-3-504")), kOther, "WDAGUtilityAccount", ""},
@@ -586,5 +591,20 @@ func TestWindowsCommandCantBeBent(t *testing.T) {
 	a.Server().ServeHTTP(w, r)
 	if strings.Contains(w.Body.String(), "calc") {
 		t.Error(w.Body.String())
+	}
+}
+
+func TestLogThatStartsOver(t *testing.T) {
+	const own = `<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Elucetic'/><EventID>1</EventID><Level>2</Level><TimeCreated SystemTime='2026-12-31T12:22:28.0000000Z'/><EventRecordID>%s</EventRecordID><Channel>Microsoft-Windows-PowerShell/Operational</Channel></System></Event>`
+	e, _, ok := parseWindows(fmt.Sprintf(own, "0"))
+	if !ok || e.Kind != kCleared || e.extra || e.Msg != "The PowerShell log starts over: its file was deleted or replaced" {
+		t.Errorf("%+v", e)
+	}
+	h := hub(t)
+	if h.Ingest(localID, []Event{e}); len(h.alerts) != 1 || h.alerts[0].Rule != "log-cleared" {
+		t.Error(h.alerts)
+	}
+	if e, _, _ := parseWindows(fmt.Sprintf(own, "7")); e.Kind == kCleared {
+		t.Error("anybody can write that")
 	}
 }

@@ -28,7 +28,7 @@ func RecordScript(on bool) string {
 			"New-Item $k -Force | Out-Null; Set-ItemProperty $k Programs $wp; Set-ItemProperty $k Tasks $wt; Set-ItemProperty $k CommandLines $wa; Set-ItemProperty $k Scripts $ws; Set-ItemProperty $k SecurityLog ([string]$m) }; " +
 			set(programs, "enable") + set(tasks, "enable") +
 			"Set-ItemProperty $a ProcessCreationIncludeCmdLine_Enabled 1 -Type DWord; Set-ItemProperty $s EnableScriptBlockLogging 1 -Type DWord; " +
-			"if ((Get-WinEvent -ListLog Security).MaximumSizeInBytes -lt 134217728) { wevtutil sl Security /ms:134217728; if ($LASTEXITCODE) { exit 3 } }; " + // 20 MB is full within hours
+			"if ((Get-WinEvent -ListLog Security).MaximumSizeInBytes -lt 134217728) { $z = New-Object Diagnostics.Eventing.Reader.EventLogConfiguration 'Security'; $z.MaximumSizeInBytes = 134217728; $z.SaveChanges() }; " + // 20 MB is full within hours
 			end
 	}
 	return begin +
@@ -37,6 +37,6 @@ func RecordScript(on bool) string {
 		"if ($v -and $no -contains [string]$v.Tasks) { " + set(tasks, "disable") + "}; " +
 		"if ([string]$v.CommandLines -ne '1' -and (Test-Path $a)) { Set-ItemProperty $a ProcessCreationIncludeCmdLine_Enabled 0 -Type DWord }; " +
 		"if ([string]$v.Scripts -ne '1' -and (Test-Path $s)) { Set-ItemProperty $s EnableScriptBlockLogging 0 -Type DWord }; " +
-		"if ($v) { if ([long]$v.SecurityLog -gt 1000000 -and -not (Test-Path 'HKLM:\\SOFTWARE\\Elucetic Watch')) { $m = [string]$v.SecurityLog; wevtutil sl Security /ms:$m }; Remove-Item $k -Recurse -Force }; " +
+		"if ($v) { if ([long]$v.SecurityLog -gt 1000000 -and -not (Test-Path 'HKLM:\\SOFTWARE\\Elucetic Watch')) { $z = New-Object Diagnostics.Eventing.Reader.EventLogConfiguration 'Security'; $z.MaximumSizeInBytes = [long]$v.SecurityLog; $z.SaveChanges() }; Remove-Item $k -Recurse -Force }; " +
 		end
 }

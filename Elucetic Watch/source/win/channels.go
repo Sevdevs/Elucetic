@@ -14,7 +14,7 @@ type Channel struct {
 // Channels: what to read. The ones with a label hold what a person or Watch's own rules
 // can use. The others are for the Sigma rules, and Watch only keeps what a rule finds.
 var Channels = append([]Channel{
-	{"Security", "Security", "Security log", "(EventID=1102 or EventID=4624 or EventID=4625 or EventID=4688 or EventID=4697 or EventID=4698 or EventID=4719 or EventID=4720 or EventID=4724 or EventID=4726 or EventID=4728 or EventID=4732 or EventID=4740 or EventID=4756 or EventID=4771)"},
+	{"Security", "Security", "Security log", "(EventID=1102 or EventID=4616 or EventID=4624 or EventID=4625 or EventID=4688 or EventID=4697 or EventID=4698 or EventID=4719 or EventID=4720 or EventID=4724 or EventID=4726 or EventID=4728 or EventID=4732 or EventID=4740 or EventID=4756 or EventID=4771)"},
 	{"System", "System", "System log", "(EventID=104 or EventID=7045 or Level=1 or Level=2)"},
 	{"Application", "Application", "Application log", "(Level=1 or Level=2)"},
 	{"Microsoft-Windows-PowerShell/Operational", "Microsoft-Windows-PowerShell/Operational", "PowerShell log", "(EventID=4104)"},

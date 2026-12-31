@@ -102,7 +102,7 @@ var kindGroups = map[string][]string{
 	"failed":   {kLoginFail, kLocked, kSudoFail},
 	"accounts": {kUserAdd, kUserDel, kAdminAdd, kGroupAdd, kPassword},
 	"firewall": {kBlock, kAllow},
-	"changes":  {kService, kTask, kFile, kStart, kConfig, kAuditOff, kCleared, kLogStop, kAVOff, kPort, kWeaker, kSoftware, kWeak},
+	"changes":  {kService, kTask, kFile, kStart, kConfig, kAuditOff, kClock, kCleared, kLogStop, kAVOff, kPort, kWeaker, kSoftware, kWeak},
 	"commands": {kProcess, kScript, kSudo, kSudoFail},
 }
 

@@ -2,8 +2,10 @@ package win
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	"testing"
+	"time"
 )
 
 func ev(at string, n int) string {
@@ -74,5 +76,18 @@ func TestMilli(t *testing.T) {
 		if milli(in) != want {
 			t.Error(in, milli(in))
 		}
+	}
+}
+
+func TestStartsOverIsAnEvent(t *testing.T) {
+	r := startsOver("A&B/Operational", time.Now())
+	var x struct {
+		System struct {
+			Channel       string
+			EventRecordID uint64
+		}
+	}
+	if err := xml.Unmarshal([]byte(r.XML), &x); err != nil || x.System.Channel != "A&B/Operational" || r.After.N != 0 || r.At == "" {
+		t.Error(x, err)
 	}
 }
