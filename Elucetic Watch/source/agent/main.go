@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -79,6 +80,13 @@ func main() {
 	}
 	if done, err := whoCommand(os.Args[1], os.Args[2:]); done {
 		if err != nil {
+			fmt.Fprintln(os.Stderr, "Elucetic:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if os.Args[1] == "apply-update" && runtime.GOOS != "windows" {
+		if err := applyUpdate(); err != nil {
 			fmt.Fprintln(os.Stderr, "Elucetic:", err)
 			os.Exit(1)
 		}
@@ -217,6 +225,8 @@ func run(ctx context.Context, path string) error {
 	go logFiles(filepath.Dir(path), lines)
 
 	c := client(cfg.Pin)
+	var up updater
+	_ = os.RemoveAll(filepath.Join(filepath.Dir(path), "update"))
 	var batch []Line
 	var health map[string]any
 	var filesAt, healthAt, factsAt, asked time.Time
@@ -261,9 +271,10 @@ func run(ctx context.Context, path string) error {
 			state = append(state, b)
 		}
 		var answer struct {
-			Block []guard.Entry `json:"block"`
+			Block  []guard.Entry `json:"block"`
+			Update string        `json:"update"` // the version somebody wants here
 		}
-		code, err := post(ctx, c, cfg, "/v1/report", map[string]any{"health": health, "sources": state, "lines": batch, "facts": facts}, &answer)
+		code, err := post(ctx, c, cfg, "/v1/report", map[string]any{"health": health, "sources": state, "lines": batch, "facts": facts, "agent": aboutMe()}, &answer)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil
@@ -286,6 +297,9 @@ func run(ctx context.Context, path string) error {
 		batch, size = nil, 0
 		if err := save(statePath, st); err != nil {
 			say(err)
+		}
+		if answer.Update != "" {
+			up.offered(ctx, c, cfg, answer.Update)
 		}
 	}
 }

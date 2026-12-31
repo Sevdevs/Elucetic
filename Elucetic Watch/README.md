@@ -225,7 +225,7 @@ may take 30 seconds and hold 400,000 rows.
   agent trusts this Watch and no other. A one-time code (30 minutes) gives each
   device its own key; Watch keeps only that key's hash.
 - The agent runs as its own user without any rights but reading logs, and takes no
-  commands. The one thing it passes on is the list of blocked addresses, which does nothing unless the guard was turned on there. On Windows that is the service account `NT SERVICE\EluceticAgent`: a member of
+  commands but two: a newer version of itself (see Updating the agents), and the list of blocked addresses, which does nothing unless the guard was turned on there. On Windows that is the service account `NT SERVICE\EluceticAgent`: a member of
   Event Log Readers, no administrator, with its special rights taken away. Its folder is
   `C:\Program Files\Elucetic Agent`; only Windows, administrators and the agent can read its key.
 - Agents come to port 8796. Windows sometimes keeps that port for Hyper-V or Docker; as long as no agent
@@ -238,15 +238,32 @@ Data is in `watch-data`: `events/` (a file per day, 30 days or 5 GB by default),
 `watch.json` (devices, alerts, settings) and `watch-key.pem` (Watch's private key).
 Keep that folder out of git and releases.
 
+## Updating the agents
+
+**Devices** shows which version each agent has, with **Update** and **Update all**. An update runs with full rights on
+every device, so Watch isn't trusted with it:
+
+- An agent only takes a version that is signed with the Elucetic release key, newer than itself, and whole. The signature is
+  over `source/dist/agents.txt`, the list of this version's agents. Whoever breaks into Watch can't make one.
+- The agent checks and fetches it, but has no right to install it. A small part of its own does that (the service
+  `EluceticAgentUpdate`, on Linux `elucetic-agent-update.path`), after checking everything again.
+- It takes the old agent back when the new one doesn't get through to Watch within three minutes.
+- With **Update all**, one device of each kind goes first. If that goes wrong, the others don't get it.
+- Agents from before 0.19.0 have to be added again once. `elucetic-agent.exe updates-off` as administrator turns it off for a PC.
+
+To release: build (below), then sign the list on the computer with the release key:
+`python release/sign.py agents.txt <key file>`, and put `agents.txt.sig` in the folder of EluceticWatch.exe.
+
 ## Build
 
 The code is in `source/`. Run these there:
 
-    python3 "../../Elucetic Launcher/make_resources.py" 0.18.2 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
-    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.18.2" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
-    python3 "../../Elucetic Launcher/make_resources.py" 0.18.2 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
+    python3 "../../Elucetic Launcher/make_resources.py" 0.19.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
+    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.19.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
+    go run ./update/make 0.19.0
+    python3 "../../Elucetic Launcher/make_resources.py" 0.19.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
     go test ./...
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.18.2" -o ../EluceticWatch.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.19.0" -o ../EluceticWatch.exe .
 
 `go run . -data /tmp/watch -syslog 5514` serves the same app on Linux.
 

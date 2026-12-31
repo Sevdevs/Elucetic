@@ -56,6 +56,7 @@ type Device struct {
 	Count   uint64               `json:"count"`
 	Health  *Health              `json:"health,omitempty"`
 	Sources []Source             `json:"sources,omitempty"`
+	Agent   *AgentInfo           `json:"agent,omitempty"`
 	Logs    map[string]time.Time `json:"logs,omitempty"` // when each kind of log for the Sigma rules was last heard of
 
 	dropped int

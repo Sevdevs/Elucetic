@@ -32,10 +32,11 @@ const (
 type status struct{ Type, State, Accepts, Exit, OwnExit, Check, Wait uint32 }
 
 type service struct {
+	name   string
+	work   func(context.Context) error
 	mu     sync.Mutex
 	handle uintptr
 	cancel context.CancelFunc
-	config string
 }
 
 var svc service
@@ -66,7 +67,7 @@ func onControl(code, _, _, _ uintptr) uintptr {
 }
 
 func serviceMain(_, _ uintptr) uintptr {
-	name, _ := syscall.UTF16PtrFromString(serviceName)
+	name, _ := syscall.UTF16PtrFromString(svc.name)
 	ctx, cancel := context.WithCancel(context.Background())
 	svc.cancel = cancel
 	h, _, _ := register.Call(uintptr(unsafe.Pointer(name)), syscall.NewCallback(onControl), 0)
@@ -76,7 +77,7 @@ func serviceMain(_, _ uintptr) uintptr {
 	svc.handle = h
 	svc.tell(svcRunning, 0)
 	exit := uint32(0)
-	if err := run(ctx, svc.config); err != nil {
+	if err := svc.work(ctx); err != nil {
 		say(err)
 		exit = 1 // Windows then starts it again
 	}
@@ -86,9 +87,19 @@ func serviceMain(_, _ uintptr) uintptr {
 
 // asService runs until Windows stops it. ok is false when Windows didn't start this program as a service.
 func asService(config string) (ok bool, err error) {
-	svc.config = config
 	logTo(filepath.Join(filepath.Dir(config), "agent.log"))
-	name, _ := syscall.UTF16PtrFromString(serviceName)
+	return dispatch(serviceName, func(ctx context.Context) error { return run(ctx, config) })
+}
+
+// asUpdate is the same for the part that installs an update. Its log is where only administrators write.
+func asUpdate() (ok bool, err error) {
+	logTo(filepath.Join(home(), "update.log"))
+	return dispatch(updateService, func(context.Context) error { return applyUpdate() })
+}
+
+func dispatch(service string, work func(context.Context) error) (ok bool, err error) {
+	svc.name, svc.work = service, work
+	name, _ := syscall.UTF16PtrFromString(service)
 	table := [2]struct{ name, main uintptr }{{uintptr(unsafe.Pointer(name)), syscall.NewCallback(serviceMain)}}
 	if r, _, err := dispatcher.Call(uintptr(unsafe.Pointer(&table[0]))); r == 0 {
 		return !errors.Is(err, notAService), err

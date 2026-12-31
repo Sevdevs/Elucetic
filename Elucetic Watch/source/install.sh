@@ -1,7 +1,8 @@
 #!/bin/sh
 # Installs the Elucetic agent: a small program that reads this machine's logs and
-# sends them, encrypted, to Elucetic Watch. It can't change anything and takes no
-# commands. Remove it with: sudo /opt/elucetic-agent/uninstall.sh
+# sends them, encrypted, to Elucetic Watch. It can't change anything. The
+# one thing Watch can have it do is fetch a newer version of itself, signed with
+# Elucetic's release key. Remove it with: sudo /opt/elucetic-agent/uninstall.sh
 set -eu
 with_systemd() {
   groups=''
@@ -94,19 +95,29 @@ main() {
 /opt/elucetic-agent/elucetic-agent guard-off >/dev/null 2>&1
 /opt/elucetic-agent/elucetic-agent who-off >/dev/null 2>&1
 if command -v systemctl >/dev/null; then
-  systemctl disable --now elucetic-agent 2>/dev/null
-  rm -f /etc/systemd/system/elucetic-agent.service; systemctl daemon-reload
+  systemctl disable --now elucetic-agent elucetic-agent-update.path 2>/dev/null
+  rm -f /etc/systemd/system/elucetic-agent.service /etc/systemd/system/elucetic-agent-update.service /etc/systemd/system/elucetic-agent-update.path; systemctl daemon-reload
 else
-  rc-service elucetic-agent stop; rc-update del elucetic-agent default; rm -f /etc/init.d/elucetic-agent
+  rc-service elucetic-agent stop; rc-update del elucetic-agent default; rm -f /etc/init.d/elucetic-agent /etc/periodic/15min/elucetic-agent-update
 fi
 rm -rf /var/lib/elucetic-agent /opt/elucetic-agent
 userdel elucetic-agent 2>/dev/null || deluser elucetic-agent 2>/dev/null
 echo "The Elucetic agent was removed. Remove the device in Watch too."
 UN
   chmod 755 "$dir/uninstall.sh"
+  # Updates: the agent only puts them ready. This part, as root, installs what the Elucetic release key signed.
+  rm -f "$dir/update.json"
+  if [ $init = systemd ]; then
+    printf '[Unit]\nDescription=Installs a signed update of the Elucetic agent\n[Service]\nType=oneshot\nExecStart=%s/elucetic-agent apply-update\n' "$dir" > /etc/systemd/system/elucetic-agent-update.service
+    printf '[Unit]\nDescription=Waits for an update of the Elucetic agent\n[Path]\nPathChanged=/var/lib/elucetic-agent/update/ready\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/elucetic-agent-update.path
+  elif [ -d /etc/periodic/15min ]; then
+    printf '#!/bin/sh\nr=/var/lib/elucetic-agent/update/ready\n[ -f "$r" ] || exit 0\n[ ! -f %s/update.json ] || [ "$r" -nt %s/update.json ] || exit 0\nexec %s/elucetic-agent apply-update\n' "$dir" "$dir" "$dir" > /etc/periodic/15min/elucetic-agent-update
+    chmod 755 /etc/periodic/15min/elucetic-agent-update
+  fi
   if [ $init = systemd ]; then
     systemctl daemon-reload
     systemctl enable --now elucetic-agent >/dev/null 2>&1
+    systemctl enable --now elucetic-agent-update.path >/dev/null 2>&1
   else
     rc-update add elucetic-agent default >/dev/null
     rc-service elucetic-agent start >/dev/null

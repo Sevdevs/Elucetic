@@ -353,6 +353,10 @@ func (a *App) Server() http.Handler {
 	api(post, "/api/device/syslog", only("setup", func(q map[string]string) (any, error) { return nil, a.h.AddSyslog(q["ip"], q["name"]) }))
 	api(post, "/api/device/ignore", only("setup", func(q map[string]string) (any, error) { a.h.Ignore(q["ip"]); return nil, nil }))
 	api(post, "/api/device/rename", only("setup", func(q map[string]string) (any, error) { return nil, a.h.Rename(q["id"], q["name"]) }))
+	api(post, "/api/device/update", only("setup", func(q map[string]string) (any, error) {
+		n, err := a.h.WantUpdate(q["id"], time.Now())
+		return map[string]any{"count": n}, err
+	}))
 	api(post, "/api/device/remove", only("setup", func(q map[string]string) (any, error) { return nil, a.h.Remove(q["id"]) }))
 	api(post, "/api/local/allow", only("setup", func(q map[string]string) (any, error) { return nil, allowSecurityLog() }))
 	api(post, "/api/local/record", only("setup", func(q map[string]string) (any, error) { return nil, recordPrograms(q["on"] != "no") }))
@@ -519,7 +523,7 @@ func (a *App) state(r *http.Request) any {
 		}
 	}
 	_, err := os.Stat(filepath.Join(a.respond, "elucetic-app.json"))
-	return map[string]any{"respond": err == nil, "version": version, "devices": devs, "alerts": alerts, "pending": pend, "hours": hours, "rules": rules, "settings": set, "folder_notes": h.folderNotes, "log_notes": h.logNotes, "blocks": blocks, "guard": localGuardState(), "sigma": map[string]any{"names": names, "on": len(h.sigmaSet().Rules)},
+	return map[string]any{"respond": err == nil, "version": version, "devices": devs, "alerts": alerts, "pending": pend, "hours": hours, "rules": rules, "settings": set, "folder_notes": h.folderNotes, "log_notes": h.logNotes, "blocks": blocks, "guard": localGuardState(), "agent": h.agentOffer(), "sigma": map[string]any{"names": names, "on": len(h.sigmaSet().Rules)},
 		"team": team, "me": team.me(), "can": team.me().cans(), "network": map[string]any{"on": on, "errors": errs, "lan": lan, "syslog": a.n.SyslogPort, "agents": a.n.AgentPort}, "used_mb": h.usedMB, "problem": h.problem, "now": now}
 }
 

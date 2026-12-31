@@ -85,6 +85,23 @@ func own(cmd string, args []string) bool {
 				fmt.Println("Elucetic: Windows records which programs start from now on. Undo it with record-off.")
 			}
 		}
+	case "apply-update":
+		if ok, e := asUpdate(); ok {
+			err = e
+		} else {
+			err = applyUpdate()
+		}
+	case "updates-on", "updates-off":
+		if !admin() {
+			err = errors.New("this needs an administrator")
+		} else if cmd == "updates-on" {
+			err = updatesOn(filepath.Join(home(), "elucetic-agent.exe"))
+		} else if err = deleteService(updateService); errors.Is(err, noSuchService) {
+			err = nil
+		}
+		if err == nil {
+			fmt.Println(map[bool]string{true: "Elucetic: this agent can be updated from Watch.", false: "Elucetic: this agent can't be updated from Watch any more."}[cmd == "updates-on"])
+		}
 	case "record-on", "record-off":
 		if !admin() {
 			err = errors.New("this needs an administrator")
@@ -182,12 +199,16 @@ func logReader(in bool) error {
 }
 
 func withService(rights uintptr, fn func(h uintptr) error) error {
+	return withServiceNamed(serviceName, rights, fn)
+}
+
+func withServiceNamed(name string, rights uintptr, fn func(h uintptr) error) error {
 	m, _, err := scManager.Call(0, 0, 1) // to connect
 	if m == 0 {
 		return err
 	}
 	defer scClose.Call(m)
-	h, _, err := scOpen.Call(m, w16(serviceName), rights)
+	h, _, err := scOpen.Call(m, w16(name), rights)
 	if h == 0 {
 		return err
 	}
@@ -236,11 +257,19 @@ func startService() error {
 
 // makeService creates the service, or puts an existing one right.
 func makeService(exe string) error {
-	const autoStart, normalErrors, ownProcess = 2, 1, 0x10
+	return createService(serviceName, title, `"`+exe+`" run`, 2, `NT SERVICE\`+serviceName)
+}
+
+// createService: start is 2 for with Windows, 3 for when asked. Without a user it runs as Windows itself.
+func createService(name, shown, path string, start uintptr, user string) error {
+	const normalErrors, ownProcess = 1, 0x10
 	// The account has no password: that must be nothing (0). An empty text is a wrong password to Windows (error 1057).
-	path, user := `"`+exe+`" run`, `NT SERVICE\`+serviceName
-	err := withService(allRights, func(h uintptr) error {
-		if r, _, err := scChange.Call(h, ownProcess, autoStart, normalErrors, w16(path), 0, 0, 0, w16(user), 0, w16(title)); r == 0 {
+	who := w16("LocalSystem")
+	if user != "" {
+		who = w16(user)
+	}
+	err := withServiceNamed(name, allRights, func(h uintptr) error {
+		if r, _, err := scChange.Call(h, ownProcess, start, normalErrors, w16(path), 0, 0, 0, who, 0, w16(shown)); r == 0 {
 			return err
 		}
 		return nil
@@ -253,7 +282,7 @@ func makeService(exe string) error {
 		return err
 	}
 	defer scClose.Call(m)
-	h, _, err := scCreate.Call(m, w16(serviceName), w16(title), allRights, ownProcess, autoStart, normalErrors, w16(path), 0, 0, 0, w16(user), 0)
+	h, _, err := scCreate.Call(m, w16(name), w16(shown), allRights, ownProcess, start, normalErrors, w16(path), 0, 0, 0, who, 0)
 	if h == 0 {
 		return err
 	}
@@ -261,8 +290,8 @@ func makeService(exe string) error {
 	return nil
 }
 
-func deleteService() error {
-	return withService(allRights, func(h uintptr) error {
+func deleteService(name string) error {
+	return withServiceNamed(name, allRights, func(h uintptr) error {
 		if r, _, err := scDelete.Call(h); r == 0 {
 			return err
 		}
@@ -309,7 +338,8 @@ func install(server, pin, code string) (err error) {
 			_ = startService() // the one that was there goes on as before
 		default:
 			_ = logReader(false)
-			_ = deleteService()
+			_ = deleteService(serviceName)
+			_ = deleteService(updateService)
 			_ = os.RemoveAll(data)
 			_ = tool("reg.exe", "delete", removeKey, "/f")
 			sweep(dir)
@@ -363,6 +393,10 @@ func install(server, pin, code string) (err error) {
 			break
 		}
 	}
+	_ = os.Remove(filepath.Join(dir, "update.json"))
+	if e := updatesOn(exe); e != nil {
+		fmt.Println("Elucetic: note: this agent can't be updated from Watch:", e)
+	}
 	if err := startService(); err != nil {
 		return fmt.Errorf("the service didn't start (if your company manages this PC, its rules may forbid NT SERVICE accounts to log on as a service): %w", err)
 	}
@@ -395,7 +429,8 @@ func uninstall(window bool) error {
 		return err
 	}
 	_ = logReader(false)
-	if err := deleteService(); err != nil && !errors.Is(err, noSuchService) {
+	_ = deleteService(updateService)
+	if err := deleteService(serviceName); err != nil && !errors.Is(err, noSuchService) {
 		return err
 	}
 	dir := home()
@@ -434,7 +469,7 @@ func sweep(dir string) {
 	sys := syscall.UTF16ToString(b[:n])
 	c := exec.Command(filepath.Join(sys, "cmd.exe"))
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000,
-		CmdLine: fmt.Sprintf(`cmd.exe /d /c ""%s\ping.exe" -n 4 127.0.0.1 >nul & del /q "%s" "%s" & rmdir "%s""`, sys, filepath.Join(dir, "elucetic-agent.exe"), filepath.Join(dir, "setup.exe"), dir)}
+		CmdLine: fmt.Sprintf(`cmd.exe /d /c ""%s\ping.exe" -n 4 127.0.0.1 >nul & del /q "%s" "%s" "%s" "%s" & rmdir "%s""`, sys, filepath.Join(dir, "elucetic-agent.exe"), filepath.Join(dir, "elucetic-agent.exe.old"), filepath.Join(dir, "update.json"), filepath.Join(dir, "setup.exe"), dir)}
 	c.Dir = sys
 	_ = c.Start()
 }

@@ -309,7 +309,7 @@ func (n *Net) slow(a string, wrong bool) bool {
 }
 
 func agentBinary(arch string) ([]byte, error) {
-	b, err := dist.ReadFile("dist/elucetic-agent-" + arch + ".gz")
+	b, err := dist.ReadFile("dist/elucetic-agent-" + arch + ".gz") // an embedded folder: no way out of it
 	if err != nil {
 		return nil, errors.New("there is no agent for " + arch)
 	}
@@ -400,6 +400,7 @@ func (n *Net) agents() http.Handler {
 			Sources []Source    `json:"sources"`
 			Lines   []AgentLine `json:"lines"`
 			Facts   *Facts      `json:"facts"`
+			Agent   *AgentSays  `json:"agent"`
 		}
 		if json.NewDecoder(io.LimitReader(r.Body, 16<<20)).Decode(&q) != nil || len(q.Lines) > 5000 {
 			http.Error(w, "bad request", http.StatusBadRequest)
@@ -420,7 +421,33 @@ func (n *Net) agents() http.Handler {
 				return
 			}
 		}
-		writeJSON(w, 200, map[string]any{"ok": true, "block": n.h.blocksFor(id, now)})
+		writeJSON(w, 200, map[string]any{"ok": true, "block": n.h.blocksFor(id, now), "update": n.h.updateFor(id, q.Agent, now)})
+	})
+	mux.HandleFunc("POST /v1/update", func(w http.ResponseWriter, r *http.Request) {
+		id := r.Header.Get("X-Device")
+		if !n.h.AgentOK(id, r.Header.Get("X-Key")) {
+			deny(w, addr(r), "this device was removed from Watch")
+			return
+		}
+		list, sig, _, err := n.h.agentList()
+		if err != nil {
+			writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "list": string(list), "sig": string(sig)})
+	})
+	mux.HandleFunc("GET /v1/update/{arch}", func(w http.ResponseWriter, r *http.Request) {
+		if !n.h.AgentOK(r.Header.Get("X-Device"), r.Header.Get("X-Key")) {
+			deny(w, addr(r), "this device was removed from Watch")
+			return
+		}
+		b, err := agentBinary(r.PathValue("arch"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = w.Write(b)
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a := addr(r)

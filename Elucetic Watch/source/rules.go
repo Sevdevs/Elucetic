@@ -144,7 +144,7 @@ var (
 	reTempPath  = regexp.MustCompile(`(?i)(\\temp\\|\\appdata\\|\\users\\public\\|\\programdata\\[^\\]+\.(exe|bat|ps1)|powershell|cmd(\.exe)?\s+/c|%comspec%|\\\\[^\\]+\\admin\$)`)
 	reBadSudo   = regexp.MustCompile(`(/etc/shadow|/etc/sudoers|\bnc(at)?\b.*\s-\w*e|/dev/tcp/|\b(curl|wget)\b.*\|\s*(ba)?sh|history\s+-c|chattr\s+-i|systemctl\s+(stop|disable|mask)\s+\S*(rsyslog|auditd|syslog|ufw|firewalld|elucetic)|ufw\s+disable|(rm|truncate|shred)\s.*(/var/log|\.bash_history)|chmod\s+(u\+s|[42]\d{3}))`)
 	// Services and drivers Windows and common software add all the time.
-	reKnownSvc = regexp.MustCompile(`(?i)^"?(\\systemroot\\|%systemroot%\\|system32\\|c:\\windows\\system32\\(drivers|driverstore)\\|c:\\programdata\\microsoft\\windows defender\\|c:\\program files( \(x86\))?\\microsoft\\edge(update|webview)?\\|c:\\program files\\elucetic agent\\elucetic-agent\.exe" run$)`)
+	reKnownSvc = regexp.MustCompile(`(?i)^"?(\\systemroot\\|%systemroot%\\|system32\\|c:\\windows\\system32\\(drivers|driverstore)\\|c:\\programdata\\microsoft\\windows defender\\|c:\\program files( \(x86\))?\\microsoft\\edge(update|webview)?\\|c:\\program files\\elucetic agent\\elucetic-agent\.exe" (run|apply-update)$)`)
 )
 
 var rules = []*Rule{

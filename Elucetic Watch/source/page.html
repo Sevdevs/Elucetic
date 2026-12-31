@@ -245,15 +245,20 @@ async function loadLogs(more) {
     $("#lr").innerHTML = L.events.length ? L.events.map(evRow).join("") + (L.more ? `<button class="btn small" data-do="more" style="margin-top:12px">Show older</button>` : "") : `<div class="empty">${ICON.search}<b>Nothing found</b>Try fewer words or a longer period.</div>`;
   } catch (e) { toast(e.message); }
 }
+const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+const canUpdate = d => !!(S.agent.version && d.agent && d.agent.can && newer(S.agent.version, d.agent.version));
+const agentLine = d => !d.agent || !d.agent.version ? "" : `<small>Agent ${esc(d.agent.version)}${d.agent.want ? `, being updated to ${esc(d.agent.want)}` : S.agent.version && newer(S.agent.version, d.agent.version) && !d.agent.can ? `. Version ${esc(S.agent.version)} is ready, but this one can't be updated from here: add it again once` : ""}</small>${d.agent.error ? `<small class="no">The update didn't work: ${esc(d.agent.error)}</small>` : ""}`;
 function devices() {
   const m = (n, v) => `<span>${n} ${v | 0}%<i class="${v >= 90 ? "hot" : ""}" style="--v:${Math.min(100, v | 0)}%"></i></span>`;
   page("Devices", "What Watch listens to, and whether it is hearing it", `<button class="btn primary" data-do="add">Add a device</button>`);
-  draw(`${notes()}
+  const old = S.devices.filter(d => canUpdate(d) && !d.agent.want).length;
+  draw(`${notes()}${old && S.can.setup ? `<div class="note"><div><b>${num(old)} ${old === 1 ? "device has" : "devices have"} an older agent.</b> Version ${esc(S.agent.version)} is ready. One device of each kind goes first, the others follow when it is back.</div><button class="btn" data-update="all">Update ${old === 1 ? "it" : "all"}</button></div>` : ""}
     ${S.pending.length ? `<div class="panel"><h2>${ICON.plug}Trying to send logs</h2><div class="hint">These sent something but were not added, so nothing from them is kept.</div>${S.pending.map(p => `<div class="dev"><span class="dot waiting"></span><span><b>${esc(p.ip)}</b><small>${num(p.count)} ${p.count === 1 ? "message" : "messages"}, last ${when(p.last)}</small></span><small class="mono">${esc(p.sample)}</small><span class="acts"><button class="btn small primary" data-approve="${esc(p.ip)}">Add</button><button class="btn small" data-ignore="${esc(p.ip)}">Ignore</button></span></div>`).join("")}</div>` : ""}
     <div class="panel">${S.devices.map(d => `<div class="dev"><span class="dot ${d.status}"></span><span><b>${esc(d.name)}</b><small>${[statusText(d), d.ip, d.health && d.health.os !== "Windows" && d.health.os, d.health && uptime(d.health.uptime)].filter(Boolean).map(esc).join(" · ")}</small>
+      ${agentLine(d)}
       <small>${num(d.count)} log lines${d.dropped ? `, ${num(d.dropped)} dropped because it sent too many at once` : ""}</small>${(d.sources || []).filter(s => !s.ok).map(s => `<small class="no">${esc(s.name)}: ${esc(s.note)}</small>`).join("")}</span>
       ${d.health ? `<span class="meters">${m("CPU", d.health.cpu)}${m("Memory", d.health.mem)}${m("Disk", d.health.disk)}</span>` : `<span class="hint">${d.kind === "syslog" ? "Sends syslog" : d.kind === "cloud" ? "Cloud account" : ""}</span>`}
-      <span class="acts"><button class="btn small" data-logs="${esc(d.id)}">Logs</button><button class="btn small" data-rename="${esc(d.id)}">Rename</button>${d.id !== "local" ? `<button class="btn small danger" data-remove="${esc(d.id)}">Remove</button>` : ""}</span></div>`).join("")}</div>`);
+      <span class="acts">${S.can.setup && canUpdate(d) && !d.agent.want ? `<button class="btn small" data-update="${esc(d.id)}">Update</button>` : ""}<button class="btn small" data-logs="${esc(d.id)}">Logs</button><button class="btn small" data-rename="${esc(d.id)}">Rename</button>${d.id !== "local" ? `<button class="btn small danger" data-remove="${esc(d.id)}">Remove</button>` : ""}</span></div>`).join("")}</div>`);
 }
 /* ---- device checks ---- */
 let C = null, CD = "", SW = null, swq = "", checksAt = 0;
@@ -488,6 +493,7 @@ document.addEventListener("click", async ev => {
   else if (d.weakok) acceptWeak(d.weakok);
   else if (d.accept) acceptRisk(d.accept);
   else if (d.unaccept) act(async () => { await api("/api/check/accept", { dev: CD, check: d.unaccept, why: "" }); await (view === "weak" ? loadWeak() : loadChecks()); }, "Taken back");
+  else if (d.update) act(async () => { await api("/api/device/update", { id: d.update }); }, "It starts within a minute. Devices that are off get it when they are back.");
   else if (d.rename) { const x = S.devices.find(v => v.id === d.rename); openDialog(`<h2>Rename</h2><form id="renameForm" data-id="${esc(x.id)}"><label class="f" for="rn">Name</label><input id="rn" maxlength="60" value="${esc(x.name)}" required><div class="err" id="derr"></div><div class="actions"><button type="button" class="btn" data-do="cancel">Cancel</button><button class="btn primary">Save</button></div></form>`); }
   else if (d.remove) { const x = S.devices.find(v => v.id === d.remove); if (x.kind === "demo") return act(() => api("/api/device/remove", { id: x.id }), "Removed");
     openDialog(`<h2>Remove ${esc(x.name)}?</h2><p>Watch stops listening to it and closes its alerts. Log lines already kept stay until they are too old.</p>${x.kind === "cloud" ? "<p>Its key is deleted here. Delete it over there as well.</p>" : ""}${x.kind === "agent" ? `<p>To remove the agent too, run this on that computer:</p><div class="cmd mono">sudo /opt/elucetic-agent/uninstall.sh</div>` : ""}<div class="err" id="derr"></div><div class="actions"><button class="btn" data-do="cancel">Cancel</button><button class="btn danger" data-remove2="${esc(x.id)}">Remove</button></div>`); }
