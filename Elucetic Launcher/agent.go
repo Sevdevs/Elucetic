@@ -333,6 +333,9 @@ func (ag *Agent) state(me Person) map[string]any {
 			"status": ag.status[m.ID]})
 	}
 	logs := append([]logLine(nil), ag.logs...)
+	if ag.acc.On() && me.Role != "admin" {
+		logs = nil // who signed in and who was refused is for administrators
+	}
 	out := map[string]any{"phase": ag.phase, "platform": ag.Home.Version, "apps": apps, "log": logs, "busy": ag.busy,
 		"stop_error": ag.stopErr}
 	upd := map[string]any{"current": ag.Home.Version, "progress": ag.upd, "check_updates": ag.settings.CheckUpdates,

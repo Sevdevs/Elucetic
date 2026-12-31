@@ -241,7 +241,7 @@
     if (q && deaf) group("In your apps", [item('href="' + HOME + "/#find=" + encodeURIComponent(box.querySelector("input").value.trim()) + '"', "Search every app", "This browser only allows that from Home", "Home")]);
     group("On this page", tabs.map(function (b) { return item('href="#" data-tab-no="' + [].indexOf.call(b.parentNode.children, b) + '"', b.querySelector("span").textContent); }));
     group("Apps", [{ name: "Home", url: HOME + "/#" }, { name: "Overview", url: HOME + "/#overview" }].concat(apps, [{ name: "Collect", url: HOME + "/#collect" }]).filter(function (a) { return hit(a.name); }).map(function (a, i) { return item('href="' + esc(a.url) + '"', a.name, a.line, apps.indexOf(a) >= 0 ? "Alt " + (apps.indexOf(a) + 1) : "", a.need); }));
-    group("Settings", WORDS.filter(function (w) { return hit(w[0] + " " + w[1]); }).map(function (w) { return item('href="' + HOME + w[2] + '"', w[0], w[1]); }));
+    group("Settings", WORDS.filter(function (w) { return !(job && job !== "admin" && /people|updates|activity|general/.test(w[2])) && hit(w[0] + " " + w[1]); }).map(function (w) { return item('href="' + HOME + w[2] + '"', w[0], w[1]); }));
     if (q) group("Themes", Object.keys(THEMES).filter(function (k) { return hit(THEMES[k] + " theme"); }).map(function (k) { return item('href="#" data-skin-to="' + k + '"', THEMES[k], "Change the theme", chosen() === k ? "In use" : ""); }));
     box.querySelector(".lpall").innerHTML = out.join("") || "<p>" + (asked ? "Searching" : "Nothing found") + "</p>";
     at = Math.max(0, Math.min(at, n - 1)); point();

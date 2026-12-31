@@ -388,9 +388,11 @@ func TestJobsAreEnforced(t *testing.T) {
 		t.Fatal("Ben:", c, d)
 	} else if s := d["signin"].(map[string]any); s["people"] != nil {
 		t.Error("a junior sees everybody's accounts")
+	} else if l, _ := d["log"].([]any); len(l) > 0 {
+		t.Error("a junior reads who signed in")
 	}
 	everyone, _ := json.Marshal(Team{Current: "b", People: []Person{{"a", "Ann", "junior"}, {"b", "Ben", "admin"}}})
-	for path, body := range map[string]string{"/api/people": string(everyone), "/api/people/password": `{"id":"a"}`, "/api/signin/off": `{"password":"seven green umbrellas dance"}`, "/api/update/install": `{}`} {
+	for path, body := range map[string]string{"/api/people": string(everyone), "/api/people/password": `{"id":"a"}`, "/api/signin/off": `{"password":"seven green umbrellas dance"}`, "/api/update/install": `{}`, "/api/stop": `{}`, "/api/backup/now": `{}`, "/api/background/set": `{"on":true}`} {
 		if c, d, _ := ben.do("POST", path, body); c != 422 || !strings.Contains(d["error"].(string), "administrator") {
 			t.Errorf("Ben at %s: %d %v", path, c, d)
 		}

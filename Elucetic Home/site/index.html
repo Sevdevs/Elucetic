@@ -113,11 +113,15 @@ function put(el, html) { if (el && el.dataset.was !== html) { el.innerHTML = htm
 
 /* ---- which page ---------------------------------------------------------- */
 const SETS = { general: "General", customise: "Look", people: "People", remote: "Other computers", account: "Your account", backup: "Backup", updates: "Updates", activity: "Activity", about: "About" };
+// What only an administrator gets to see, once sign-in is on. The control centre refuses it as well.
+const ADMINS = ["people", "remote", "backup", "updates", "activity"], boss = () => !S || !S.signin.on || S.signin.me.role === "admin";
+// Before sign-in is on, anybody can choose who they are; the Stop button already follows that job.
+const mayStop = () => S && (S.signin.on ? S.signin.me.role : (S.team.people.find(p => p.id === S.team.current) || {}).role) === "admin";
 function at() { const h = location.hash.slice(1); if (h === "people") return "settings/people"; if (h === "collect" || h === "overview") return h; const m = /^settings(?:\/(\w+))?$/.exec(h); return m ? "settings/" + (SETS[m[1]] ? m[1] : "customise") : "home"; }
 const head = (t, sub, x = "") => `<div class="hd"><div><h1>${t}</h1><p>${sub}</p></div>${x}</div>`;
 let where = "", shown = "";
 function go() {
-  const p = at(); if (p === where) return; where = p; document.documentElement.classList.toggle("calm", p === "home"); shown = ""; Look.preview(null); document.documentElement.classList.remove("opening", "rising");
+  let p = at(); if (!boss() && ADMINS.includes(p.slice(9))) { history.replaceState(null, "", "#settings/general"); p = "settings/general"; } if (p === where) return; where = p; document.documentElement.classList.toggle("calm", p === "home"); shown = ""; Look.preview(null); document.documentElement.classList.remove("opening", "rising");
   document.title = "Elucetic" + (p === "home" ? "" : p === "overview" ? ", overview" : p === "collect" ? " Collect" : ", " + SETS[p.slice(9)].toLowerCase());
   if (p === "overview" || p === "home") { $("#view").innerHTML = `<div id="over"></div>`; if (first === false) askOver(); }
   else if (p === "collect") $("#view").innerHTML = head("Collect evidence from a Windows PC", "Memory, files Windows leaves behind, or a whole disk. A hash of everything is recorded.") + `<div class="two"><section class="panel" id="cbox"></section><aside class="panel"><h2>How it goes</h2><ol class="steps"><li>Memory first: it is gone when the PC goes off.</li><li>Then triage, and the disk if you asked for it.</li><li>Everything gets a SHA-256 hash, so a change shows later.</li><li>Open Forensics and add the collection to a case.</li></ol><p class="note">It needs administrator rights to read memory. Windows asks for them.</p></aside></div>`;
@@ -214,7 +218,7 @@ function opening() {
 function daylight() {
   const { say, calls } = tale(), root = document.documentElement;
   if (!$("#dayl")) {
-    $("#over").innerHTML = `<div id="dayl"><canvas id="sky" aria-hidden="true"></canvas><i id="shade" aria-hidden="true"></i><svg id="art" preserveAspectRatio="none" aria-hidden="true"></svg><header><a class="cm" href="#" aria-label="Elucetic">${Look.mark}Elucetic</a><nav aria-label="Elucetic"><button type="button" class="lfind">Search</button>${S.signin.on && S.signin.me.role !== "admin" ? `<a href="#settings/account">Your account</a><a href="#settings">Look</a>` : `<a href="#settings/people">People</a><a href="#settings/activity">Activity</a><a href="#settings/updates">Updates</a><a href="#settings">Look</a><button type="button" id="stop">Stop Elucetic</button>`}</nav></header><main><h1 id="hi"></h1><p id="line" role="status"></p><div id="hurt"></div><div id="banner"></div></main><nav class="dock" id="dk" aria-label="Elucetic"></nav><div id="opening" aria-hidden="true">Elucetic</div></div>`;
+    $("#over").innerHTML = `<div id="dayl"><canvas id="sky" aria-hidden="true"></canvas><i id="shade" aria-hidden="true"></i><svg id="art" preserveAspectRatio="none" aria-hidden="true"></svg><header><a class="cm" href="#" aria-label="Elucetic">${Look.mark}Elucetic</a><nav aria-label="Elucetic"><button type="button" class="lfind">Search</button>${boss() ? `<a href="#settings/people">People</a><a href="#settings/activity">Activity</a><a href="#settings/updates">Updates</a>` : `<a href="#settings/account">Your account</a>`}<a href="#settings">Look</a><a href="#settings/general">Settings</a>${mayStop() ? `<button type="button" id="stop">Stop Elucetic</button>` : ""}</nav></header><main><h1 id="hi"></h1><p id="line" role="status"></p><div id="hurt"></div><div id="banner"></div></main><nav class="dock" id="dk" aria-label="Elucetic"></nav><div id="opening" aria-hidden="true">Elucetic</div></div>`;
     Scene.fresh();
     if (opening()) { root.classList.add("opening"); Look.ready(); document.fonts.load('640 60px "Bricolage"').then(() => $("#dayl") ? Scene.play(() => {}) : root.classList.remove("opening"), () => root.classList.remove("opening")); }
   }
@@ -225,19 +229,19 @@ function daylight() {
   if ($("#banner").dataset.at !== "home") { $("#banner").dataset.at = "home"; lastBanner = null; renderUpdate(); }
 }
 const has = id => !!S && S.apps.some(a => a.id === id); // an app is there when its folder is
-const snav = k => `<nav class="snav" aria-label="Settings">${Object.entries(SETS).map(([a, t]) => `<a href="#settings/${a}"${a === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+const snav = k => `<nav class="snav" aria-label="Settings">${Object.entries(SETS).filter(x => boss() || !ADMINS.includes(x[0])).map(([a, t]) => `<a href="#settings/${a}"${a === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 function overview() {
   if (!$("#over")) return;
   const plain = document.documentElement.dataset.plain === "true";
   const w = O && O.watch, r = O && O.respond, f = O && O.forensics, o = O && O.offense, off = "Not answering", wait = O ? off : "", up = S.apps.filter(a => a.kind !== "tool");
   const devs = w ? w.devices : [], on = devs.filter(d => d.status === "online").length, down = up.filter(a => ["down", "failed"].includes(a.status.state) && S.phase === "running"), one = r && r.incidents[0];
   const band = `<section class="band">${SUN}<h1 id="line" role="status">${headline(w, r, f)}</h1><div class="kpis">
-    ${kpi(WATCH + "#alerts", "Open alerts", w ? num(w.open) : "–", w ? (w.urgent ? `${num(w.urgent)} high or critical` : w.open ? "None serious" : "Nothing suspicious") : wait, w && w.urgent)}
-    ${kpi(RESPOND + "#incidents", "Incidents", r ? num(r.open) : "–", r ? (r.late ? `${num(r.late)} late` : r.free ? `${num(r.free)} without an owner` : r.open === 1 ? `Step ${Math.min(one.done + 1, one.all)} of ${one.all}` : r.open ? "All in hand" : "None open") : wait, r && r.late)}
-    ${kpi(FOREN + (f && f.open === 1 ? `#case/${f.cases[0].id}` : "#cases"), "Urgent findings", f ? num(f.urgent) : "–", f ? (f.urgent ? `In ${some(f.urgent_cases, "case", "cases")}` : some(f.open, "open case", "open cases")) : wait, f && f.urgent)}
-    ${kpi(WATCH + "#devices", "Devices", w ? `${on} of ${devs.length}` : "–", w ? "Reporting" : wait, w && devs.some(d => d.status === "offline"))}
+    ${has("watch") ? kpi(WATCH + "#alerts", "Open alerts", w ? num(w.open) : "–", w ? (w.urgent ? `${num(w.urgent)} high or critical` : w.open ? "None serious" : "Nothing suspicious") : wait, w && w.urgent) : ""}
+    ${has("respond") ? kpi(RESPOND + "#incidents", "Incidents", r ? num(r.open) : "–", r ? (r.late ? `${num(r.late)} late` : r.free ? `${num(r.free)} without an owner` : r.open === 1 ? `Step ${Math.min(one.done + 1, one.all)} of ${one.all}` : r.open ? "All in hand" : "None open") : wait, r && r.late) : ""}
+    ${has("forensics") ? kpi(FOREN + (f && f.open === 1 ? `#case/${f.cases[0].id}` : "#cases"), "Urgent findings", f ? num(f.urgent) : "–", f ? (f.urgent ? `In ${some(f.urgent_cases, "case", "cases")}` : some(f.open, "open case", "open cases")) : wait, f && f.urgent) : ""}
+    ${has("watch") ? kpi(WATCH + "#devices", "Devices", w ? `${on} of ${devs.length}` : "–", w ? "Reporting" : wait, w && devs.some(d => d.status === "offline")) : ""}
     ${has("offense") ? kpi(OFFEN + "#scans", "Scans", o ? num(o.running) : "–", o ? "Running" : wait) : ""}</div></section>`;
-  const gone = down.length ? `<section class="panel lost"><h2>Not running</h2>${down.map(a => `<div><b>${esc(a.name)}</b><span>${esc(a.status.why || "It stopped")}</span><button class="btn small" data-start="${esc(a.id)}">Start again</button></div>`).join("")}<p class="note"><a href="#settings/activity">See what happened</a></p></section>` : "";
+  const gone = down.length ? `<section class="panel lost"><h2>Not running</h2>${down.map(a => `<div><b>${esc(a.name)}</b><span>${esc(a.status.why || "It stopped")}</span><button class="btn small" data-start="${esc(a.id)}">Start again</button></div>`).join("")}${boss() ? `<p class="note"><a href="#settings/activity">See what happened</a></p>` : ""}</section>` : "";
   const STATE = { online: "Good", offline: "Not reporting", waiting: "Waiting", quiet: "Quiet" }, [keys, plot] = w ? chart(w) : ["", `<p class="none">${O ? "Watch isn't answering." : "Loading"}</p>`];
   const work = [...(r ? r.incidents.map(i => [link(`${RESPOND}#incident=${i.id}`, i.title), "Respond", i.late ? lamp("n", "Late") : `Step ${Math.min(i.done + 1, i.all)} of ${i.all}`]) : []).slice(0, 3), ...(f ? f.cases.map(c => [link(`${FOREN}#case/${c.id}`, c.title), "Forensics", esc(c.job) || some(c.findings, "finding", "findings")]) : []).slice(0, 3),
     ...(o ? o.scans.map(x => [link(`${OFFEN}#scan=${x.id}`, "Scan of " + x.target), "Offense", ["queued", "running"].includes(x.status) ? `${x.progress | 0}%` : x.status === "completed" ? "Finished " + hm(x.finished) : esc(x.status.replace("_", " ").replace(/^./, c => c.toUpperCase()))]) : []).slice(0, 2)];
@@ -256,7 +260,8 @@ async function watchOver() {
 /* ---- settings: general, customise, about --------------------------------- */
 function general() {
   const ST = { up: ["g", "Running"], starting: ["l", "Starting"], down: ["n", "Not running"], failed: ["n", "Didn't start"], tool: ["g", "Ready"] };
-  if (!$("#gen")) $("#page").innerHTML = head("General", "The apps on this PC") + `<div id="gen"></div><section class="panel line"><div><b>Stop Elucetic</b><p>Closes every app. Your cases, evidence and settings are kept. To start again, open Elucetic.exe.</p></div><button class="btn btn-danger" id="stop">Stop Elucetic</button></section><div id="bgbox"></div>`, bground();
+  if (!$("#gen")) $("#page").innerHTML = head("General", "The apps on this PC") + `<div id="gen"></div><div id="stopbox"></div><div id="bgbox"></div>`, bground();
+  put($("#stopbox"), mayStop() ? `<section class="panel line"><div><b>Stop Elucetic</b><p>Closes every app. Your cases, evidence and settings are kept. To start again, open Elucetic.exe.</p></div><button class="btn btn-danger" id="stop">Stop Elucetic</button></section>` : "");
   if (S) put($("#gen"), `<section class="panel"><h2>Apps</h2>${table(["App", "What it does", "Version", "State", ""], S.apps.map(a => [a.kind === "tool" ? link("#collect", a.name) : a.status.state === "up" ? link(a.url, a.name) : esc(a.name), esc(a.description), esc(a.version || "–"), lamp(...(ST[a.status.state] || ["l", a.status.state])) + (a.status.why ? `<small>${esc(a.status.why)}</small>` : ""), ["down", "failed"].includes(a.status.state) && S.phase === "running" ? `<button class="btn small" data-start="${esc(a.id)}">Start again</button>` : ""]), "")}</section>`);
 }
 async function bground() {
