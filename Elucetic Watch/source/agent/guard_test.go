@@ -47,9 +47,10 @@ func TestGuardLoopIsQuick(t *testing.T) {
 	b, _ := json.Marshal(guardConfig{List: list})
 	_ = os.WriteFile(filepath.Join(guardDir, "guard.json"), b, 0o600)
 	ctx, stop := context.WithCancel(t.Context())
-	defer stop()
-	got := make(chan int, 10)
+	got, ended := make(chan int, 10), make(chan struct{})
+	defer func() { stop(); <-ended }() // it may be writing, and the folder goes away
 	go func() {
+		defer close(ended)
 		_ = guardRun(ctx, guardDir, true, func(l []guard.Entry, _ time.Time) error { got <- len(l); return nil })
 	}()
 	want := func(n int, within time.Duration) {
