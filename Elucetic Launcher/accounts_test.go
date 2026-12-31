@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -477,5 +478,31 @@ func TestJobsOpenOnlyTheirApps(t *testing.T) {
 		if x.check() == nil {
 			t.Error("taken:", bad)
 		}
+	}
+}
+
+// The first person is called You until somebody changes it. Nobody can sign in with that.
+func TestTurningOnAsksForAName(t *testing.T) {
+	ag, b := webHome(t)
+	if err := os.Remove(filepath.Join(ag.teamDir(), "people.json")); err != nil {
+		t.Fatal(err)
+	}
+	on := func(name, pw string) int {
+		c, _, _ := b.do("POST", "/api/signin/on", fmt.Sprintf(`{"name":%q,"password":%q}`, name, pw))
+		return c
+	}
+	for _, x := range [][2]string{{"", good}, {"you", good}, {"Heinz", "short"}, {strings.Repeat("x", 61), good}} {
+		if c := on(x[0], x[1]); c == 200 || ag.acc.On() {
+			t.Fatal(x, c)
+		}
+	}
+	if n := readTeam(ag.teamDir()).People[0].Name; n != "You" {
+		t.Error("renamed, though it failed:", n)
+	}
+	if c := on(" Heinz ", good); c != 200 || readTeam(ag.teamDir()).People[0].Name != "Heinz" {
+		t.Fatal(c, readTeam(ag.teamDir()))
+	}
+	if _, p, err := ag.acc.SignIn(readTeam(ag.teamDir()), "heinz", good, "", ""); err != nil || p.Name != "Heinz" {
+		t.Error(p, err)
 	}
 }

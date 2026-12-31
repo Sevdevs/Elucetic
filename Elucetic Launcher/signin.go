@@ -86,6 +86,40 @@ func ours(r *http.Request, alsoApps bool) bool {
 	return alsoApps || o == "" || o == homeOrigin("127.0.0.1") || o == homeOrigin("localhost")
 }
 
+// nameFor gives whoever turns on sign-in the name to sign in with. The first person in the
+// list is called You until somebody changes that, and nobody thinks of typing You.
+func (ag *Agent) nameFor(p Person, name, pw string) (Person, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		name = p.Name
+	}
+	if strings.EqualFold(name, "You") {
+		return p, errors.New("type your own name: it is what you sign in with")
+	}
+	if name == p.Name || p.Role != "admin" || ag.acc.On() { // TurnOn says what is wrong
+		return p, nil
+	}
+	if err := checkPassword(pw, name); err != nil { // before anything is changed
+		return p, err
+	}
+	t := readTeam(ag.teamDir())
+	for i := range t.People {
+		if t.People[i].ID == p.ID {
+			t.People[i].Name = name
+		}
+	}
+	if err := saveTeam(ag.teamDir(), t); err != nil {
+		return p, err
+	}
+	for _, x := range readTeam(ag.teamDir()).People {
+		if x.ID == p.ID {
+			ag.Log("ok", "%s renamed %s to %s", p.Name, p.Name, x.Name)
+			return x, nil
+		}
+	}
+	return p, errors.New("the list of people could not be saved")
+}
+
 func (ag *Agent) signinRoutes(mux *http.ServeMux, api func(path, method string, fn func(http.ResponseWriter, *http.Request))) {
 	mux.HandleFunc("/signin", func(w http.ResponseWriter, r *http.Request) {
 		to := ag.next(r.URL.Query().Get("next"))
@@ -183,13 +217,17 @@ func (ag *Agent) signinRoutes(mux *http.ServeMux, api func(path, method string, 
 		return err != nil
 	}
 	api("/api/signin/on", post, func(w http.ResponseWriter, r *http.Request) {
-		var q struct{ Password string }
+		var q struct{ Name, Password string }
 		if !readJSON(w, r, &q) {
 			return
 		}
 		p, ok := ag.person(r)
 		if !ok {
 			p = Person{}
+		}
+		p, err := ag.nameFor(p, q.Name, q.Password)
+		if fail(w, err) {
+			return
 		}
 		c, err := ag.acc.TurnOn(p, q.Password)
 		if fail(w, err) {
