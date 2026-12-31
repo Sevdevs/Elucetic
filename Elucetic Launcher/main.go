@@ -32,6 +32,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -445,8 +446,8 @@ func front(root string, home *App, modules []App, problems []string, err error) 
 	for _, p := range problems {
 		bad("%s", p)
 	}
-	if findDocker() == "" {
-		if msgBox("Elucetic Forensics and Elucetic Offense run inside Docker Desktop, which isn't installed on this PC.\n\nOpen the Docker Desktop download page now?\n\nInstall it, restart if asked, then open Elucetic.exe again. Elucetic Console and Elucetic Vault work without it and start now.", "Elucetic", mbYesNo|mbIconWarn) == idYes {
+	if findDocker() == "" && slices.ContainsFunc(modules, func(a App) bool { return !a.native() && !a.tool() }) {
+		if msgBox("Elucetic Forensics runs inside Docker Desktop, which isn't installed on this PC.\n\nOpen the Docker Desktop download page now?\n\nInstall it, restart if asked, then open Elucetic.exe again. The other apps work without it and start now.", "Elucetic", mbYesNo|mbIconWarn) == idYes {
 			openURL(download)
 		}
 	}

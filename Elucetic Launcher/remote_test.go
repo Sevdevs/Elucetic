@@ -67,6 +67,9 @@ func TestTheDoor(t *testing.T) {
 	if _, err := net.DialTimeout("tcp", "127.0.0.1:9760", time.Second); err == nil {
 		t.Fatal("something listens before it was opened")
 	}
+	if err := saveTeam(ag.teamDir(), readTeam(ag.teamDir())); err != nil { // as turning on sign-in does
+		t.Fatal(err)
+	}
 	first := readTeam(ag.teamDir()).People[0]
 	if _, err := ag.acc.TurnOn(first, "copper lantern orbit fern"); err != nil {
 		t.Fatal(err)

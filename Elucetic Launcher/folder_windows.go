@@ -26,10 +26,12 @@ func closeFolder(root string) error {
 	if err != nil {
 		return err
 	}
-	c := exec.Command("icacls", root, "/inheritance:r", "/grant:r", "*"+me.Uid+":(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F")
-	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
-	if _, err := c.CombinedOutput(); err != nil {
-		return errors.New("Windows didn't allow it. The folder may belong to another account")
+	for i, args := range closing(root, me.Uid) {
+		c := exec.Command("icacls", args...)
+		c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+		if err := c.Run(); err != nil && i == 0 {
+			return errors.New("Windows didn't allow it. The folder may belong to another account")
+		} // what the rest achieved, the look afterwards says
 	}
 	return nil
 }

@@ -18,3 +18,20 @@ func TestFolderScript(t *testing.T) {
 		t.Error(string(out), err)
 	}
 }
+
+// Rights given on the folder itself are not inherited: they have to be taken away by name.
+func TestClosingTakesEveryGroupAway(t *testing.T) {
+	c := closing(`F:\E`, "S-1-5-21-1")
+	all := strings.Join(c[1], " ")
+	for _, x := range openTo {
+		if !strings.Contains(all, "*"+x) {
+			t.Error(x, "keeps its rights")
+		}
+		if strings.Contains(strings.Join(c[0], " "), x+":") {
+			t.Error(x, "is given rights")
+		}
+	}
+	if !strings.Contains(strings.Join(c[0], " "), "*S-1-5-21-1:(OI)(CI)F") || c[2][1] != "/reset" {
+		t.Error(c)
+	}
+}
