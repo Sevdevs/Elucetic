@@ -549,6 +549,8 @@ func runAgent(root string, home App, modules []App, problems []string) {
 		RestoreUpdate: restoreUpdate,
 		CollectLocal:  func(job CollectJob) error { return collectHere(modules, job) },
 		Drives:        listDrives,
+		Firewall:      setFirewall,
+		FirewallOpen:  firewallOpen,
 		PrepareUSB:    func(d Drive, job CollectJob) (string, error) { return prepareUSB(modules, d, job) },
 		CollectOut:    func() (string, string) { return collectOutput(modules) },
 	})

@@ -527,6 +527,7 @@ func (d *Door) tooFast(a string) bool {
 // State is what the page shows.
 func (d *Door) State() map[string]any {
 	c, cerr := d.certificate()
+	wall := d.ag.ops.FirewallOpen != nil && d.ag.ops.FirewallOpen()
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	links := []string{}
@@ -536,7 +537,7 @@ func (d *Door) State() map[string]any {
 		}
 		links = append(links, fmt.Sprintf("https://%s:%d/", n, remotePorts["home"]+d.shift))
 	}
-	out := map[string]any{"on": d.set.On, "open": len(d.ls) > 0, "apps": d.set.Apps, "names": d.set.Names, "links": links, "error": d.err}
+	out := map[string]any{"on": d.set.On, "open": len(d.ls) > 0, "apps": d.set.Apps, "names": d.set.Names, "links": links, "error": d.err, "firewall": wall, "windows": d.ag.ops.Firewall != nil}
 	if cerr != nil {
 		out["error"] = "The certificate could not be made: " + cerr.Error()
 	} else {
@@ -553,6 +554,19 @@ func (d *Door) State() map[string]any {
 
 func (d *Door) routes(api func(path, method string, fn func(http.ResponseWriter, *http.Request))) {
 	api("/api/remote", http.MethodGet, func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, d.State()) })
+	api("/api/remote/firewall", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		var q struct{ Open bool }
+		if !readJSON(w, r, &q) {
+			return
+		}
+		if err := d.setFirewall(q.Open); err != nil {
+			writeJSON(w, 422, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		p, _ := d.ag.person(r)
+		d.ag.Log("ok", "%s %s Windows Firewall for Elucetic", p.Name, map[bool]string{true: "opened", false: "closed"}[q.Open])
+		writeJSON(w, 200, map[string]any{"ok": true})
+	})
 	api("/api/remote/set", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
 		var q Remote
 		if !readJSON(w, r, &q) {

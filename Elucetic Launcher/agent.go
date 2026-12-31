@@ -36,6 +36,8 @@ type Ops struct {
 	StopAll      func(ag *Agent) error
 	CollectLocal func(job CollectJob) error
 	Drives       func() ([]Drive, error)
+	Firewall     func(ports []int, open bool) error // for remote.go; nil: not on Windows
+	FirewallOpen func() bool
 	PrepareUSB   func(d Drive, job CollectJob) (string, error)
 	CollectOut   func() (dir, label string)   // where collections from this PC go
 	StartApp     func(ag *Agent, a App) error // start (or restart) one app
