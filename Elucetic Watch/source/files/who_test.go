@@ -9,7 +9,7 @@ import (
 
 func TestWhoScript(t *testing.T) {
 	on, off := WhoScript([]string{`D:\Work`, `D:\Ann's files`}, true), WhoScript([]string{`D:\Work`}, false)
-	if !strings.Contains(on, `@('D:\Work', 'D:\Ann''s files')`) || strings.Contains(off, "auditpol") || strings.Contains(on, "Set-Acl") {
+	if !strings.Contains(on, `@('D:\Work', 'D:\Ann''s files')`) || strings.Contains(off, "success:enable") || !strings.Contains(off, "success:disable") || strings.Contains(on+off, `"`) || strings.Contains(on, "Set-Acl") {
 		t.Error(on, off)
 	}
 	p := os.Getenv("PWSH")
