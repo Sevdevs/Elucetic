@@ -183,7 +183,7 @@ var rules = []*Rule{
 			}
 			d.add("failu|"+e.Dev+"|"+strings.ToLower(e.User), e.T, e.IP, times(e), 0)
 			n, _ := d.add("fail|"+e.Dev+"|"+e.IP, e.T, strings.ToLower(e.User), times(e), 5*time.Minute)
-			if n < 8 {
+			if n < 8 || e.Src == "Elucetic" && e.IP != "" { // that one has a stricter rule of its own
 				return nil
 			}
 			return &Hit{Key: from(e), Title: "Password guessing from " + from(e)}
@@ -210,7 +210,7 @@ var rules = []*Rule{
 				return nil
 			}
 			n, _ := d.add(daily+e.Dev+"|"+e.IP, e.T, "", times(e), 24*time.Hour)
-			if fast, _ := d.count("fail|"+e.Dev+"|"+e.IP, e.T, 5*time.Minute); n < 30 || fast >= 8 { // fast: brute-force has it
+			if fast, _ := d.count("fail|"+e.Dev+"|"+e.IP, e.T, 5*time.Minute); n < 30 || fast >= 8 || e.Src == "Elucetic" && e.IP != "" { // fast: brute-force has it
 				return nil
 			}
 			return &Hit{Key: from(e), Title: "Slow password guessing from " + from(e)}

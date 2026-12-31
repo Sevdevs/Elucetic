@@ -197,15 +197,27 @@ func (a *App) Server() http.Handler {
 	api(get, "/api/state", func(r *http.Request, _ map[string]string) (any, error) { return a.state(r), nil })
 	api(get, "/api/alert", func(r *http.Request, _ map[string]string) (any, error) {
 		a.h.mu.Lock()
-		defer a.h.mu.Unlock()
+		var c *Alert
+		var rule *Rule
 		for _, x := range a.h.alerts {
 			if x.ID == r.URL.Query().Get("id") {
-				c := *x
-				c.Events = append([]Event{}, x.Events...)
-				return map[string]any{"alert": c, "rule": a.h.rule(x.Rule)}, nil
+				y := *x
+				y.Events = append([]Event{}, x.Events...)
+				c, rule = &y, a.h.rule(x.Rule)
 			}
 		}
-		return nil, fmt.Errorf("that alert is gone")
+		a.h.mu.Unlock()
+		if c == nil {
+			return nil, fmt.Errorf("that alert is gone")
+		}
+		var who *addressOwner
+		for i := len(c.Events) - 1; i >= 0 && who == nil; i-- {
+			if ip := c.Events[i].IP; ip != "" {
+				who = a.h.aboutIP(ip)
+				break
+			}
+		}
+		return map[string]any{"alert": c, "rule": rule, "about": who}, nil
 	})
 	api(get, "/api/logs", func(r *http.Request, _ map[string]string) (any, error) {
 		v := r.URL.Query()

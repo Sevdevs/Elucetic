@@ -75,3 +75,21 @@ func (h *Hub) readHome(home string, places map[string]logfile.Place) map[string]
 	}
 	return now
 }
+
+// Behind Elucetic's own sign-in page is everything, and few people use it. So there it
+// takes fewer tries than elsewhere, and patience doesn't help.
+var homeRule = &Rule{ID: "elucetic-guess", Name: "Password guessing at Elucetic itself", Sev: sevHigh, Attack: "T1110.001",
+	What: "Five or more wrong sign-ins to Elucetic from one other computer within an hour, or ten within a day.",
+	Do:   "Ask around who it was: somebody may have forgotten a password. If nobody did, find the device with that address, and look at the page Other computers whether Elucetic has to be open at all. Turn on two-step sign-in for everybody.",
+	check: func(d *Detector, e *Event) *Hit {
+		if e.Kind != kLoginFail || e.Src != "Elucetic" || e.IP == "" {
+			return nil
+		}
+		hour, _ := d.add("homefail|"+e.IP, e.T, "", 1, time.Hour)
+		if day, _ := d.add(daily+"homefail|"+e.IP, e.T, "", 1, 24*time.Hour); hour < 5 && day < 10 {
+			return nil
+		}
+		return &Hit{Key: e.IP, Title: "Password guessing at Elucetic itself from " + e.IP}
+	}}
+
+func init() { rules = append(rules, homeRule) }

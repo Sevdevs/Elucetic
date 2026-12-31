@@ -39,12 +39,25 @@ func TestGuessingAtElucetic(t *testing.T) {
 	f, _ := os.Create(filepath.Join(home, "logs", "elucetic.log"))
 	fmt.Fprintln(f, "2026-01-01T00:00:00Z  bad  Sign-in failed for Old from 192.168.0.9: x")
 	places := h.readHome(home, nil)
-	for range 8 {
+	for range 5 {
 		fmt.Fprintf(f, "%s  bad  Sign-in failed for somebody who isn't in the list from 192.168.0.7: x\n", time.Now().Format(time.RFC3339))
 	}
 	_ = f.Close()
 	h.readHome(home, places)
-	if a := open(h)["brute-force"]; a == nil || a.Title != "Password guessing from 192.168.0.7" || len(h.blocks) != 1 || h.blocks[0].IP != "192.168.0.7" {
+	if a := open(h)["elucetic-guess"]; a == nil || a.Title != "Password guessing at Elucetic itself from 192.168.0.7" || len(open(h)) != 1 || len(h.blocks) != 1 || h.blocks[0].IP != "192.168.0.7" {
 		t.Error("not seen or not blocked", a, h.blocks)
+	}
+}
+
+// Four an hour stays under the limit for an hour, not under the one for a day.
+func TestPatientGuessing(t *testing.T) {
+	h, at := hub(t), time.Now().Add(-10*time.Hour)
+	for i := range 12 {
+		if a := open(h)["elucetic-guess"]; (a != nil) != (i >= 10) {
+			t.Fatal("after", i, a)
+		}
+		e, _ := parseHome(at.Format(time.RFC3339)+"  bad  Sign-in failed for Ann from 192.168.0.7: x", time.Now())
+		h.Ingest(localID, []Event{e})
+		at = at.Add(16 * time.Minute)
 	}
 }

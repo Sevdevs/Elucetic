@@ -217,7 +217,7 @@ function alerts() {
   const a = S.alerts.find(x => x.id === G.at), d = G.detail && G.detail.alert.id === G.at ? G.detail : null;
   if (a && !d && gridPane.busy !== a.id) gridPane(a.id);
   part("gpane", !a ? `<p class="hint">Choose an alert to see what is behind it.</p>` : `${sev(a.sev)}<h2>${esc(a.title)}</h2>${d ? `<p>${esc(d.rule.what)}</p>` : ""}<dl><dt>Device</dt><dd>${esc(devName(a.dev))}</dd><dt>First seen</dt><dd>${exact(a.first)}</dd><dt>Last seen</dt><dd>${exact(a.last)}</dd><dt>Times</dt><dd>${num(a.count)}</dd><dt>Rule</dt><dd>${esc(ruleName(a.rule))}${d && d.rule.attack ? ` <span class="hint">${esc(d.rule.attack)}</span>` : ""}</dd>${a.status !== "open" ? `<dt>Closed</dt><dd>${when(a.closed)}: ${esc(a.reason)}</dd>` : ""}</dl>
-    ${d ? `<h3>What to check</h3><p>${esc(d.rule.do)}</p>${byLine(d.rule)}${d.alert.events.length ? `<h3>Behind it</h3>${d.alert.events.slice(-4).map(e => `<pre>${esc(e.msg.length > 260 ? e.msg.slice(0, 260) + "\u2026" : e.msg)}</pre>`).join("")}` : ""}` : `<p class="hint">Opening it...</p>`}
+    ${d ? `<h3>What to check</h3><p>${esc(d.rule.do)}</p>${byLine(d.rule)}${aboutLine(d.about)}${d.alert.events.length ? `<h3>Behind it</h3>${d.alert.events.slice(-4).map(e => `<pre>${esc(e.msg.length > 260 ? e.msg.slice(0, 260) + "\u2026" : e.msg)}</pre>`).join("")}` : ""}` : `<p class="hint">Opening it...</p>`}
     <p style="margin-top:14px"><button class="btn primary" data-alert="${esc(a.id)}">Open</button>${S.respond ? `<button class="btn" data-respond="${esc(a.id)}">${a.sent ? "Its incident" : "Make an incident"}</button>` : ""}</p>`);
 }
 async function gridPane(id) { gridPane.busy = id; try { const d = await api("/api/alert?id=" + encodeURIComponent(id)); if (G.at === id) { G.detail = d; if (view === "alerts") alerts(); } } catch (e) {} finally { if (gridPane.busy === id) setTimeout(() => { if (gridPane.busy === id) gridPane.busy = ""; }, 3000); } }
@@ -382,10 +382,10 @@ function netState() {
 /* ---- dialogs ---- */
 async function openAlert(id) {
   try {
-    const { alert: a, rule: r } = await api("/api/alert?id=" + encodeURIComponent(id));
+    const { alert: a, rule: r, about: w } = await api("/api/alert?id=" + encodeURIComponent(id));
     openDialog(`${sev(a.sev)}<h2>${esc(a.title)}</h2><div class="hint">${esc(devName(a.dev))} · ${a.count > 1 ? `${num(a.count)} times, ${exact(a.first)} to ${exact(a.last)}` : exact(a.last)}</div>
       <h3>What happened</h3><p>${esc(r.what)}</p><h3>What to check</h3><p>${esc(r.do)}</p>${byLine(r)}
-      ${a.found ? `<h3>What the rule found</h3>${answerTable(a.found, 25)}` : ""}${a.events.length ? `<h3>The log lines behind it</h3><div>${a.events.map(evRow).join("")}</div>` : ""}${blockButton(a)}<p><button class="btn small" data-around="${esc(JSON.stringify([a.dev ? devName(a.dev) : "", a.last]))}">See what else happened around then</button></p>
+      ${a.found ? `<h3>What the rule found</h3>${answerTable(a.found, 25)}` : ""}${a.events.length ? `<h3>The log lines behind it</h3><div>${a.events.map(evRow).join("")}</div>` : ""}${aboutLine(w)}${blockButton(a)}<p><button class="btn small" data-around="${esc(JSON.stringify([a.dev ? devName(a.dev) : "", a.last]))}">See what else happened around then</button></p>
       <label class="f" for="anote">Your notes</label><textarea id="anote">${esc(a.note)}</textarea>
       ${a.status === "open" && S.can.rules ? `<label class="f" for="amute">Next time</label><select id="amute"><option value="">Alert me again</option><option value="same">Don't alert me about exactly this again</option><option value="rule">Never use the rule "${esc(r.name)}" on ${esc(devName(a.dev))}</option></select>` : a.status === "open" ? "" : `<p>Closed ${when(a.closed)}: ${esc(a.reason)}.</p>`}
       ${a.status === "open" && a.sev >= 3 && !S.can.serious ? `<p class="hint">As a junior analyst you hand this one on: write what you found and open it in Respond. A senior analyst or a manager closes it.</p>` : ""}<div class="err" id="derr"></div><div class="actions"><button class="btn" data-export="${esc(id)}">Save as file</button>${S.respond ? `<button class="btn left" data-respond="${esc(id)}">${a.sent ? "Sent to Respond" : "Open in Respond"}</button>` : `<span class="left"></span>`}${a.status === "open" && a.sev >= 3 && !S.can.serious ? "" : a.status === "open"

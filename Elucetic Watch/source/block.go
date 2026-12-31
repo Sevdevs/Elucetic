@@ -36,7 +36,7 @@ type BlockSet struct {
 
 // blockable are the rules that are sure enough about who it is: many tries from one
 // address, and not a single line somebody could make up.
-var blockable = map[string]bool{"brute-force": true, "slow-guess": true, "spray": true, "break-in": true, "web-scan": true}
+var blockable = map[string]bool{"brute-force": true, "elucetic-guess": true, "slow-guess": true, "spray": true, "break-in": true, "web-scan": true}
 
 func (b *BlockSet) minutes() time.Duration {
 	if b.Minutes < 1 || b.Minutes > 7*24*60 {
