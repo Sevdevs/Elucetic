@@ -1,21 +1,7 @@
 # Elucetic V3
 
-A free security centre that runs on your own PC: it collects logs, finds attacks, checks
-devices, and handles incidents and evidence. One sign-in, one menu, and everybody sees
-only what their job includes.
-
-- **3,023 detection rules** (open Sigma format), plus your own in KQL, the language of Microsoft Sentinel
-- **Windows, Linux, firewalls and switches, web servers, and cloud accounts** (AWS, Microsoft, Google Cloud, Okta, GitHub)
-- **Known weaknesses** in Windows, common programs and Linux packages, and **129 device checks** sorted by ISO 27001, PCI DSS, CIS, NIST and POPIA
-- **Incidents** with guided steps, **forensics** on memory and disks, an encrypted **vault**, and a serial **console**
-
-## Get it
-
-```
-git clone https://github.com/Sevdevs/Elucetic.git
-```
-
-You need Windows 10 or 11, and Docker Desktop for Forensics and Offense. V3 has no release yet: what is under Releases is version 2.
+A security centre that runs on this PC: it collects logs, finds attacks, checks
+devices and handles incidents and evidence. Nothing in this folder comes from an older Elucetic.
 
 **Start:** double-click `Elucetic.exe`. The browser opens http://127.0.0.1:8760.
 **Stop:** Settings, General, **Stop Elucetic**.
@@ -29,7 +15,6 @@ The first start builds Forensics in Docker, which takes some minutes.
 | `Elucetic Watch` | Devices, logs, alerts, weaknesses, device checks, compliance, blocking, cloud accounts | `watch-data` |
 | `Elucetic Respond` | Incidents, from alert to report | `respond-data` |
 | `Elucetic Forensics` | Cases, evidence and memory analysis (Docker) | `evidence-inbox`, and Docker storage named `elucetic-v3_forensics` |
-| `Elucetic Offense` | Authorised penetration testing: scope, scans, findings, reports (Docker) | Docker storage named `elucetic-v3_offense` |
 | `Elucetic Vault` | Passwords and keys, encrypted | `vault` |
 | `Elucetic Console` | Serial console for switches and routers | `console-logs` |
 | `Elucetic Collect` | Collects evidence from a Windows PC | |
@@ -37,8 +22,8 @@ The first start builds Forensics in Docker, which takes some minutes.
 
 Every app has a README with what it does, its limits and how to build it. The code of the Windows programs is in their `source` folder.
 
-- Every app is its own folder: leave one out and the menu leaves it out too.
-- V3 keeps its Docker storage under its own name, so cases and scans of version 2 don't show in it. Keep version 2 until you have finished with them.
+- **Offense** (scanning) isn't in here. To add it later, put its folder `Elucetic Offense` beside the others and start Elucetic again.
+- **Updates** are off: the releases on GitHub are older than this.
 
 ## First steps
 
@@ -48,10 +33,4 @@ Every app has a README with what it does, its limits and how to build it. The co
 
 ## Not tested yet
 
-Blocking and "who changed a file" on a real Windows PC, a real cloud account, and the agent on a real second Windows PC.
-
-## Safety
-
-- Every page listens on 127.0.0.1 only. Opening Elucetic to other computers, receiving logs from the network and blocking are all off until you turn them on.
-- Agents only read. Forensics never changes evidence. Offense refuses anything outside the scope of an active engagement.
-- Only scan and watch what is yours, or what you have permission for.
+A real cloud account, agent updates on Windows, and a macOS computer.

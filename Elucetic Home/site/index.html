@@ -112,7 +112,7 @@ function put(el, html) { if (el.dataset.was !== html) { el.innerHTML = html; el.
 function put(el, html) { if (el && el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; } }
 
 /* ---- which page ---------------------------------------------------------- */
-const SETS = { general: "General", customise: "Look", people: "People", remote: "Other computers", account: "Your account", updates: "Updates", activity: "Activity", about: "About" };
+const SETS = { general: "General", customise: "Look", people: "People", remote: "Other computers", account: "Your account", backup: "Backup", updates: "Updates", activity: "Activity", about: "About" };
 function at() { const h = location.hash.slice(1); if (h === "people") return "settings/people"; if (h === "collect" || h === "overview") return h; const m = /^settings(?:\/(\w+))?$/.exec(h); return m ? "settings/" + (SETS[m[1]] ? m[1] : "customise") : "home"; }
 const head = (t, sub, x = "") => `<div class="hd"><div><h1>${t}</h1><p>${sub}</p></div>${x}</div>`;
 let where = "", shown = "";
@@ -124,7 +124,7 @@ function go() {
   else {
     const k = p.slice(9);
     $("#view").innerHTML = `<div class="set">${snav(k)}<div id="page"></div></div>`;
-    ({ general, customise, people: () => { $("#page").innerHTML = head("People", "Who works here, and what each may do in Watch and Respond") + `<section class="panel" id="pbox"></section><section class="panel" id="sbox"></section>`; if (S) people(); }, account: () => { $("#page").innerHTML = head("Your account", "Your password and how you sign in") + `<div id="abox"></div>`; if (S) account(); }, remote: () => { $("#page").innerHTML = head("Other computers", "Let people on your network open Elucetic in their own browser") + `<div id="rbox"></div>`; if (S) remote(); }, updates: () => { $("#page").innerHTML = head("Updates", "Nothing is installed until you say so") + `<section class="panel" id="ubox"></section>`; if (S) updatesPage(); }, activity: () => { $("#page").innerHTML = head("Activity", "What Elucetic has been doing since it started") + `<section class="panel"><div class="log" id="log"></div><p class="note">The whole record is in <code>Elucetic Home\\logs\\elucetic.log</code>.</p></section>`; if (S) drawLog(); }, about })[k]();
+    ({ general, customise, people: () => { $("#page").innerHTML = head("People", "Who works here, and what each may do in Watch and Respond") + `<section class="panel" id="pbox"></section><section class="panel" id="sbox"></section>`; if (S) people(); }, account: () => { $("#page").innerHTML = head("Your account", "Your password and how you sign in") + `<div id="abox"></div>`; if (S) account(); }, remote: () => { $("#page").innerHTML = head("Other computers", "Let people on your network open Elucetic in their own browser") + `<div id="rbox"></div>`; if (S) remote(); }, backup: () => { $("#page").innerHTML = head("Backup", "Devices, alerts, incidents, passwords, people, settings and cases, once a day") + `<div id="kbox"></div>`; if (S) backup(); }, updates: () => { $("#page").innerHTML = head("Updates", "Nothing is installed until you say so") + `<section class="panel" id="ubox"></section>`; if (S) updatesPage(); }, activity: () => { $("#page").innerHTML = head("Activity", "What Elucetic has been doing since it started") + `<section class="panel"><div class="log" id="log"></div><p class="note">The whole record is in <code>Elucetic Home\\logs\\elucetic.log</code>.</p></section>`; if (S) drawLog(); }, about })[k]();
   }
   if (S && p === "collect") openCollect(S.apps.find(x => x.id === "collect") || {});
   if (S) render();
@@ -256,8 +256,18 @@ async function watchOver() {
 /* ---- settings: general, customise, about --------------------------------- */
 function general() {
   const ST = { up: ["g", "Running"], starting: ["l", "Starting"], down: ["n", "Not running"], failed: ["n", "Didn't start"], tool: ["g", "Ready"] };
-  if (!$("#gen")) $("#page").innerHTML = head("General", "The apps on this PC") + `<div id="gen"></div><section class="panel line"><div><b>Stop Elucetic</b><p>Closes every app. Your cases, evidence and settings are kept. To start again, open Elucetic.exe.</p></div><button class="btn btn-danger" id="stop">Stop Elucetic</button></section>`;
+  if (!$("#gen")) $("#page").innerHTML = head("General", "The apps on this PC") + `<div id="gen"></div><section class="panel line"><div><b>Stop Elucetic</b><p>Closes every app. Your cases, evidence and settings are kept. To start again, open Elucetic.exe.</p></div><button class="btn btn-danger" id="stop">Stop Elucetic</button></section><div id="bgbox"></div>`, bground();
   if (S) put($("#gen"), `<section class="panel"><h2>Apps</h2>${table(["App", "What it does", "Version", "State", ""], S.apps.map(a => [a.kind === "tool" ? link("#collect", a.name) : a.status.state === "up" ? link(a.url, a.name) : esc(a.name), esc(a.description), esc(a.version || "–"), lamp(...(ST[a.status.state] || ["l", a.status.state])) + (a.status.why ? `<small>${esc(a.status.why)}</small>` : ""), ["down", "failed"].includes(a.status.state) && S.phase === "running" ? `<button class="btn small" data-start="${esc(a.id)}">Start again</button>` : ""]), "")}</section>`);
+}
+async function bground() {
+  if (S && S.signin.on && S.signin.me.role !== "admin" || location.protocol === "https:") return;
+  let b; try { b = await api("/api/background"); } catch (e) { return; }
+  if ($("#bgbox") && b.can) put($("#bgbox"), `<section class="panel line"><div><b>Keep watching when nobody is signed in to Windows</b><p>${b.on ? "On. Watch and Respond start with the PC. The other apps start when you open Elucetic. After Stop, they stay stopped until you open Elucetic or restart the PC." : "Now nothing runs after a restart until somebody opens Elucetic. With this on, Watch and Respond start with the PC. Your Windows password isn't needed or kept."}</p><p class="err" id="bgerr"></p></div><button type="button" class="btn${b.on ? "" : " btn-primary"}" data-bg="${b.on ? "" : 1}">${b.on ? "Turn off" : "Turn on"}</button></section>`);
+}
+async function setGround(b) {
+  const said = b.textContent; b.disabled = true; b.textContent = "Windows is asking you..."; $("#bgerr").textContent = "";
+  try { await call("/api/background/set", { on: !!b.dataset.bg }); toast(b.dataset.bg ? "Elucetic now starts with the PC" : "Elucetic only runs after somebody opens it"); await bground(); }
+  catch (e) { $("#bgerr").textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1) + "."; b.disabled = false; b.textContent = said; }
 }
 /* the colour wheel: hue around it, stronger towards the edge, and how bright below */
 const Wheel = {
@@ -329,6 +339,40 @@ const mayOpen = r => (T.access && T.access[r]) || (S.access || {})[r] || [];
 function readPeople() { if ($("[data-may]")) { const m = { junior: [], senior: [], manager: [] }; for (const x of document.querySelectorAll("[data-may]:checked")) { const [r, a] = x.dataset.may.split(" "); if (m[r]) m[r].push(a); } T.access = m; } for (const x of document.querySelectorAll("[data-name]")) T.people[+x.dataset.name].name = x.value; for (const x of document.querySelectorAll("[data-role]")) T.people[+x.dataset.role].role = x.value; const c = $("input[name=cur]:checked"); if (c) T.current = c.value; }
 const newOne = (name, role) => ({ id: Math.random().toString(36).slice(2, 10) || "x", name, role });
 async function savePeople() { readPeople(); try { const r = await api("/api/people", { method: "POST", body: JSON.stringify(T) }); if (!r.ok) { $("#uerr").textContent = r.error.charAt(0).toUpperCase() + r.error.slice(1); return; } toast("Saved"); await refreshNow(); people(); } catch (e) { $("#uerr").textContent = e.message; } }
+
+/* ---- backup --------------------------------------------------------------- */
+let K = null;
+const mb = n => n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB", day = d => new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }), ever = d => d && !d.startsWith("0001");
+async function backup() {
+  if (!$("#kbox")) return;
+  if (S.signin.on && S.signin.me.role !== "admin") return put($("#kbox"), `<section class="panel"><p>An administrator looks after backups.</p></section>`);
+  if (location.protocol === "https:") return put($("#kbox"), `<section class="panel"><p>You are on another computer now. Backups are set up on the PC that Elucetic runs on.</p></section>`);
+  try { K = await api("/api/backup"); } catch (e) { return put($("#kbox"), `<section class="panel"><p>${esc(e.message)}</p></section>`); }
+  if (!$("#kbox")) return;
+  const f = K.files || [], late = K.on && ever(K.last) && Date.now() - new Date(K.last) > 50 * 3600e3;
+  put($("#kbox"), `${K.waiting ? `<section class="panel"><h2>A backup is ready to be put back</h2><p>The one of ${esc(day(K.waiting.made))}. Stop Elucetic and start it again: it then takes the place of what is there now. What is there now is kept in <code>Elucetic Home\\before-restore</code>.</p><p><button type="button" class="btn" data-bak="leave">Leave everything as it is</button></p></section>` : ""}
+    <section class="panel"><h2>${K.on ? "Every day" : "Off"}</h2>${K.on ? `<p>${ever(K.last) ? `The last one was made ${esc(day(K.last))} (${mb(K.size)}).` : "The first one is made within a few minutes."}${K.busy ? " One is being made now." : ""}</p>` : `<p>If this PC breaks, everything in Elucetic is gone with it. A backup makes a copy every day while Elucetic runs, and keeps the last fourteen.</p>`}
+      ${K.error ? `<div class="warn">The last backup failed: ${esc(K.error)}</div>` : late ? `<div class="warn">There was no backup for two days or more.</div>` : ""}${K.note ? `<div class="warn">${esc(K.note)}</div>` : ""}${K.on && K.same_drive ? `<div class="warn">This folder is on the same drive as Elucetic. When that drive breaks, the backups are gone too. Another drive is much safer.</div>` : ""}
+      <form id="bakForm"><label class="fl"><span>Folder for the backups</span><input id="bakTo" value="${esc(K.folder || "")}" placeholder="E:\\Elucetic backups" maxlength="400" required><small>On another drive, a USB drive that stays connected, or a folder that is copied to a cloud service. Nobody can read a backup without the recovery code.</small></label>
+      <label class="chk" style="display:block;margin:10px 0"><input type="checkbox" id="bakLines" ${K.lines ? "checked" : ""}> Watch's log lines too. That can take many gigabytes a day; alerts keep their own lines either way</label><p class="err" id="kerr"></p><p><button class="btn btn-primary">${K.on ? "Save" : "Turn on"}</button>${K.on ? ` <button type="button" class="btn" data-bak="now" ${K.busy ? "disabled" : ""}>Make one now</button> <button type="button" class="btn" data-bak="off">Turn off</button>` : ""}</p></form></section>
+    ${K.code ? `<section class="panel"><h2>Is it any good?</h2><p>Check a backup now and then: it is opened with your recovery code and read to the end. Nothing is changed.</p>${table(["Made", ">Size", ""], f.map(x => [esc(day(x.at)), mb(x.size), `<button type="button" class="btn" data-bakcheck="${esc(x.name)}">Check</button> <button type="button" class="btn" data-bakput="${esc(x.name)}">Put back</button>`]), "There is no backup in that folder yet.")}<p><button type="button" class="btn" data-bakput="">Put back one from another place</button> <button type="button" class="btn" data-bak="code">New recovery code</button></p></section>` : `<section class="panel"><p>Already have a backup, from another PC? <button type="button" class="btn" data-bakput="">Put back a backup</button></p></section>`}
+    <section class="panel"><h2>What isn't in it</h2><ul><li>Evidence in Forensics: the disk images and memory copies are far too large. Keep the originals. The cases, the findings and the record of who touched what are in the backup.</li><li>Elucetic itself: download it again.</li><li>On another PC, Windows can't open the keys of your cloud accounts and message channels. Add those again there.</li></ul></section>`);
+}
+const showCode = (c, then) => ask("Your recovery code", `<p>Without this code nobody can open your backups. Not you, and not Elucetic either.</p><p style="font:600 20px var(--mono,monospace);letter-spacing:.04em;user-select:all;margin:14px 0">${esc(c)}</p><p>Write it on paper or put it in a password manager, but <b>not only in Elucetic's own Vault</b>: that is inside the backup. It is shown this once.</p>`, field("q9", "Type the last group of five, so it's certain you have it", "text", "off"), "I have it", async () => { if (val("q9").trim().toUpperCase() !== c.slice(-5)) throw new Error("that isn't the last group"); closeDialog(); toast(then); await backup(); });
+const codeField = () => field("qc", "Recovery code", "text", "off", "Five groups of five letters and numbers.");
+async function backupDo(what) {
+  const m = $("#kerr"); if (m) m.textContent = "";
+  try {
+    if (what === "code") return ask("Make a new recovery code?", `<p>For when the old one is lost, or somebody else has seen it. Backups made before today still need the old one.</p>`, "", "Make a new one", async () => { const r = await call("/api/backup/code", {}); showCode(r.code, "Backups use the new code from now on"); });
+    if (what === "off") { await call("/api/backup/set", { on: false }); toast("No more daily backups. The ones you have stay"); }
+    if (what === "leave") { await call("/api/backup/leave", {}); toast("Nothing changes"); }
+    if (what === "now") { toast("Making a backup"); setTimeout(backup, 400); await call("/api/backup/now", {}); toast("The backup is made"); }
+    if (what === "set") { const r = await call("/api/backup/set", { on: true, folder: $("#bakTo").value, lines: $("#bakLines").checked }); if (r.code) showCode(r.code, "Backups are on"); else toast("Saved"); }
+  } catch (e) { const m = $("#kerr"); if (m) m.textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1); }
+  await backup();
+}
+const bakCheck = name => ask("Check this backup", "", codeField(), "Check it", async () => { const r = await call("/api/backup/check", { file: name, code: val("qc") }); closeDialog(); toast(`Good: all ${r.files} files can be read. Made ${day(r.made)}`); });
+const bakPut = name => ask("Put this backup back?", `<p>Devices, alerts, incidents, passwords, people and settings go back to how they were then. Everything after that disappears from Elucetic, but is kept in a folder beside it.</p><p>It happens when you stop Elucetic and start it again.</p>`, (name ? "" : field("qf", "The file", "text", "off", "Its whole path, such as D:\\elucetic-backup-2026-12-31-150000.elb")) + codeField(), "Get it ready", async () => { const r = await call("/api/backup/restore", { file: name || val("qf"), code: val("qc") }); closeDialog(); toast("Ready. Now stop Elucetic and start it again"); await backup(); }, true);
 
 /* ---- other computers ----------------------------------------------------- */
 let R = null;
@@ -687,6 +731,8 @@ document.addEventListener("click", async e => {
   if (t.closest("#goBack")) return confirmRestore();
   if (t.closest("#checkNow")) return checkNow(t.closest("#checkNow"));
   if (t.closest("#farOff")) return saveRemote(false);
+  if (t.closest("[data-bg]")) return setGround(t.closest("[data-bg]"));
+  { const k = t.closest("[data-bak],[data-bakcheck],[data-bakput]"); if (k) return k.dataset.bak ? backupDo(k.dataset.bak) : k.dataset.bakcheck ? bakCheck(k.dataset.bakcheck) : bakPut(k.dataset.bakput); }
   if (t.closest("[data-wall]")) return wall(t.closest("[data-wall]"));
   if (t.closest("#stop")) return confirmStop();
   if (t.closest("#stopYes")) return doStop();
@@ -712,7 +758,7 @@ document.addEventListener("change", async e => {
     refreshNow();
   }
 });
-document.addEventListener("submit", async e => { if (e.target.id === "remoteForm") { e.preventDefault(); return saveRemote(true); } if (e.target.id === "askForm") { e.preventDefault(); const b = e.target.querySelector(".actions button:last-child"); b.disabled = true; try { await doing(); } catch (x) { const m = $("#aerr"); if (m) m.textContent = x.message.charAt(0).toUpperCase() + x.message.slice(1); } b.disabled = false; return; } if (e.target.id === "collectForm") { e.preventDefault(); submitCollect(e.target); } else if (e.target.id === "peopleForm") { e.preventDefault(); savePeople(); } });
+document.addEventListener("submit", async e => { if (e.target.id === "remoteForm") { e.preventDefault(); return saveRemote(true); } if (e.target.id === "bakForm") { e.preventDefault(); return backupDo("set"); } if (e.target.id === "askForm") { e.preventDefault(); const b = e.target.querySelector(".actions button:last-child"); b.disabled = true; try { await doing(); } catch (x) { const m = $("#aerr"); if (m) m.textContent = x.message.charAt(0).toUpperCase() + x.message.slice(1); } b.disabled = false; return; } if (e.target.id === "collectForm") { e.preventDefault(); submitCollect(e.target); } else if (e.target.id === "peopleForm") { e.preventDefault(); savePeople(); } });
 document.addEventListener("input", e => { if (e.target.id === "hour") { Look.preview(+e.target.value); dayText(+e.target.value); } });
 addEventListener("elucetic-v3-look", () => { if (at() === "settings/customise") customise(); else if (["home", "overview"].includes(at()) && S) render(); });
 function wanted() { const m = /^#find=(.+)/.exec(location.hash); if (!m) return; let q = ""; try { q = decodeURIComponent(m[1]).slice(0, 100); } catch (e) {} history.replaceState(null, "", location.pathname); go(); Look.find(q); }

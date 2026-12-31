@@ -34,8 +34,9 @@ func (ag *Agent) person(r *http.Request) (Person, bool) {
 }
 
 // adminOnly are the calls that, once sign-in is on, take an administrator.
-var adminOnly = map[string]bool{"/api/people": true, "/api/people/password": true, "/api/signin/off": true,
-	"/api/update/check": true, "/api/update/later": true, "/api/update/skip": true, "/api/update/settings": true, "/api/update/install": true, "/api/update/restore": true, "/api/update/dismiss": true, "/api/stop": true, "/api/remote": true, "/api/remote/set": true}
+var adminOnly = map[string]bool{"/api/backup": true, "/api/backup/set": true, "/api/backup/code": true, "/api/backup/now": true, "/api/backup/check": true, "/api/backup/restore": true, "/api/backup/leave": true, "/api/background": true, "/api/background/set": true,
+	"/api/people": true, "/api/people/password": true, "/api/signin/off": true,
+	"/api/update/check": true, "/api/update/later": true, "/api/update/skip": true, "/api/update/settings": true, "/api/update/install": true, "/api/update/restore": true, "/api/update/dismiss": true, "/api/stop": true, "/api/remote": true, "/api/remote/set": true, "/api/remote/firewall": true}
 
 // These belong to Collect.
 var collectOnly = map[string]bool{"/api/drives": true, "/api/collect/local": true, "/api/collect/usb": true}

@@ -38,10 +38,14 @@ type Ops struct {
 	Drives       func() ([]Drive, error)
 	Firewall     func(ports []int, open bool) error // for remote.go; nil: not on Windows
 	FirewallOpen func() bool
-	PrepareUSB   func(d Drive, job CollectJob) (string, error)
-	CollectOut   func() (dir, label string)   // where collections from this PC go
-	StartApp     func(ag *Agent, a App) error // start (or restart) one app
-	Busy         func() []string              // work that stopping would interrupt
+	// BackgroundTask has Windows start Elucetic with the PC, or no longer (background.go).
+	BackgroundTask func(on bool) error
+	PrepareUSB     func(d Drive, job CollectJob) (string, error)
+	CollectOut     func() (dir, label string) // where collections from this PC go
+	// DumpForensics writes the database and the key of Forensics to a folder, and names the files.
+	DumpForensics func(dir string) ([]string, error)
+	StartApp      func(ag *Agent, a App) error // start (or restart) one app
+	Busy          func() []string              // work that stopping would interrupt
 	// Updates (see update.go). CheckUpdate finds a newer signed release;
 	// InstallUpdate downloads, installs and restarts into it; RestoreUpdate
 	// puts back the version that ran before the last update.
@@ -137,6 +141,9 @@ type Agent struct {
 	SiteDir string
 	Token   string
 	ops     Ops
+	bak     backups
+	// Unattended: nobody is signed in to Windows, so there is no desktop (background.go).
+	Unattended bool
 
 	mu      sync.Mutex
 	phase   string // starting, running, stopping, stopped
@@ -164,6 +171,7 @@ func NewAgent(home App, mods []App, ops Ops) *Agent {
 		settingsPath: filepath.Join(home.dir, "settings.json")}
 	ag.settings = LoadSettings(ag.settingsPath)
 	ag.acc = OpenAccounts(home.dir)
+	ag.loadBackups()
 	ag.door = newDoor(ag, home.dir)
 	for _, m := range mods {
 		st := "starting"
@@ -430,7 +438,7 @@ func (ag *Agent) Server() http.Handler {
 		http.ServeFile(w, r, p)
 	})
 	mux.HandleFunc("/healthz.json", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 200, map[string]any{"ok": true, "version": ag.Home.Version, "app": "home"})
+		writeJSON(w, 200, map[string]any{"ok": true, "version": ag.Home.Version, "app": "home", "alone": ag.Unattended})
 	})
 	// The row of apps at the left edge of every app reads this.
 	mux.HandleFunc("/api/find", func(w http.ResponseWriter, r *http.Request) {
@@ -492,10 +500,15 @@ func (ag *Agent) Server() http.Handler {
 	})
 	ag.signinRoutes(mux, api)
 	ag.door.routes(api)
+	ag.backupRoutes(api)
+	ag.backgroundRoutes(api)
 	api("/api/stop", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
 		if ag.updating() {
 			writeJSON(w, 409, map[string]any{"ok": false, "error": "an update is being installed; wait for it to finish, then stop Elucetic"})
 			return
+		}
+		if b := ag.background(); b.On() {
+			b.mark("stopped")
 		}
 		ag.Stop()
 		writeJSON(w, 202, map[string]any{"ok": true})

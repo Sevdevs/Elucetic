@@ -111,7 +111,7 @@ var protectedPrefixes = []string{
 	"Elucetic Forensics/data/", "Elucetic Forensics/evidence-store/", "Elucetic Forensics/evidence-inbox/",
 	"Elucetic Forensics/evidence-external/", "Elucetic Forensics/.env",
 	"Elucetic Offense/data/", "Elucetic Offense/.env", "Elucetic Offense/.venv/",
-	"Elucetic Home/logs/", "Elucetic Home/updates/", "Elucetic Home/settings.json", "Elucetic Home/people.json", "Elucetic Home/accounts.json", "Elucetic Home/remote.json", "Elucetic Home/remote-key.pem",
+	"Elucetic Home/logs/", "Elucetic Home/updates/", "Elucetic Home/settings.json", "Elucetic Home/people.json", "Elucetic Home/accounts.json", "Elucetic Home/remote.json", "Elucetic Home/remote-key.pem", "Elucetic Home/backup.json", "Elucetic Home/background/", "Elucetic Home/restore/", "Elucetic Home/before-restore/",
 	"Elucetic Console/console-logs/", "Elucetic Collect/Elucetic-Collections/",
 	"Elucetic Vault/vault/", "Elucetic Watch/watch-data/", "Elucetic Respond/respond-data/",
 }

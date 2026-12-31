@@ -341,7 +341,7 @@ func (d *Door) authority() (*x509.Certificate, *ecdsa.PrivateKey, error) {
 
 // Only on the PC itself: what touches that PC, or this door. By app and start of the path.
 var hereOnly = map[string][]string{
-	"home":  {"/api/session", "/api/remote", "/api/signin/on", "/api/signin/off", "/api/stop", "/api/update/", "/api/apps/start", "/api/collect/", "/api/drives", "/api/open"},
+	"home":  {"/api/session", "/api/remote", "/api/signin/on", "/api/signin/off", "/api/stop", "/api/update/", "/api/apps/start", "/api/collect/", "/api/drives", "/api/open", "/api/backup", "/api/background"},
 	"watch": {"/api/local/", "/api/notify"},
 }
 

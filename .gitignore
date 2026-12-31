@@ -15,6 +15,10 @@
 * Home/people.json
 * Home/remote.json
 * Home/remote-key.pem
+* Home/backup.json
+* Home/background/
+* Home/restore/
+* Home/before-restore/
 * Watch/watch-data/
 * Respond/respond-data/
 * Vault/vault/

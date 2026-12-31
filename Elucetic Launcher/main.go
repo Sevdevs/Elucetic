@@ -75,6 +75,10 @@ const (
 )
 
 func msgBox(text, title string, flags uintptr) int {
+	if unattended() { // nobody would ever see it, and it would wait forever
+		emit("bad", "  × ", "31", "%s", text)
+		return 0
+	}
 	t, _ := syscall.UTF16PtrFromString(text)
 	c, _ := syscall.UTF16PtrFromString(title)
 	r, _, _ := messageBoxW.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), flags|mbForeground|mbTopmost)
@@ -364,6 +368,7 @@ func stopNative(a App) error {
 
 func main() {
 	agentMode := flag.Bool("agent", false, "run the Elucetic control centre (started by Elucetic.exe itself)")
+	guardMode := flag.Bool("background", false, "keep Elucetic running while nobody is signed in to Windows (started by Windows)")
 	flag.Parse()
 
 	root, err := exeDir()
@@ -377,6 +382,12 @@ func main() {
 	home, modules, problems, err := discover(root)
 	if err == nil && home == nil {
 		err = fmt.Errorf("Elucetic Home wasn't found next to Elucetic.exe.\n\nElucetic.exe must stay in the platform folder, beside the Home, Forensics and other app folders.\n\nIt is currently in:\n%s", root)
+	}
+	if *guardMode {
+		if err == nil {
+			guard(root, *home)
+		}
+		return
 	}
 	if *agentMode {
 		if err != nil {
@@ -404,7 +415,7 @@ func recoverUpdate(root string) {
 		return
 	}
 	// This program itself may be one of the files put back: carry on with that one.
-	cmd := exec.Command(filepath.Join(root, "Elucetic.exe"))
+	cmd := exec.Command(filepath.Join(root, "Elucetic.exe"), os.Args[1:]...)
 	cmd.Dir = root
 	if cmd.Start() == nil {
 		os.Exit(0)
@@ -424,6 +435,7 @@ func front(root string, home *App, modules []App, problems []string, err error) 
 		os.Exit(1)
 	}
 	homeURL := fmt.Sprintf("http://127.0.0.1:%d/", homePort)
+	makeRoom(root, *home)
 	if v, up := alive(*home); up && v == home.Version {
 		ok("Elucetic is already running: opening Elucetic Home")
 		openURL(homeURL)
@@ -478,6 +490,7 @@ func front(root string, home *App, modules []App, problems []string, err error) 
 	}
 	ok("Opening Elucetic Home")
 	openURL(homeURL)
+	wakeGuard(*home)
 	note("Elucetic keeps running in the background. Stop it with the Stop button in Elucetic Home.")
 	time.Sleep(2500 * time.Millisecond)
 }
@@ -537,12 +550,21 @@ func runAgent(root string, home App, modules []App, problems []string) {
 	}
 	updater := NewUpdater(home.Version)
 	agentRoot, agentHome = root, home
+	alone := unattended()
+	back, backErr := applyRestore(root) // before anything reads the data
 	ag := NewAgent(home, modules, Ops{
-		Probe:       alive,
-		StopAll:     func(ag *Agent) error { return stopEverything(ag) },
-		StartApp:    restartApp,
-		Busy:        func() []string { return busyWork(modules) },
-		CheckUpdate: func(ctx context.Context) (*Available, error) { return updater.Latest(ctx) },
+		Probe:         alive,
+		DumpForensics: dumpHere(modules),
+		StopAll:       func(ag *Agent) error { return stopEverything(ag) },
+		StartApp: func(ag *Agent, a App) error {
+			if alone && !unattendedApps[a.ID] {
+				return errors.New(needsDesktop)
+			}
+			return restartApp(ag, a)
+		},
+		BackgroundTask: setBackgroundTask,
+		Busy:           func() []string { return busyWork(modules) },
+		CheckUpdate:    func(ctx context.Context) (*Available, error) { return updater.Latest(ctx) },
 		InstallUpdate: func(ag *Agent, a *Available) error {
 			return installUpdate(updater, ag, a)
 		},
@@ -554,7 +576,7 @@ func runAgent(root string, home App, modules []App, problems []string) {
 		PrepareUSB:    func(d Drive, job CollectJob) (string, error) { return prepareUSB(modules, d, job) },
 		CollectOut:    func() (string, string) { return collectOutput(modules) },
 	})
-	ag.record = logw
+	ag.record, ag.Unattended = logw, alone
 	sinkMu.Lock()
 	sink = func(level, text string) { ag.Log(level, "%s", text) }
 	sinkMu.Unlock()
@@ -563,12 +585,27 @@ func runAgent(root string, home App, modules []App, problems []string) {
 	go func() { _ = srv.Serve(l) }()
 	ag.door.Refresh()
 	go ag.Watch(2 * time.Second)
+	switch {
+	case backErr != nil:
+		bad("The backup could not be put back completely: %v. It goes on the next time Elucetic starts", backErr)
+	case back != nil:
+		ok("The backup of %s is back. What was there before is in Elucetic Home, before-restore", back.Made)
+	}
 	for _, p := range problems {
 		bad("%s", p)
 	}
 	afterUpdate(ag)
+	if alone {
+		for _, a := range modules {
+			if !unattendedApps[a.ID] && !a.tool() {
+				ag.Fail(a.ID, needsDesktop)
+			}
+		}
+		go ag.giveRoom()
+	}
 	go startApps(ag)
 	go ag.UpdateLoop(20*time.Second, 6*time.Hour)
+	go ag.BackupLoop(time.Minute)
 	<-ag.Done()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -591,7 +628,7 @@ func startApps(ag *Agent) {
 	// are usable while Docker is still starting, or if it can't.
 	startEach(ag, "", App.native)
 	docker := ""
-	if hasDockerApps(ag.Mods) {
+	if hasDockerApps(ag.Mods) && !ag.Unattended {
 		var err error
 		if docker, err = dockerUp(); err != nil {
 			bad("%v", err)
@@ -616,6 +653,11 @@ func startApps(ag *Agent) {
 		}
 	}
 	if ag.Phase() == "starting" {
+		if ag.Unattended {
+			ok("Watch and Respond run while nobody is signed in to Windows")
+			return
+		}
+		restoreHere(ag)
 		ok("Elucetic is ready")
 	}
 }
@@ -823,7 +865,7 @@ func stopEverything(ag *Agent) error {
 	docker := findDocker()
 	// With Docker off (or gone) its apps can't be running, so there is nothing
 	// to stop: that must not hold up stopping Elucetic or installing an update.
-	dockerOn := docker != "" && dockerReady(docker)
+	dockerOn := docker != "" && !ag.Unattended && dockerReady(docker)
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	failed := []string{}
@@ -848,7 +890,7 @@ func stopEverything(ag *Agent) error {
 		}
 	}
 	for _, a := range ag.Mods {
-		if !a.tool() {
+		if !a.tool() && (!ag.Unattended || unattendedApps[a.ID]) {
 			step("Stopping %s...", a.Name)
 			wg.Add(1)
 			go stop(a)
