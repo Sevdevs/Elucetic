@@ -290,8 +290,11 @@ func Server(h *Hub, token string, port int) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		nonce := newToken()
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = io.WriteString(w, page)
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' http://127.0.0.1:8760; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		_, _ = io.WriteString(w, strings.ReplaceAll(page, "{{NONCE}}", nonce))
 	})
 	serveShell(mux)
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
@@ -302,8 +305,8 @@ func Server(h *Hub, token string, port int) http.Handler {
 	})
 	api := func(path string, fn func(w http.ResponseWriter, r *http.Request)) {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
-			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(token)) != 1 &&
-				subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("t")), []byte(token)) != 1 {
+			site := r.Header.Get("Sec-Fetch-Site")
+			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(token)) != 1 || site != "" && site != "same-origin" && site != "none" {
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
@@ -335,10 +338,19 @@ func Server(h *Hub, token string, port int) http.Handler {
 		}
 		writeJSON(w, map[string]any{"ok": true, "state": h.State()})
 	})
-	api("/api/close", func(w http.ResponseWriter, r *http.Request) {
+	post := func(fn func(w http.ResponseWriter, r *http.Request)) func(http.ResponseWriter, *http.Request) {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodPost {
+				http.Error(w, "POST only", http.StatusMethodNotAllowed)
+				return
+			}
+			fn(w, r)
+		}
+	}
+	api("/api/close", post(func(w http.ResponseWriter, r *http.Request) {
 		h.Close()
 		writeJSON(w, map[string]any{"ok": true})
-	})
+	}))
 	api("/api/send", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "POST", http.StatusMethodNotAllowed)
@@ -351,9 +363,9 @@ func Server(h *Hub, token string, port int) http.Handler {
 		}
 		writeJSON(w, map[string]any{"ok": true})
 	})
-	api("/api/break", func(w http.ResponseWriter, r *http.Request) {
+	api("/api/break", post(func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": h.Break() == nil})
-	})
+	}))
 	// Output: long poll. ?from=offset returns as soon as there is newer output (or after 25 s).
 	api("/api/output", func(w http.ResponseWriter, r *http.Request) {
 		var from int64

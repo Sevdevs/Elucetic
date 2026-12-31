@@ -85,6 +85,7 @@ func TestBackupAndBack(t *testing.T) {
 	// Every change to the file is seen.
 	bent := filepath.Join(dir, "bent")
 	head := bytes.IndexByte(raw[len(backupBegin):], '\n') + len(backupBegin) + 1
+	head += bytes.IndexByte(raw[head:], '\n') + 1
 	cut := func(b []byte) error {
 		_ = os.WriteFile(bent, b, 0o600)
 		_, _, _, err := readBackup(bent, code, nil)
@@ -180,6 +181,26 @@ func TestBackupCantBringPrograms(t *testing.T) {
 		if _, _, err := prepareRestore(root, p, code, "x"); err == nil || !strings.Contains(err.Error(), "doesn't belong") {
 			t.Error(n, err)
 		}
+	}
+}
+
+// Somebody who can write in the backup folder knows the public key: it is in every header.
+// That must not be enough to make a backup that is taken for one of ours.
+func TestForgedBackup(t *testing.T) {
+	root, dir := platform(t), t.TempDir()
+	code, keys, _ := newCode()
+	_, theirs, _ := newCode()
+	put(t, root, "Elucetic Home/accounts.json", "their own administrator")
+	forged := append(append([]byte{}, keys[:32]...), theirs[32:]...)
+	name, _, err := makeBackup(root, dir, forged, "x", false, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := prepareRestore(root, filepath.Join(dir, name), code, "Ann"); err == nil || !strings.Contains(err.Error(), "wasn't made by your Elucetic") || restoreReady(root) != nil {
+		t.Error("a forged backup is taken", err)
+	}
+	if _, err := newBackup(io.Discard, keys[:32], "x", ""); err == nil {
+		t.Error("a backup without a signature")
 	}
 }
 

@@ -97,6 +97,10 @@ and open Elucetic.exe again. The folder is mounted read-only, and its files appe
 
 Every case, evidence, analysis and review event is sealed into a keyed hash chain (HMAC-SHA-256). Editing or deleting a sealed record breaks the chain, and the Integrity page shows where. The key lives in the Elucetic data volume.
 
+A closed case can't be changed: no notes, analysis, keys or reviews until it is reopened, which is sealed into the chain too.
+
+The containers that read evidence have every special right taken away, can't gain any, and hold a limited number of programs, so a hostile evidence file that breaks a parser gets no further than its container.
+
 ## Development
 
 ```

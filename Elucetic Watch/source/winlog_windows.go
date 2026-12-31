@@ -237,7 +237,7 @@ func allowSecurityLog() error {
 
 // asAdmin runs a PowerShell command after Windows' own administrator question.
 func asAdmin(inner string) error {
-	script := "$ErrorActionPreference = 'Stop'; $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-Command','" +
+	script := "$ErrorActionPreference = 'Stop'; $p = Start-Process (Join-Path $PSHOME 'powershell.exe') -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-Command','" +
 		strings.ReplaceAll(inner, "'", "''") + "'; exit $p.ExitCode"
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}

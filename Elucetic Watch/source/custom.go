@@ -111,12 +111,43 @@ func hours(n int, most int) time.Time {
 	return time.Now().Add(-time.Duration(min(n, most)) * time.Hour)
 }
 
+type forRule struct{}
+
+var ruleTime = context.WithValue(context.Background(), forRule{}, true)
+
+// askFor lets one person run two searches at a time; the rest of theirs wait. So one person
+// with a slow search, or a page full of them, never takes every place.
+func (h *Hub) askFor(ctx context.Context, who string) (done func(), err error) {
+	h.mu.Lock()
+	mine := h.asker[who]
+	if mine == nil {
+		mine = make(chan struct{}, 2)
+		h.asker[who] = mine
+	}
+	h.mu.Unlock()
+	select {
+	case mine <- struct{}{}:
+		return func() { <-mine }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
 func (h *Hub) query(ctx context.Context, q string, from time.Time, rows int) (*kql.Result, error) {
 	if len(q) > maxQuery {
 		return nil, &kql.Error{Msg: "this search is too long", Line: 1, Col: 1}
 	}
-	h.asking <- struct{}{} // two at a time, so searches can't slow down watching
-	defer func() { <-h.asking }()
+	// A few at a time, so that searches can't slow down watching. Rules have a place of their own.
+	place := h.asking
+	if ctx.Value(forRule{}) != nil {
+		place = h.checking
+	}
+	select {
+	case place <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	defer func() { <-place }()
 	return kql.Run(ctx, q, h.tables(), kql.Options{From: from, MaxRows: rows})
 }
 
@@ -138,7 +169,7 @@ func (h *Hub) runCustom(now time.Time) {
 
 func (h *Hub) runOne(c Custom, now time.Time) (found int, err error) {
 	from := now.Add(-time.Duration(c.Back) * time.Minute)
-	res, err := h.query(context.Background(), c.Query, from, 1000)
+	res, err := h.query(ruleTime, c.Query, from, 1000)
 	h.mu.Lock()
 	i := slices.IndexFunc(h.set.Custom, func(x Custom) bool { return x.ID == c.ID })
 	if i < 0 {
@@ -169,7 +200,7 @@ func (h *Hub) runOne(c Custom, now time.Time) (found int, err error) {
 			again := later[closed]
 			if again == nil {
 				again = map[string]bool{}
-				if r, err := h.query(context.Background(), c.Query, closed, 1000); err == nil && r.Total > c.Over {
+				if r, err := h.query(ruleTime, c.Query, closed, 1000); err == nil && r.Total > c.Over {
 					for _, y := range hitsOf(&c, r) {
 						again[y.dev+"\x00"+y.Key] = true
 					}

@@ -502,6 +502,9 @@ var rules = []*Rule{
 			}
 			return h
 		}},
+	{ID: "flood", Name: "Device sends too much", Sev: sevHigh, Attack: "T1562",
+		What: "This device sent so many log lines today that Watch no longer writes all of them down. The rules still check every line. What other devices send is kept as always.",
+		Do:   "Find out what it writes so much of. It can be a program that went wrong, or somebody who hopes that what matters gets lost in it."},
 	{ID: "silent", Name: "Device stopped reporting", Sev: sevMedium, Attack: "T1562",
 		What: "A device with the Elucetic agent hasn't been heard from for five minutes.",
 		Do:   "Usually it is switched off or lost its network. If it should be on, check it: attackers stop monitoring first."},

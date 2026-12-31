@@ -11,7 +11,7 @@ import (
 )
 
 func powershell(script string) error {
-	if out, err := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput(); err != nil {
+	if out, err := exec.Command(systemTool("powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput(); err != nil {
 		return errors.New("Windows didn't do it. " + string(out))
 	}
 	return nil

@@ -242,6 +242,10 @@ A message holds the title of the alert, the device and the time, so whoever runs
   was added yet, Watch then takes another one and remembers it.
 - On Linux any user can write a log line that claims to be from sshd or sudo. The journal
   records who wrote it, and only root's lines count for the rules.
+- One device can't push out the others. The first 8 MB a day of every device always fit; a device that sends far more than
+  the rest is cut off for the day, and Watch raises an alert about it. More than 200 open alerts of one rule on one device
+  become one line that says how many more. One address gets 40 connections at a time.
+- A search gets half a minute at most and never takes the place of the rules, however heavy it is.
 - Syslog is neither encrypted nor signed: use it on networks you trust.
 
 Data is in `watch-data`: `events/` (a file per day, 30 days or 5 GB by default),
@@ -268,12 +272,12 @@ To release: build (below), then sign the list on the computer with the release k
 
 The code is in `source/`. Run these there:
 
-    python3 "../../Elucetic Launcher/make_resources.py" 0.20.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
-    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.20.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
-    go run ./update/make 0.20.0
-    python3 "../../Elucetic Launcher/make_resources.py" 0.20.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
+    python3 "../../Elucetic Launcher/make_resources.py" 0.20.1 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
+    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.20.1" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
+    go run ./update/make 0.20.1
+    python3 "../../Elucetic Launcher/make_resources.py" 0.20.1 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
     go test ./...
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.20.0" -o ../EluceticWatch.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.20.1" -o ../EluceticWatch.exe .
 
 `go run . -data /tmp/watch -syslog 5514` serves the same app on Linux.
 

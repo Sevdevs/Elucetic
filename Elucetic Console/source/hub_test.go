@@ -251,7 +251,9 @@ func TestOutputKeepsCharactersWhole(t *testing.T) {
 	}))
 	defer srv.Close()
 	get := func(from int64) (string, int64) {
-		resp, err := http.Get(fmt.Sprintf("%s/api/output?t=tok&from=%d", srv.URL, from))
+		req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/api/output?from=%d", srv.URL, from), nil)
+		req.Header.Set("X-Token", "tok")
+		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}

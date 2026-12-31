@@ -58,8 +58,30 @@ def cookie_of(headers: list[tuple[bytes, bytes]]) -> str:
 class Gate:
     def __init__(self, app, port: int, ask=ask_home):
         self.app, self.here, self.ask, self.name = app, f"http://127.0.0.1:{port}/", ask, APPS.get(port, "")
-        self.on = os.environ.get("ELUCETIC_SIGNIN", "").lower() == "on"
+        self.on = os.environ.get("ELUCETIC_SIGNIN", "").lower() == "on" or self.noted()
         self.kept: dict[str, tuple[float, dict]] = {}
+
+    # Docker can start this app before Elucetic runs, with what was true when it was made.
+    # So what Home said last is kept: sign-in that was on stays on until Home says otherwise.
+    @staticmethod
+    def _note() -> str:
+        return os.path.join(os.environ.get("ELUCETIC_DATA_DIR", "/app/data"), "signin-on")
+
+    def noted(self) -> bool:
+        return os.path.exists(self._note())
+
+    def remember(self, on: bool) -> None:
+        if on == self.on and on == self.noted():
+            return
+        self.on = on
+        try:
+            if on:
+                with open(self._note(), "w", encoding="utf-8") as f:
+                    f.write("Elucetic Home said that sign-in is on.\n")
+            elif os.path.exists(self._note()):
+                os.remove(self._note())
+        except OSError:
+            pass
 
     async def who(self, cookie: str) -> tuple[bool, dict | None]:
         """(may pass, the person). Raises when Home can't be asked while sign-in is on."""
@@ -72,7 +94,7 @@ class Gate:
                     raise
                 d = {"on": False, "person": None}
             else:
-                self.on = d["on"]  # remembered for when Home stops answering
+                self.remember(d["on"])  # for when Home stops answering
             if len(self.kept) > 200:
                 self.kept.clear()
             self.kept[cookie] = (time.monotonic(), d)

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elucetic</title>
 <link rel="icon" href="elucetic.svg" type="image/svg+xml">
-<script src="shell/look.js"></script>
+<script nonce="{{NONCE}}" src="shell/look.js"></script>
 <link rel="stylesheet" href="shell/shell.css">
 <style>
   :root:root { --bad: var(--danger); --ok: var(--success); --wait: var(--warning); --weak: var(--text-weak); --hint: var(--text-weak); }
@@ -75,10 +75,10 @@
 <body>
 <div class="shell"><main class="main"><div class="content" id="view"></div></main></div>
 <div class="toast" id="toast" role="status"></div>
-<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog><dialog id="sure"><form class="dlg" id="sureForm"><h2>Is it still you?</h2><p>Type your password again: this changes who can do what, or where everything goes.</p><label class="fl"><span>Your password</span><input id="surePw" type="password" autocomplete="current-password" maxlength="256" required></label><p class="err" id="sureErr"></p><div class="actions"><button type="button" class="btn" id="sureNo">Cancel</button><button class="btn btn-primary">Continue</button></div></form></dialog>
 <div class="overlay" id="overlay"><div id="overlayBody"></div></div>
-<script src="scene.js"></script>
-<script>
+<script nonce="{{NONCE}}" src="scene.js"></script>
+<script nonce="{{NONCE}}">
 "use strict";
 const TOKEN = "{{TOKEN}}";
 
@@ -96,10 +96,20 @@ async function api(path, opts = {}) {
   if (r.status === 403) { location.reload(); throw new Error("reloading"); } // Elucetic was restarted: new page token
   if (r.status === 401) { location.replace("/signin"); throw new Error("signed out"); }
   const data = await r.json().catch(() => ({}));
+  if (data.again && await stillYou()) return api(path, opts);
   if (!r.ok && !("ok" in data)) throw new Error(data.error || r.statusText);
   return data;
 }
 
+// stillYou asks for the password once more. The control centre remembers it for five minutes.
+function stillYou() {
+  return new Promise(done => {
+    const d = $("#sure"), f = $("#sureForm"), end = ok => { f.onsubmit = $("#sureNo").onclick = d.oncancel = null; $("#surePw").value = ""; d.close(); done(ok); };
+    $("#surePw").value = ""; $("#sureErr").textContent = ""; d.showModal(); $("#surePw").focus();
+    $("#sureNo").onclick = () => end(false); d.oncancel = e => { e.preventDefault(); end(false); };
+    f.onsubmit = async e => { e.preventDefault(); e.stopPropagation(); try { const r = await api("/api/account/sure", { method: "POST", body: JSON.stringify({ password: $("#surePw").value }) }); if (r.ok) end(true); else { $("#sureErr").textContent = r.error.charAt(0).toUpperCase() + r.error.slice(1); $("#surePw").select(); } } catch (x) { $("#sureErr").textContent = x.message; } };
+  });
+}
 function toast(msg, ms = 3600) {
   const el = $("#toast"); el.textContent = msg; el.classList.add("show");
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms);
@@ -260,7 +270,7 @@ async function watchOver() {
 /* ---- settings: general, customise, about --------------------------------- */
 function general() {
   const ST = { up: ["g", "Running"], starting: ["l", "Starting"], down: ["n", "Not running"], failed: ["n", "Didn't start"], tool: ["g", "Ready"] };
-  if (!$("#gen")) $("#page").innerHTML = head("General", "The apps on this PC") + `<div id="gen"></div><div id="stopbox"></div><div id="bgbox"></div>`, bground();
+  if (!$("#gen")) $("#page").innerHTML = head("General", "The apps on this PC") + `<div id="gen"></div><div id="stopbox"></div><div id="bgbox"></div><div id="fobox"></div>`, bground(), folderBox();
   put($("#stopbox"), mayStop() ? `<section class="panel line"><div><b>Stop Elucetic</b><p>Closes every app. Your cases, evidence and settings are kept. To start again, open Elucetic.exe.</p></div><button class="btn btn-danger" id="stop">Stop Elucetic</button></section>` : "");
   if (S) put($("#gen"), `<section class="panel"><h2>Apps</h2>${table(["App", "What it does", "Version", "State", ""], S.apps.map(a => [a.kind === "tool" ? link("#collect", a.name) : a.status.state === "up" ? link(a.url, a.name) : esc(a.name), esc(a.description), esc(a.version || "–"), lamp(...(ST[a.status.state] || ["l", a.status.state])) + (a.status.why ? `<small>${esc(a.status.why)}</small>` : ""), ["down", "failed"].includes(a.status.state) && S.phase === "running" ? `<button class="btn small" data-start="${esc(a.id)}">Start again</button>` : ""]), "")}</section>`);
 }
@@ -268,6 +278,15 @@ async function bground() {
   if (S && S.signin.on && S.signin.me.role !== "admin" || location.protocol === "https:") return;
   let b; try { b = await api("/api/background"); } catch (e) { return; }
   if ($("#bgbox") && b.can) put($("#bgbox"), `<section class="panel line"><div><b>Keep watching when nobody is signed in to Windows</b><p>${b.on ? "On. Watch and Respond start with the PC. The other apps start when you open Elucetic. After Stop, they stay stopped until you open Elucetic or restart the PC." : "Now nothing runs after a restart until somebody opens Elucetic. With this on, Watch and Respond start with the PC. Your Windows password isn't needed or kept."}</p><p class="err" id="bgerr"></p></div><button type="button" class="btn${b.on ? "" : " btn-primary"}" data-bg="${b.on ? "" : 1}">${b.on ? "Turn off" : "Turn on"}</button></section>`);
+}
+async function folderBox() {
+  if (!boss() || location.protocol === "https:") return;
+  let f; try { f = await api("/api/folder"); } catch (e) { return; }
+  if ($("#fobox")) put($("#fobox"), f.open ? `<section class="panel line"><div><b>Other Windows accounts on this PC can change Elucetic's files</b><p>Somebody with their own account here could get around sign-in by changing the files in <code>${esc(f.folder)}</code>. Closing it leaves only your account, administrators and Windows itself.</p><p class="err" id="foerr"></p></div><button type="button" class="btn btn-primary" data-foclose>Close it</button></section>` : "");
+}
+async function closeTheFolder(b) {
+  b.disabled = true; $("#foerr").textContent = "";
+  try { await call("/api/folder/close", {}); toast("Only your Windows account can change Elucetic now"); await folderBox(); } catch (e) { $("#foerr").textContent = e.message + "."; b.disabled = false; }
 }
 async function setGround(b) {
   const said = b.textContent; b.disabled = true; b.textContent = "Windows is asking you..."; $("#bgerr").textContent = "";
@@ -736,6 +755,7 @@ document.addEventListener("click", async e => {
   if (t.closest("#goBack")) return confirmRestore();
   if (t.closest("#checkNow")) return checkNow(t.closest("#checkNow"));
   if (t.closest("#farOff")) return saveRemote(false);
+  if (t.closest("[data-foclose]")) return closeTheFolder(t.closest("[data-foclose]"));
   if (t.closest("[data-bg]")) return setGround(t.closest("[data-bg]"));
   { const k = t.closest("[data-bak],[data-bakcheck],[data-bakput]"); if (k) return k.dataset.bak ? backupDo(k.dataset.bak) : k.dataset.bakcheck ? bakCheck(k.dataset.bakcheck) : bakPut(k.dataset.bakput); }
   if (t.closest("[data-wall]")) return wall(t.closest("[data-wall]"));

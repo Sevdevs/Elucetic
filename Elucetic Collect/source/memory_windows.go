@@ -133,8 +133,9 @@ func CaptureMemory(dest string, progress func(done, total uint64)) (_ *MemoryRes
 	if err != nil {
 		return nil, fmt.Errorf("embedded driver is damaged: %w", err)
 	}
-	driverPath := filepath.Join(os.TempDir(), fmt.Sprintf("elucetic_pmem_%d.sys", time.Now().UnixNano()))
-	f, err := os.Create(driverPath)
+	// In Windows' own temporary folder, where nobody else can change it before it is loaded.
+	driverPath := filepath.Join(windowsFolder("GetSystemWindowsDirectoryW"), "Temp", fmt.Sprintf("elucetic_pmem_%d.sys", time.Now().UnixNano()))
+	f, err := os.OpenFile(driverPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return nil, err
 	}

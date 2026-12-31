@@ -40,21 +40,22 @@ type App struct {
 	breachMu sync.Mutex // one breach check at a time
 
 	sessMu   sync.Mutex
-	sessions map[string]bool // keys handed to pages that unlocked; forgotten when the vault locks
+	sessions map[string]string // keys handed to pages that unlocked, and to whom; forgotten when the vault locks
 }
 
 // A page gets a session key when it creates or unlocks the vault, and keeps
 // it only in memory (not a cookie: cookies go to every port on 127.0.0.1).
 // Everything that reads or changes entries needs it, so another program that
 // fetches the page (and so its token) still needs the master password.
-func (a *App) newSession() string {
+func (a *App) newSession(r *http.Request) string {
 	a.sessMu.Lock()
 	defer a.sessMu.Unlock()
 	if a.sessions == nil {
-		a.sessions = map[string]bool{}
+		a.sessions = map[string]string{}
 	}
 	k := newToken() + newToken()
-	a.sessions[k] = true
+	p, _ := signedIn(r)
+	a.sessions[k] = p.ID // another person can't go on with it, even if they got hold of the key
 	return k
 }
 
@@ -69,8 +70,9 @@ func (a *App) validSession(r *http.Request) bool {
 	if k == "" {
 		return false
 	}
-	for s := range a.sessions {
-		if subtle.ConstantTimeCompare([]byte(s), []byte(k)) == 1 {
+	p, _ := signedIn(r)
+	for s, who := range a.sessions {
+		if subtle.ConstantTimeCompare([]byte(s), []byte(k)) == 1 && who == p.ID {
 			return true
 		}
 	}
@@ -86,6 +88,9 @@ func (a *App) lock() {
 		a.clip.ClearIfOurs()
 	}
 }
+
+// afar: the door for other computers says so. This PC's clipboard is then somebody else's.
+func afar(r *http.Request) bool { return r.Header.Get("X-Elucetic-Remote") != "" }
 
 func newToken() string {
 	b := make([]byte, 16)
@@ -210,7 +215,7 @@ func (a *App) Server() http.Handler {
 			lockMin = a.v.LockMinutes()
 		}
 		writeJSON(w, 200, map[string]any{"exists": a.v.Exists(), "unlocked": unlocked, "lock_minutes": lockMin,
-			"native_clipboard": a.clip != nil, "clear_seconds": int(clipClear.Seconds()), "version": version, "notice": a.v.TakeNotice()})
+			"native_clipboard": a.clip != nil && !afar(r), "clear_seconds": int(clipClear.Seconds()), "version": version, "notice": a.v.TakeNotice()})
 	})
 	api("/api/create", http.MethodPost, anyone, func(w http.ResponseWriter, r *http.Request) {
 		var req struct{ Password string }
@@ -221,7 +226,7 @@ func (a *App) Server() http.Handler {
 			fail(w, err)
 			return
 		}
-		writeJSON(w, 200, map[string]any{"ok": true, "session": a.newSession()})
+		writeJSON(w, 200, map[string]any{"ok": true, "session": a.newSession(r)})
 	})
 	api("/api/unlock", http.MethodPost, anyone, func(w http.ResponseWriter, r *http.Request) {
 		var req struct{ Password string }
@@ -232,7 +237,7 @@ func (a *App) Server() http.Handler {
 			fail(w, err)
 			return
 		}
-		writeJSON(w, 200, map[string]any{"ok": true, "session": a.newSession()})
+		writeJSON(w, 200, map[string]any{"ok": true, "session": a.newSession(r)})
 	})
 	api("/api/lock", http.MethodPost, anyone, func(w http.ResponseWriter, r *http.Request) {
 		a.lock()
@@ -292,7 +297,7 @@ func (a *App) Server() http.Handler {
 		if !read(w, r, &req) {
 			return
 		}
-		if a.clip == nil {
+		if a.clip == nil || afar(r) {
 			writeJSON(w, 200, map[string]any{"ok": false, "native": false})
 			return
 		}

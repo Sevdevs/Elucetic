@@ -31,7 +31,13 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Elucetic", version=__version__, lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Elucetic", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+_BASE = ("default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; "
+         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+PAGE = _BASE + "; script-src 'self'; connect-src 'self' http://127.0.0.1:8760"
+NOTHING = _BASE  # reports and downloads: no scripts at all
 
 
 def _allowed_hosts() -> set[str]:
@@ -60,6 +66,8 @@ async def local_only_guard(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
+    # What a page may do, should text from evidence ever get into one as code: nothing.
+    response.headers.setdefault("Content-Security-Policy", PAGE if request.url.path == "/" else NOTHING)
     return response
 
 

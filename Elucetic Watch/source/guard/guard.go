@@ -104,6 +104,9 @@ type State struct {
 // changes nothing; one that is gone or old means nobody asks for anything any more.
 func Step(list string, never []string, last *string, put Firewall, now time.Time) (st State, err error) {
 	var l []Entry
+	if x, e := os.Lstat(list); e == nil && !x.Mode().IsRegular() { // the agent may write there, and this part has more rights than the agent
+		return st, errors.New("the list is no ordinary file")
+	}
 	b, err := os.ReadFile(list)
 	switch {
 	case errors.Is(err, os.ErrNotExist):

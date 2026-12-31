@@ -31,7 +31,8 @@ type Store struct {
 	w       *bufio.Writer
 	size    int64
 	next    uint64
-	Skipped int // events not written because the day's file was full
+	Skipped int              // events not written because the day's file was full
+	used    map[string]int64 // what each device wrote today
 	err     error
 }
 
@@ -85,8 +86,17 @@ func (s *Store) files() []string {
 	return out
 }
 
-// Add numbers the event and keeps it. Demo events are never written to disk.
-func (s *Store) Add(e *Event) {
+// room: may this device write more today? Never more than what is left for all the others
+// together. However much one device sends, or a hundred, there is always room for the rest:
+// filling the day's file is not a way to keep something else out of it. The first 8 MB of a
+// device always fit.
+func (s *Store) room(dev string) bool {
+	return s.used[dev] < 8<<20 || s.size <= dayMaxMB<<20 && s.used[dev] <= dayMaxMB<<20-s.size
+}
+
+// Add numbers the event and keeps it. It says no when the event is only in memory, because
+// its device sent too much today. Demo events are never written to disk.
+func (s *Store) Add(e *Event) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e.ID = s.next
@@ -94,26 +104,29 @@ func (s *Store) Add(e *Event) {
 	s.ring = append(s.ring, *e)
 	s.trim()
 	if e.Dev == demoID {
-		return
+		return true
 	}
 	if day := time.Now().Format("2006-01-02"); day != s.day {
 		s.closeFile()
 		f, err := os.OpenFile(filepath.Join(s.dir, "events-"+day+".jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 		if err != nil {
 			s.err = err
-			return
+			return true
 		}
+		s.used = map[string]int64{}
 		st, _ := f.Stat()
 		s.day, s.f, s.w, s.size = day, f, bufio.NewWriterSize(f, 64<<10), st.Size()
 	}
-	if s.size > dayMaxMB<<20 {
+	if !s.room(e.Dev) {
 		s.Skipped++
-		return
+		return false
 	}
 	b, _ := json.Marshal(e)
 	n, err := s.w.Write(append(b, '\n'))
 	s.size += int64(n)
+	s.used[e.Dev] += int64(n)
 	s.err = err
+	return true
 }
 
 func (s *Store) closeFile() {

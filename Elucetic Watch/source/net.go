@@ -139,7 +139,7 @@ func (n *Net) Set(on bool) {
 		fail(fmt.Sprintf("Syslog port %d (TCP)", n.SyslogPort), err)
 	} else {
 		n.open = append(n.open, t)
-		go n.tcp(t)
+		go n.tcp(&fair{Listener: t, each: 10, all: 1000})
 	}
 	a, err := net.Listen("tcp", fmt.Sprintf(":%d", n.AgentPort))
 	for _, p := range otherPorts {
@@ -159,7 +159,7 @@ func (n *Net) Set(on bool) {
 		srv := &http.Server{Handler: n.agents(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute,
 			MaxHeaderBytes: 16 << 10, ErrorLog: log.New(io.Discard, "", 0), TLSConfig: &tls.Config{Certificates: []tls.Certificate{n.cert}, MinVersion: tls.VersionTLS12}}
 		n.open = append(n.open, srv)
-		go srv.ServeTLS(a, "", "")
+		go srv.ServeTLS(&fair{Listener: a, each: 40, all: 4000}, "", "")
 	}
 }
 
@@ -204,7 +204,6 @@ func (n *Net) udp(c net.PacketConn) {
 }
 
 func (n *Net) tcp(l net.Listener) {
-	slots := make(chan bool, 100)
 	for {
 		c, err := l.Accept()
 		if errors.Is(err, net.ErrClosed) {
@@ -215,17 +214,8 @@ func (n *Net) tcp(l net.Listener) {
 			continue
 		}
 		a := host(c.RemoteAddr())
-		select {
-		case slots <- true:
-		default:
-			a = ""
-		}
-		if a == "" || !privateIP(a) {
-			_ = c.Close()
-			continue
-		}
 		go func() {
-			defer func() { _ = c.Close(); <-slots }()
+			defer func() { _ = c.Close() }()
 			r := bufio.NewReaderSize(c, 64<<10)
 			for {
 				_ = c.SetReadDeadline(time.Now().Add(30 * time.Minute))
@@ -287,6 +277,55 @@ func framed(r *bufio.Reader, first byte) bool {
 
 // ---- agents --------------------------------------------------------------------
 
+// fair hands out connections: only to private addresses, and to each no more than its share,
+// so that one computer can't keep all the others out.
+type fair struct {
+	net.Listener
+	each, all int
+	mu        sync.Mutex
+	open      map[string]int
+	total     int
+}
+
+type fairConn struct {
+	net.Conn
+	once sync.Once
+	free func()
+}
+
+func (c *fairConn) Close() error { c.once.Do(c.free); return c.Conn.Close() }
+
+func (l *fair) Accept() (net.Conn, error) {
+	for {
+		c, err := l.Listener.Accept()
+		if err != nil {
+			return nil, err
+		}
+		a := host(c.RemoteAddr())
+		l.mu.Lock()
+		if l.open == nil {
+			l.open = map[string]int{}
+		}
+		if !privateIP(a) || l.open[a] >= l.each || l.total >= l.all {
+			l.mu.Unlock()
+			_ = c.Close()
+			continue
+		}
+		l.open[a]++
+		l.total++
+		l.mu.Unlock()
+		return &fairConn{Conn: c, free: func() {
+			l.mu.Lock()
+			if l.total--; l.open[a] <= 1 {
+				delete(l.open, a)
+			} else {
+				l.open[a]--
+			}
+			l.mu.Unlock()
+		}}, nil
+	}
+}
+
 // slow refuses an address after ten wrong codes or keys in a minute.
 func (n *Net) slow(a string, wrong bool) bool {
 	n.triesMu.Lock()
@@ -299,6 +338,9 @@ func (n *Net) slow(a string, wrong bool) bool {
 	}
 	if wrong {
 		keep = append(keep, time.Now())
+	}
+	if len(n.tries) > 5000 { // made-up addresses must not fill the memory
+		clear(n.tries)
 	}
 	if len(keep) == 0 {
 		delete(n.tries, a)

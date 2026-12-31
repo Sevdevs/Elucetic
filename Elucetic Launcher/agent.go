@@ -38,6 +38,9 @@ type Ops struct {
 	Drives       func() ([]Drive, error)
 	Firewall     func(ports []int, open bool) error // for remote.go; nil: not on Windows
 	FirewallOpen func() bool
+	// FolderOpen and CloseFolder are about other Windows accounts of this PC (folder.go).
+	FolderOpen  func(root string) bool
+	CloseFolder func(root string) error
 	// BackgroundTask has Windows start Elucetic with the PC, or no longer (background.go).
 	BackgroundTask func(on bool) error
 	PrepareUSB     func(d Drive, job CollectJob) (string, error)
@@ -142,6 +145,7 @@ type Agent struct {
 	Token   string
 	ops     Ops
 	bak     backups
+	folder  folderLock
 	// Unattended: nobody is signed in to Windows, so there is no desktop (background.go).
 	Unattended bool
 
@@ -421,7 +425,10 @@ func (ag *Agent) Server() http.Handler {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("X-Frame-Options", "DENY")
-			_, _ = io.WriteString(w, strings.ReplaceAll(string(b), "{{TOKEN}}", ag.Token))
+			nonce := newToken()
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+			w.Header().Set("Referrer-Policy", "no-referrer")
+			_, _ = io.WriteString(w, strings.NewReplacer("{{TOKEN}}", ag.Token, "{{NONCE}}", nonce).Replace(string(b)))
 			return
 		}
 		if !siteFile.MatchString(r.URL.Path) {
@@ -505,6 +512,7 @@ func (ag *Agent) Server() http.Handler {
 	ag.door.routes(api)
 	ag.backupRoutes(api)
 	ag.backgroundRoutes(api)
+	ag.folderRoutes(api)
 	api("/api/stop", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
 		if ag.updating() {
 			writeJSON(w, 409, map[string]any{"ok": false, "error": "an update is being installed; wait for it to finish, then stop Elucetic"})

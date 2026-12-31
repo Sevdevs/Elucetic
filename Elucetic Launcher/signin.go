@@ -41,7 +41,11 @@ func (ag *Agent) person(r *http.Request) (Person, bool) {
 // is locked, not open.
 var everyone = map[string]bool{"/api/state": true, "/api/overview": true, "/api/apps/start": true,
 	"/api/signin/on":        true, // says that it is on already
-	"/api/account/password": true, "/api/account/two/start": true, "/api/account/two/finish": true, "/api/account/two/stop": true}
+	"/api/account/password": true, "/api/account/sure": true, "/api/account/two/start": true, "/api/account/two/finish": true, "/api/account/two/stop": true}
+
+// Who may do what, where backups go and what is put back: for these the password is asked
+// again when it was typed more than a few minutes ago.
+var sureOnly = map[string]bool{"/api/people": true, "/api/people/password": true, "/api/backup/set": true, "/api/backup/code": true, "/api/backup/restore": true, "/api/remote/set": true}
 
 // These belong to Collect.
 var collectOnly = map[string]bool{"/api/drives": true, "/api/collect/local": true, "/api/collect/usb": true}
@@ -64,6 +68,10 @@ func (ag *Agent) allowed(w http.ResponseWriter, r *http.Request) bool {
 	if !everyone[r.URL.Path] && !collectOnly[r.URL.Path] && p.Role != "admin" {
 		ag.Log("bad", "%s was refused: only an administrator can do that (%s)", p.Name, r.URL.Path)
 		writeJSON(w, 422, map[string]any{"ok": false, "error": "only an administrator can do that"})
+		return false
+	}
+	if sureOnly[r.URL.Path] && !ag.acc.Sure(cookieOf(r)) {
+		writeJSON(w, 422, map[string]any{"ok": false, "again": true, "error": "type your password again"})
 		return false
 	}
 	if collectOnly[r.URL.Path] && !ag.mayOpen(p, "collect") {
@@ -170,7 +178,7 @@ func (ag *Agent) signinRoutes(mux *http.ServeMux, api func(path, method string, 
 			writeJSON(w, 200, map[string]any{"ok": false, "error": "the list of people (people.json) is damaged or gone. Put a backup of it back"})
 			return
 		}
-		c, p, err := ag.acc.SignIn(readTeam(ag.teamDir()), q.Name, q.Password, q.Code, q.Fresh)
+		c, p, err := ag.acc.SignInFrom(readTeam(ag.teamDir()), strings.TrimPrefix(cameFrom(r), " from "), q.Name, q.Password, q.Code, q.Fresh)
 		switch {
 		case errors.Is(err, errNeed2):
 			writeJSON(w, 200, map[string]any{"ok": false, "need": "code"})
@@ -281,6 +289,12 @@ func (ag *Agent) signinRoutes(mux *http.ServeMux, api func(path, method string, 
 			return
 		}
 		ag.Log("ok", "%s changed their password", p.Name)
+		writeJSON(w, 200, map[string]any{"ok": true})
+	})
+	me("/api/account/sure", func(w http.ResponseWriter, r *http.Request, p Person, q map[string]string) {
+		if fail(w, ag.acc.MakeSure(p, q["password"], cookieOf(r))) {
+			return
+		}
 		writeJSON(w, 200, map[string]any{"ok": true})
 	})
 	me("/api/account/two/start", func(w http.ResponseWriter, r *http.Request, p Person, q map[string]string) {

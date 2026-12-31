@@ -37,6 +37,11 @@ func (a *App) kqlRoutes(api func(string, string, func(*http.Request, map[string]
 		if m, err := strconv.Atoi(q["rows"]); err == nil && m > 0 {
 			most = min(m, 10000)
 		}
+		done, err := h.askFor(r.Context(), a.team(r).me().ID)
+		if err != nil {
+			return nil, err
+		}
+		defer done()
 		res, err := h.query(r.Context(), q["q"], hours(n, 24*3650), most)
 		var bad *kql.Error
 		if errors.As(err, &bad) {

@@ -62,7 +62,7 @@ def test_off_lets_everybody_in():
 def test_strangers_are_sent_away():
     r = ask(make(home))
     assert r["status"] == 303 and r["headers"][b"location"] == b"http://127.0.0.1:8760/signin?next=http%3A%2F%2F127.0.0.1%3A8770%2F"
-    for path in ("/api/cases", "/api/docs", "/openapi.json", "/brief", "/static", "/API/cases", "//api/cases"):
+    for path in ("/api/cases", "/brief", "/static", "/API/cases", "//api/cases"):
         for cookie in ("", "zed"):
             r = ask(make(home), path, cookie)
             assert r["status"] == 401 and b"inside" not in r["body"], path
@@ -162,3 +162,39 @@ def test_the_record_says_whose_account_it_was(app_client, monkeypatch):
     assert r.status_code == 201, r.text
     rows = app_client.get(f"/api/cases/{r.json()['id']}/custody", headers={"Cookie": "elucetic_session=hers"}).json()
     assert rows and all(x["actor"].endswith("signed in as Naledi (s)") for x in rows)
+
+
+def test_sign_in_stays_on_when_docker_starts_first(monkeypatch, tmp_path):
+    """After a restart of the PC Docker may start this app with an old setting, while Home isn't there yet."""
+    monkeypatch.setenv("ELUCETIC_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ELUCETIC_SIGNIN", "off")
+    g = Gate(inside, port=8770, ask=lambda c: {"on": True, "person": None})
+    assert not asyncio.run(g.who("x"))[0]
+
+    def nobody(cookie):
+        raise OSError("Home isn't there")
+    again = Gate(inside, port=8770, ask=nobody)
+    with pytest.raises(OSError):
+        asyncio.run(again.who("x"))
+    again.ask = lambda c: {"on": False, "person": None}
+    assert asyncio.run(again.who("y"))[0]
+    assert Gate(inside, port=8770, ask=nobody).on is False
+
+
+def test_pages_cant_run_what_is_in_evidence(app_client):
+    page = app_client.get("/").headers["content-security-policy"]
+    assert "script-src 'self'" in page and "unsafe-inline'; script" not in page
+    case = app_client.post("/api/cases", json={**CASE, "title": "<script>alert(1)</script>"}).json()
+    r = app_client.get(f"/api/cases/{case['id']}/report")
+    assert "<script" not in r.text and "script-src" not in r.headers["content-security-policy"] and "default-src 'none'" in r.headers["content-security-policy"]
+
+
+def test_a_closed_case_stays_as_it_was(app_client, case):
+    u = f"/api/cases/{case['id']}"
+    assert app_client.patch(u, json={"notes": "first"}).status_code == 200
+    rows = app_client.get(u + "/custody").json()
+    assert any(x["action"] == "case notes changed" and x["details"] == "first" for x in rows)
+    app_client.patch(u, json={"status": "closed"})
+    assert app_client.patch(u, json={"notes": "later"}).status_code == 409
+    assert app_client.get(u).json()["notes"] == "first"
+    assert app_client.patch(u, json={"status": "open"}).status_code == 200

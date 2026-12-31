@@ -341,7 +341,7 @@ func (d *Door) authority() (*x509.Certificate, *ecdsa.PrivateKey, error) {
 
 // Only on the PC itself: what touches that PC, or this door. By app and start of the path.
 var hereOnly = map[string][]string{
-	"home":  {"/api/session", "/api/remote", "/api/signin/on", "/api/signin/off", "/api/stop", "/api/update/", "/api/apps/start", "/api/collect/", "/api/drives", "/api/open", "/api/backup", "/api/background"},
+	"home":  {"/api/session", "/api/remote", "/api/signin/on", "/api/signin/off", "/api/stop", "/api/update/", "/api/apps/start", "/api/collect/", "/api/drives", "/api/open", "/api/backup", "/api/background", "/api/folder"},
 	"watch": {"/api/local/", "/api/notify"},
 }
 
@@ -389,6 +389,7 @@ func (d *Door) handler(app string) http.Handler {
 			for _, h := range []string{"X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Forwarded", "X-Real-Ip", "Accept-Encoding"} {
 				o.Header.Del(h)
 			}
+			o.Header.Set("X-Elucetic-Remote", "yes") // somebody at another computer: they have another clipboard, for one
 			if app == "home" {
 				o.Header.Set(fromHeader, addressOf(pr.In.RemoteAddr))
 			}

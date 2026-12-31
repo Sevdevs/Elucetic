@@ -166,7 +166,9 @@ type Hub struct {
 	cloudBad    string
 	who         map[string]map[string]whoDid // by device and path: who changed a file just now
 	folderNotes map[string]string            // what keeps a folder from being watched
-	asking      chan struct{}                // searches that run now
+	asking      chan struct{}                // searches of people that run now
+	checking    chan struct{}                // and those of rules: people can't keep them waiting
+	asker       map[string]chan struct{}     // and how many each person has
 	notes       []note
 	told        time.Time
 	show        func(title, text, link string)
@@ -187,7 +189,7 @@ func OpenHub(dir string) (*Hub, error) {
 		return nil, err
 	}
 	h := &Hub{dir: dir, store: st, det: NewDetector(), devs: map[string]*Device{}, pending: map[string]*Pending{},
-		invites: map[string]*invite{}, started: time.Now(), set: Settings{Days: 30, MaxMB: 5000, Notify: sevHigh}, asking: make(chan struct{}, 2)}
+		invites: map[string]*invite{}, started: time.Now(), set: Settings{Days: 30, MaxMB: 5000, Notify: sevHigh}, asking: make(chan struct{}, 4), checking: make(chan struct{}, 1), asker: map[string]chan struct{}{}}
 	b, err := os.ReadFile(filepath.Join(dir, "watch.json"))
 	if err == nil {
 		s := saved{Set: h.set}
@@ -314,7 +316,11 @@ func (h *Hub) Ingest(dev string, evs []Event) {
 		} else if len(hits) == 0 && e.known == nil && h.ownCode(e) {
 			continue
 		}
-		h.store.Add(e)
+		if !h.store.Add(e) {
+			if r := ruleByID("flood"); !h.set.RulesOff[r.ID] && e.Src != "Watch" {
+				h.raise(r, &Hit{Key: "flood", Title: d.Name + " sends so much that not all of it is kept"}, e)
+			}
+		}
 		d.Count++
 		worst := 0
 		for _, x := range hits {
@@ -340,6 +346,39 @@ func (h *Hub) muted(rule, dev, key string) bool {
 }
 
 // raise opens an alert, or adds to the open one about the same thing.
+const (
+	mostAlerts = 5000
+	mostAlike  = 200 // open alerts of one rule on one device
+)
+
+// forgetOne makes room: the oldest closed alert goes first, then the least serious open
+// one of the device that has the most. So a flood only ever pushes out itself.
+func (h *Hub) forgetOne() {
+	gone, per := -1, map[string]int{}
+	for i, x := range h.alerts {
+		if x.Status == "closed" {
+			gone = i
+			break
+		}
+		per[x.Dev]++
+	}
+	if gone < 0 {
+		most := h.alerts[0].Dev
+		for d, n := range per {
+			if n > per[most] {
+				most = d
+			}
+		}
+		for i, x := range h.alerts {
+			if x.Dev == most && (gone < 0 || x.Sev < h.alerts[gone].Sev) {
+				gone = i
+			}
+		}
+	}
+	h.alerts = append(h.alerts[:gone:gone], h.alerts[gone+1:]...)
+	h.open = nil
+}
+
 func (h *Hub) raise(r *Rule, hit *Hit, e *Event) {
 	if h.muted(r.ID, e.Dev, hit.Key) {
 		return
@@ -373,6 +412,26 @@ func (h *Hub) raise(r *Rule, hit *Hit, e *Event) {
 		}
 		return
 	}
+	// Thousands of alerts of one kind from one device would push real ones off the list.
+	n, last := 0, (*Alert)(nil)
+	for _, x := range h.alerts {
+		if x.Status == "open" && x.Rule == r.ID && x.Dev == e.Dev {
+			n, last = n+1, x
+		}
+	}
+	if n >= mostAlike {
+		if last.Count++; last.Count == 2 || last.Key != "many" {
+			last.Key, last.Title = "many", clean(last.Title, 160)+", and many more like it"
+			h.open = nil
+		}
+		if e.T.After(last.Last) {
+			last.Last = e.T
+		}
+		if last.Events = append(last.Events, *e); len(last.Events) > 25 {
+			last.Events = append(last.Events[:10:10], last.Events[11:]...)
+		}
+		return
+	}
 	a := &Alert{ID: newID(), Rule: r.ID, Dev: e.Dev, Key: hit.Key, Title: clean(hit.Title, 200), Sev: sev, Count: 1, First: e.T, Last: e.T, Status: "open"}
 	// The failures that led up to a login belong in its alert.
 	spread := r.ID == "many-from" // from everywhere, at one account
@@ -393,17 +452,8 @@ func (h *Hub) raise(r *Rule, hit *Hit, e *Event) {
 	h.alerts = append(h.alerts, a)
 	h.open[key] = a
 	h.after(a)
-	if len(h.alerts) > 5000 { // forget the oldest closed ones first
-		for i, x := range h.alerts {
-			if x.Status == "closed" || i == len(h.alerts)-1 {
-				if i == len(h.alerts)-1 {
-					i = 0
-				}
-				h.alerts = append(h.alerts[:i:i], h.alerts[i+1:]...)
-				h.open = nil
-				break
-			}
-		}
+	if len(h.alerts) > mostAlerts {
+		h.forgetOne()
 	}
 }
 
@@ -432,8 +482,14 @@ func (h *Hub) Syslog(addr, raw string) {
 		}
 		p := h.pending[addr]
 		if p == nil {
-			if len(h.pending) >= 100 {
-				return
+			if len(h.pending) >= 100 { // made-up senders mustn't keep a real one out: the one that was quiet longest goes
+				var old *Pending
+				for _, x := range h.pending {
+					if old == nil || x.Last.Before(old.Last) {
+						old = x
+					}
+				}
+				delete(h.pending, old.IP)
 			}
 			p = &Pending{IP: addr, First: time.Now()}
 			h.pending[addr] = p

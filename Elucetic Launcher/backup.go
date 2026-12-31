@@ -7,7 +7,12 @@ package main
 // half comes from the recovery code, and that code is shown once and kept nowhere. Whoever
 // gets hold of the folder, or of this PC, doesn't get what is in older backups.
 //
-// A backup is a line that names it, a line of JSON (its header), and then a tar.gz in
+// Anybody can encrypt for a key, so that alone doesn't show who made a backup: somebody who
+// can write in the folder could put one there with an account of their own in it. So the
+// header is signed as well, with a key that only this PC and the recovery code have. What
+// follows the header can only be sealed by whoever made that header.
+//
+// A backup is a line that names it, a line of JSON (its header), a line with its signature, and then a tar.gz in
 // pieces of 64 KB, each sealed with AES-256-GCM. The number of the piece and whether it is
 // the last one are part of the seal, so nothing can be left out, moved or cut off.
 
@@ -19,9 +24,11 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
+	"crypto/ed25519"
 	"crypto/hkdf"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -40,7 +47,7 @@ import (
 )
 
 const (
-	backupBegin = "ELUCETIC BACKUP 1\n"
+	backupBegin = "ELUCETIC BACKUP 2\n"
 	piece       = 64 << 10
 	backupKeep  = 14
 	backupEvery = 24 * time.Hour
@@ -83,8 +90,12 @@ func newRecoveryCode() string {
 	return s.String()
 }
 
+func plainCode(code string) string {
+	return strings.NewReplacer("-", "", " ", "", "O", "0", "I", "1", "L", "1").Replace(strings.ToUpper(strings.TrimSpace(code)))
+}
+
 func keyFromCode(code string) (*ecdh.PrivateKey, error) {
-	code = strings.NewReplacer("-", "", " ", "", "O", "0", "I", "1", "L", "1").Replace(strings.ToUpper(strings.TrimSpace(code)))
+	code = plainCode(code)
 	if len(code) != 25 || strings.Trim(code, codeLetters) != "" {
 		return nil, errors.New("that isn't a recovery code: it has five groups of five letters and numbers")
 	}
@@ -93,6 +104,18 @@ func keyFromCode(code string) (*ecdh.PrivateKey, error) {
 		return nil, err
 	}
 	return ecdh.X25519().NewPrivateKey(b)
+}
+
+// signFromCode is the other thing the code gives: the key that signs backups. This PC keeps it.
+func signFromCode(code string) (ed25519.PrivateKey, error) {
+	if _, err := keyFromCode(code); err != nil {
+		return nil, err
+	}
+	b, err := hkdf.Key(sha256.New, []byte(plainCode(code)), nil, "Elucetic backup signature 1", ed25519.SeedSize)
+	if err != nil {
+		return nil, err
+	}
+	return ed25519.NewKeyFromSeed(b), nil
 }
 
 type backupHeader struct {
@@ -185,9 +208,13 @@ func (o *openReader) Read(p []byte) (int, error) {
 	return n, nil
 }
 
-// newBackup writes the beginning of a backup for that public key. What is written to the
+// newBackup writes the beginning of a backup for those keys (newCode). What is written to the
 // result is encrypted; closing it matters.
-func newBackup(w io.Writer, pub []byte, version, notes string) (io.WriteCloser, error) {
+func newBackup(w io.Writer, keys []byte, version, notes string) (io.WriteCloser, error) {
+	if len(keys) != 32+ed25519.SeedSize {
+		return nil, errors.New("the key for backups is damaged: make a new recovery code")
+	}
+	pub, sign := keys[:32], ed25519.NewKeyFromSeed(keys[32:])
 	to, err := ecdh.X25519().NewPublicKey(pub)
 	if err != nil {
 		return nil, errors.New("the key for backups is damaged: make a new recovery code")
@@ -205,7 +232,7 @@ func newBackup(w io.Writer, pub []byte, version, notes string) (io.WriteCloser, 
 	if err != nil {
 		return nil, err
 	}
-	if _, err := io.WriteString(w, backupBegin+string(h)+"\n"); err != nil {
+	if _, err := io.WriteString(w, backupBegin+string(h)+"\n"+base64.StdEncoding.EncodeToString(ed25519.Sign(sign, append([]byte(backupBegin), h...)))+"\n"); err != nil {
 		return nil, err
 	}
 	return &sealWriter{w: w, a: a}, nil
@@ -236,6 +263,15 @@ func openBackup(r io.Reader, code string) (io.Reader, backupHeader, error) {
 	}
 	if !bytes.Equal(key.PublicKey().Bytes(), h.For) {
 		return nil, h, errors.New("this isn't the recovery code of this backup")
+	}
+	sign, err := signFromCode(code)
+	if err != nil {
+		return nil, h, err
+	}
+	line, err := br.ReadSlice('\n')
+	sig, e := base64.StdEncoding.DecodeString(strings.TrimSpace(string(line)))
+	if err != nil || e != nil || !ed25519.Verify(sign.Public().(ed25519.PublicKey), append([]byte(backupBegin), raw...), sig) {
+		return nil, h, errors.New("this backup wasn't made by your Elucetic, or it is damaged. Don't put it back")
 	}
 	with, err := ecdh.X25519().NewPublicKey(h.With)
 	if err != nil {
@@ -821,11 +857,17 @@ func (ag *Agent) backupRoutes(api func(path, method string, fn func(w http.Respo
 	})
 }
 
-func newCode() (code string, pub []byte, err error) {
+// newCode gives a new recovery code, and what this PC keeps of it: the key to encrypt for and
+// the key to sign with. Neither opens a backup.
+func newCode() (code string, keys []byte, err error) {
 	code = newRecoveryCode()
 	k, err := keyFromCode(code)
 	if err != nil {
 		return "", nil, err
 	}
-	return code, k.PublicKey().Bytes(), nil
+	s, err := signFromCode(code)
+	if err != nil {
+		return "", nil, err
+	}
+	return code, append(k.PublicKey().Bytes(), s.Seed()...), nil
 }

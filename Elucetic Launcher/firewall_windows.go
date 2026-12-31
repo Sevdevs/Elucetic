@@ -25,7 +25,7 @@ func setFirewall(ports []int, open bool) error {
 		return errors.New("Elucetic's folder has an odd name")
 	}
 	c := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command",
-		"$ErrorActionPreference = 'Stop'; $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-Command','"+
+		"$ErrorActionPreference = 'Stop'; $p = Start-Process (Join-Path $PSHOME 'powershell.exe') -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-Command','"+
 			strings.ReplaceAll(firewallScript(exe, ports, open), "'", "''")+"'; exit $p.ExitCode")
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	if out, err := c.CombinedOutput(); err != nil {

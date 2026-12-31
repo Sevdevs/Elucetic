@@ -54,7 +54,8 @@ type account struct {
 type session struct {
 	person     string
 	made, seen time.Time
-	totp       string // a second step being set up
+	totp       string    // a second step being set up
+	sure       time.Time // when they last typed their password
 }
 
 type tries struct {
@@ -286,10 +287,17 @@ func (a *Accounts) missed(key string) {
 // SignIn gives a new cookie. errNeed2 and errNeedNew mean the password was right
 // and one more thing is needed; the page then sends everything again.
 func (a *Accounts) SignIn(team Team, name, pw, code, fresh string) (cookie string, who Person, err error) {
-	key := strings.ToLower(strings.TrimSpace(name))
-	if len(key) > 200 || len(pw) > 1000 {
+	return a.SignInFrom(team, "", name, pw, code, fresh)
+}
+
+// SignInFrom counts wrong tries for a name and where they come from, together: somebody on
+// another computer who keeps guessing can't lock out the person at this PC.
+func (a *Accounts) SignInFrom(team Team, from, name, pw, code, fresh string) (cookie string, who Person, err error) {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if len(name) > 200 || len(pw) > 1000 {
 		return "", who, errWrong
 	}
+	key := name + "\n" + from
 	a.mu.Lock()
 	if a.broken {
 		a.mu.Unlock()
@@ -306,7 +314,7 @@ func (a *Accounts) SignIn(team Team, name, pw, code, fresh string) (cookie strin
 	}
 	a.missed(key) // counted before checking, so that many tries at once don't slip through
 	for _, p := range team.People {
-		if strings.ToLower(p.Name) == key {
+		if strings.ToLower(p.Name) == name {
 			who = p
 		}
 	}
@@ -373,7 +381,7 @@ func (a *Accounts) open(person string) string {
 		}
 	}
 	c := base64.RawURLEncoding.EncodeToString(random(32))
-	a.sessions[hashCookie(c)] = &session{person: person, made: a.now(), seen: a.now()}
+	a.sessions[hashCookie(c)] = &session{person: person, made: a.now(), seen: a.now(), sure: a.now()}
 	return c
 }
 
@@ -458,6 +466,29 @@ func (a *Accounts) confirm(p Person, pw string) error {
 	a.mu.Lock()
 	delete(a.tries, key)
 	a.mu.Unlock()
+	return nil
+}
+
+const sureFor = 5 * time.Minute
+
+// Sure: did this person type their password a moment ago? A page that somebody left open
+// isn't enough for what can't be undone.
+func (a *Accounts) Sure(cookie string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	s := a.sessions[hashCookie(cookie)]
+	return s != nil && a.now().Sub(s.sure) < sureFor
+}
+
+func (a *Accounts) MakeSure(p Person, pw, cookie string) error {
+	if err := a.confirm(p, pw); err != nil {
+		return err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if s := a.sessions[hashCookie(cookie)]; s != nil && s.person == p.ID {
+		s.sure = a.now()
+	}
 	return nil
 }
 

@@ -12,6 +12,11 @@ x-app: &app
   image: elucetic-v3-forensics:local
   restart: unless-stopped
   logging: *logging
+  # These programs read files that attackers made. Should one of them be tricked, it has no
+  # special rights in its container and can't get any.
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  pids_limit: 2000
   environment:
     ELUCETIC_DATABASE_URL: postgresql+psycopg://${ELUCETIC_DB_NAME:-elucetic}:${ELUCETIC_DB_PASSWORD:-elucetic}@postgres:5432/${ELUCETIC_DB_NAME:-elucetic}
     ELUCETIC_REDIS_URL: redis://redis:6379/0

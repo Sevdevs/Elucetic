@@ -195,6 +195,13 @@ def get_case(case_id: int, s: Session = Depends(get_session)):
             "findings": {t: tiers.get(t, 0) for t in ("P1", "P2", "P3", "P4")}}
 
 
+def _open_case(c: Case) -> Case:
+    """A closed case stays as it was closed. Opening it again is written down."""
+    if c.status != "open":
+        raise HTTPException(409, "this case is closed; reopen it to change it")
+    return c
+
+
 @router.patch("/cases/{case_id}")
 def patch_case(case_id: int, body: CasePatch, s: Session = Depends(get_session)):
     c = _get_case(s, case_id)
@@ -206,8 +213,10 @@ def patch_case(case_id: int, body: CasePatch, s: Session = Depends(get_session))
             c.closed_at = utcnow() if body.status == "closed" else None
             audit.record(s, f"case {'closed' if body.status == 'closed' else 'reopened'}", case_id=c.id,
                          entity="case", entity_id=str(c.id), details=c.number)
-    if body.notes is not None:
+    if body.notes is not None and body.notes != c.notes:
+        _open_case(c)
         c.notes = body.notes
+        audit.record(s, "case notes changed", case_id=c.id, entity="case", entity_id=str(c.id), details=body.notes[:3900])
     s.commit()
     integrity.seal_pending()
     return case_out(c)
@@ -432,6 +441,7 @@ def set_key(evidence_id: str, body: KeyIn, s: Session = Depends(get_session)):
     item = s.get(EvidenceItem, evidence_id)
     if item is None:
         raise HTTPException(404, "No such evidence")
+    _open_case(_get_case(s, item.case_id))
     try:
         fp = keys.save(item.id, body.kind, body.value)
     except keys.KeyProblem as exc:
@@ -448,6 +458,7 @@ def remove_key(evidence_id: str, s: Session = Depends(get_session)):
     item = s.get(EvidenceItem, evidence_id)
     if item is None:
         raise HTTPException(404, "No such evidence")
+    _open_case(_get_case(s, item.case_id))
     old = keys.info(item.id)
     if keys.remove(item.id):
         audit.record(s, "decryption key removed", case_id=item.case_id, entity="evidence", entity_id=item.id,
@@ -460,6 +471,7 @@ def remove_key(evidence_id: str, s: Session = Depends(get_session)):
 @router.post("/evidence/{evidence_id}/analyse", status_code=202)
 def analyse_evidence(evidence_id: str, s: Session = Depends(get_session)):
     e = _get_evidence(s, evidence_id)
+    _open_case(_get_case(s, e.case_id))
     if e.status != "ready":
         raise HTTPException(409, "evidence must be verified before it can be analysed")
     if not analysable(e.kind):
@@ -542,6 +554,7 @@ def review_finding(finding_id: int, body: FindingReview, s: Session = Depends(ge
     f = s.get(Finding, finding_id)
     if f is None:
         raise HTTPException(404, "finding not found")
+    _open_case(_get_case(s, f.case_id))
     if body.review_status not in ("open", "confirmed", "benign", "false_positive"):
         raise HTTPException(422, "review status must be open, confirmed, benign or false_positive")
     f.review_status, f.review_notes = body.review_status, body.review_notes

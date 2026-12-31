@@ -559,8 +559,8 @@ function tabEvidence() {
         <button class="btn btn-sm" data-custody="${esc(e.id)}">Custody</button>
         ${e.status === "failed" && c.status === "open" ? `<button class="btn btn-sm" data-retry="${esc(e.id)}">Try again</button>` : ""}
         ${e.status === "ready" ? `<button class="btn btn-sm" data-verify="${esc(e.id)}">${ICON.check}Re-verify</button>` : ""}
-        ${e.status === "ready" && ["disk", "triage"].includes(e.kind) && (e.key || (e.meta.encryption && e.meta.encryption.was_locked)) ? `<button class="btn btn-sm" data-key="${esc(e.id)}">${e.key ? "Change key" : "Add key"}</button>` : ""}
-        ${e.status === "ready" && ANALYSABLE.includes(e.kind) && !jobs.length ? `<button class="btn btn-sm" data-analyse="${esc(e.id)}">${ICON.play}${mem || logs || sys || fr || emp ? "Re-analyse" : "Analyse"}</button>` : ""}
+        ${c.status === "open" && e.status === "ready" && ["disk", "triage"].includes(e.kind) && (e.key || (e.meta.encryption && e.meta.encryption.was_locked)) ? `<button class="btn btn-sm" data-key="${esc(e.id)}">${e.key ? "Change key" : "Add key"}</button>` : ""}
+        ${c.status === "open" && e.status === "ready" && ANALYSABLE.includes(e.kind) && !jobs.length ? `<button class="btn btn-sm" data-analyse="${esc(e.id)}">${ICON.play}${mem || logs || sys || fr || emp ? "Re-analyse" : "Analyse"}</button>` : ""}
       </div></div>`;
   }).join("")}</div>`
     : `<div class="card">${emptyState("inbox", "No evidence yet", "Use Collect in Elucetic Home, or put acquired evidence in the <b>evidence-inbox</b> folder next to Elucetic, then add it here.", c.status === "open" ? `<button class="btn btn-primary" data-addevidence>${ICON.plus}Add evidence</button>` : "")}</div>`);
@@ -653,10 +653,11 @@ async function openFinding(id) {
       ${examples.length ? `<div class="section-title">Example event${examples.length > 1 ? "s" : ""}</div>${examples.map(x => `<dl class="kv evidence" style="display:grid;font-family:var(--font);margin-bottom:8px">${Object.entries(x).filter(([, v]) => v !== "" && v !== "-" && v != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono" style="white-space:pre-wrap">${esc(typeof v === "object" ? JSON.stringify(v) : v)}</dd>`).join("")}</dl>`).join("")}` : ""}
       ${f.rule.startsWith("injected") && f.pid != null ? `<div class="section-title">Injected memory</div><div id="injBox"><div class="skeleton"></div></div>` : ""}
       <div class="section-title">Review</div>
+      ${state.c.status === "open" ? `
       <div class="field"><select class="input" id="revStatus">${Object.entries(REVIEW).map(([k, v]) => `<option value="${k}" ${f.review_status === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       <div class="field"><textarea class="input" id="revNotes" placeholder="Your reasoning, e.g. why this is benign, or what confirmed it">${esc(f.review_notes)}</textarea></div>
       <button class="btn btn-primary" data-savereview="${f.id}">Save review</button>
-      <div class="hint" style="margin-top:8px">Every review decision is sealed into the case's chain of custody.</div>
+      <div class="hint" style="margin-top:8px">Every review decision is sealed into the case's chain of custody.</div>` : `<p>${esc(REVIEW[f.review_status] || f.review_status)}</p>${f.review_notes ? `<p style="white-space:pre-wrap">${esc(f.review_notes)}</p>` : ""}<div class="hint">This case is closed. Reopen it to change a review.</div>`}
     </div>`);
   if ($("#injBox")) {
     const inj = (await api(`/cases/${state.caseId}/injections?pid=${f.pid}`)).filter(j => j.evidence_id === f.evidence_id);

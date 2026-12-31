@@ -24,7 +24,7 @@ import (
 func powershell(timeout time.Duration, script string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+	cmd := exec.CommandContext(ctx, systemTool("powershell.exe"), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
 		"-Command", script)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	out, err := cmd.CombinedOutput()
@@ -202,10 +202,10 @@ func exportLocked(rel, tmp string) (string, error) {
 	switch {
 	case strings.HasSuffix(lower, ".evtx"):
 		channel := strings.ReplaceAll(strings.TrimSuffix(filepath.Base(rel), filepath.Ext(rel)), "%4", "/")
-		cmd = exec.Command("wevtutil.exe", "epl", channel, dest+".evtx")
+		cmd = exec.Command(systemTool("wevtutil.exe"), "epl", channel, dest+".evtx")
 		dest += ".evtx"
 	case hiveKey[lower] != "":
-		cmd = exec.Command("reg.exe", "save", hiveKey[lower], dest, "/y")
+		cmd = exec.Command(systemTool("reg.exe"), "save", hiveKey[lower], dest, "/y")
 	default:
 		return "", errors.New("no live export method for this file")
 	}

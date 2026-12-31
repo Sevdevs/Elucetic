@@ -563,6 +563,8 @@ func runAgent(root string, home App, modules []App, problems []string) {
 			return restartApp(ag, a)
 		},
 		BackgroundTask: setBackgroundTask,
+		FolderOpen:     folderOpen,
+		CloseFolder:    closeFolder,
 		Busy:           func() []string { return busyWork(modules) },
 		CheckUpdate:    func(ctx context.Context) (*Available, error) { return updater.Latest(ctx) },
 		InstallUpdate: func(ag *Agent, a *Available) error {
@@ -585,6 +587,7 @@ func runAgent(root string, home App, modules []App, problems []string) {
 	go func() { _ = srv.Serve(l) }()
 	ag.door.Refresh()
 	go ag.Watch(2 * time.Second)
+	go ag.lookAtFolder()
 	switch {
 	case backErr != nil:
 		bad("The backup could not be put back completely: %v. It goes on the next time Elucetic starts", backErr)

@@ -70,6 +70,7 @@ dedicated manager (Bitwarden, KeePassXC) does more.
   a cookie: cookies are shared by every port on 127.0.0.1). Another program
   that fetches the page gets its token but still needs the master password,
   and reloading the page asks for it again. Locking forgets every session.
+  A session belongs to the person who unlocked, and somebody on another computer can't put a secret on this PC's clipboard.
 - Lists never include secrets or anything derived from them; a secret is sent
   only when revealed or copied. Breach results are tied to the secret checked
   with an HMAC under a random key stored inside the vault.
@@ -90,9 +91,9 @@ The code is in `source/`. Run these there:
 
 From any OS, Go 1.27 standard library only:
 
-    python3 ../../Elucetic\ Launcher/make_resources.py 1.4.14 --product "Elucetic Vault" --filename EluceticVault.exe --description "Elucetic Vault: encrypted secrets" --out .
+    python3 ../../Elucetic\ Launcher/make_resources.py 1.4.15 --product "Elucetic Vault" --filename EluceticVault.exe --description "Elucetic Vault: encrypted secrets" --out .
     go test ./
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=1.4.14" -o ../EluceticVault.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=1.4.15" -o ../EluceticVault.exe .
 
 `go run .` on Linux or macOS serves the same page (copying uses the browser).
 

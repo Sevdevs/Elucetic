@@ -74,7 +74,7 @@ func TestEveryCallNeedsAnAdministrator(t *testing.T) {
 			t.Error("a stranger may", c)
 		}
 	}
-	if len(everyone) != 8 {
+	if len(everyone) != 9 {
 		t.Error("somebody added a call for everyone: is it safe for a junior? Then change this number")
 	}
 	// A list that can't be read must not turn number "me" into the administrator again.
