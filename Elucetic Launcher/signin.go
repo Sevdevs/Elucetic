@@ -30,13 +30,18 @@ func (ag *Agent) person(r *http.Request) (Person, bool) {
 		}
 		return Person{}, false
 	}
+	if !teamOK(ag.teamDir()) { // never fall back to a list with only an administrator
+		return Person{}, false
+	}
 	return ag.acc.Who(t, cookieOf(r), false)
 }
 
-// adminOnly are the calls that, once sign-in is on, take an administrator.
-var adminOnly = map[string]bool{"/api/backup": true, "/api/backup/set": true, "/api/backup/code": true, "/api/backup/now": true, "/api/backup/check": true, "/api/backup/restore": true, "/api/backup/leave": true, "/api/background": true, "/api/background/set": true,
-	"/api/people": true, "/api/people/password": true, "/api/signin/off": true,
-	"/api/update/check": true, "/api/update/later": true, "/api/update/skip": true, "/api/update/settings": true, "/api/update/install": true, "/api/update/restore": true, "/api/update/dismiss": true, "/api/stop": true, "/api/remote": true, "/api/remote/set": true, "/api/remote/firewall": true}
+// everyone are the calls that anybody who is signed in may make; each looks itself at what
+// it gives to whom. Every other call takes an administrator, so one that is forgotten here
+// is locked, not open.
+var everyone = map[string]bool{"/api/state": true, "/api/overview": true, "/api/apps/start": true,
+	"/api/signin/on":        true, // says that it is on already
+	"/api/account/password": true, "/api/account/two/start": true, "/api/account/two/finish": true, "/api/account/two/stop": true}
 
 // These belong to Collect.
 var collectOnly = map[string]bool{"/api/drives": true, "/api/collect/local": true, "/api/collect/usb": true}
@@ -56,7 +61,7 @@ func (ag *Agent) allowed(w http.ResponseWriter, r *http.Request) bool {
 		writeJSON(w, http.StatusUnauthorized, map[string]any{"ok": false, "error": "sign in first"})
 		return false
 	}
-	if adminOnly[r.URL.Path] && p.Role != "admin" {
+	if !everyone[r.URL.Path] && !collectOnly[r.URL.Path] && p.Role != "admin" {
 		ag.Log("bad", "%s was refused: only an administrator can do that (%s)", p.Name, r.URL.Path)
 		writeJSON(w, 422, map[string]any{"ok": false, "error": "only an administrator can do that"})
 		return false
@@ -161,6 +166,10 @@ func (ag *Agent) signinRoutes(mux *http.ServeMux, api func(path, method string, 
 			writeJSON(w, 200, map[string]any{"ok": true, "next": ag.next(q.Next)})
 			return
 		}
+		if !teamOK(ag.teamDir()) {
+			writeJSON(w, 200, map[string]any{"ok": false, "error": "the list of people (people.json) is damaged or gone. Put a backup of it back"})
+			return
+		}
 		c, p, err := ag.acc.SignIn(readTeam(ag.teamDir()), q.Name, q.Password, q.Code, q.Fresh)
 		switch {
 		case errors.Is(err, errNeed2):
@@ -229,6 +238,11 @@ func (ag *Agent) signinRoutes(mux *http.ServeMux, api func(path, method string, 
 		p, err := ag.nameFor(p, q.Name, q.Password)
 		if fail(w, err) {
 			return
+		}
+		if !teamOK(ag.teamDir()) && !ag.acc.On() { // from now on the list must be there
+			if fail(w, saveTeam(ag.teamDir(), readTeam(ag.teamDir()))) {
+				return
+			}
 		}
 		c, err := ag.acc.TurnOn(p, q.Password)
 		if fail(w, err) {

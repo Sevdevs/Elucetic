@@ -489,7 +489,7 @@ func (d *Door) handler(app string) http.Handler {
 		}
 		// The apps check this themselves as well. Here it keeps a stranger from talking to them at all.
 		if open := clean == "/" || clean == "/favicon.ico" || strings.HasPrefix(clean, "/shell/") || strings.HasPrefix(clean, "/static/"); app != "home" && !open {
-			if _, ok := d.ag.person(r); !ok {
+			if p, ok := d.ag.person(r); !ok || !d.ag.mayOpen(p, app) && strings.HasPrefix(clean, "/healthz") {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(map[bool]int{true: http.StatusUnauthorized, false: http.StatusForbidden}[app == "forensics" || app == "offense"]) // what each app's page expects
 				_, _ = io.WriteString(w, `{"ok":false,"error":"sign in to Elucetic first","detail":"Sign in to Elucetic first."}`)

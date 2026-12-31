@@ -53,16 +53,32 @@ func (a *App) kqlRoutes(api func(string, string, func(*http.Request, map[string]
 		}
 		return map[string]any{"ok": true, "id": id}, nil
 	}
-	api(http.MethodPost, "/api/search/save", func(_ *http.Request, q map[string]string) (any, error) {
+	drop := func(what string) func(*http.Request, map[string]string) (any, error) {
+		return func(r *http.Request, q map[string]string) (any, error) {
+			if _, err := h.mine(what, q["id"], a.team(r).me()); err != nil {
+				return nil, err
+			}
+			return nil, h.Drop(what, q["id"])
+		}
+	}
+	api(http.MethodPost, "/api/search/save", func(r *http.Request, q map[string]string) (any, error) {
 		var s Search
 		if err := parse(q["v"], &s); err != nil {
 			return nil, err
 		}
+		var err error
+		if s.By, err = h.mine("search", s.ID, a.team(r).me()); err != nil {
+			return nil, err
+		}
 		return saved(h.SaveSearch(s))
 	})
-	api(http.MethodPost, "/api/board/save", func(_ *http.Request, q map[string]string) (any, error) {
+	api(http.MethodPost, "/api/board/save", func(r *http.Request, q map[string]string) (any, error) {
 		var b Board
 		if err := parse(q["v"], &b); err != nil {
+			return nil, err
+		}
+		var err error
+		if b.By, err = h.mine("board", b.ID, a.team(r).me()); err != nil {
 			return nil, err
 		}
 		return saved(h.SaveBoard(b))
@@ -86,14 +102,14 @@ func (a *App) kqlRoutes(api func(string, string, func(*http.Request, map[string]
 		}
 		return saved(h.SaveAuto(u))
 	}))
-	api(http.MethodPost, "/api/search/drop", func(_ *http.Request, q map[string]string) (any, error) { return nil, h.Drop("search", q["id"]) })
-	api(http.MethodPost, "/api/board/drop", func(_ *http.Request, q map[string]string) (any, error) { return nil, h.Drop("board", q["id"]) })
+	api(http.MethodPost, "/api/search/drop", drop("search"))
+	api(http.MethodPost, "/api/board/drop", drop("board"))
 	api(http.MethodPost, "/api/custom/drop", only("rules", func(q map[string]string) (any, error) { return nil, h.Drop("custom", q["id"]) }))
 	api(http.MethodPost, "/api/auto/drop", only("rules", func(q map[string]string) (any, error) { return nil, h.Drop("auto", q["id"]) }))
-	api(http.MethodPost, "/api/notify/try", func(_ *http.Request, q map[string]string) (any, error) {
+	api(http.MethodPost, "/api/notify/try", only("setup", func(q map[string]string) (any, error) {
 		if h.show != nil {
 			go h.show("Notifications work", "This is what a serious alert looks like.", fmt.Sprintf("http://127.0.0.1:%d/#settings", port))
 		}
 		return nil, nil
-	})
+	}))
 }

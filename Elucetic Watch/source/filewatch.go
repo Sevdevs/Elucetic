@@ -204,6 +204,19 @@ func (h *Hub) SetLogFiles(text string) error {
 	return nil
 }
 
+// notOwn leaves out every path that reaches one of Elucetic's own files.
+func (h *Hub) notOwn(globs []string) (ok, own []string) {
+	for _, g := range globs {
+		fs, _ := filepath.Glob(g)
+		if h.own != nil && slices.ContainsFunc(fs, h.own) {
+			own = append(own, g)
+		} else {
+			ok = append(ok, g)
+		}
+	}
+	return
+}
+
 func (h *Hub) watchLogs() {
 	path := filepath.Join(h.dir, "logplaces.json")
 	var places map[string]logfile.Place
@@ -217,7 +230,11 @@ func (h *Hub) watchLogs() {
 		if len(l) == 0 && len(places) == 0 {
 			continue
 		}
+		l, own := h.notOwn(l)
 		now, lines, notes := fileLines(l, places)
+		for _, g := range own {
+			notes[g] = "Elucetic never reads its own files this way"
+		}
 		at := time.Now()
 		evs := make([]Event, 0, len(lines))
 		for _, x := range lines {

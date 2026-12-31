@@ -133,7 +133,8 @@ type invite struct {
 }
 
 type Hub struct {
-	written     map[string]bool // scripts that PowerShell wrote itself, see ownCode
+	own         func(path string) bool // one of Elucetic's own files (server.go)
+	written     map[string]bool        // scripts that PowerShell wrote itself, see ownCode
 	outlets     []*Outlet
 	outletBad   string
 	threats     threats

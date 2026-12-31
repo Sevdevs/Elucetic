@@ -176,7 +176,12 @@ func (a *App) Server() http.Handler {
 	})
 	api(post, "/api/status", func(_ *http.Request, q map[string]string) (any, error) { return nil, b.Status(q["id"], q["to"]) })
 	api(post, "/api/delete", func(_ *http.Request, q map[string]string) (any, error) { return nil, b.Delete(q["id"]) })
-	api(post, "/api/settings", func(_ *http.Request, q map[string]string) (any, error) { return nil, b.Settings(q["me"], q["home"]) })
+	api(post, "/api/settings", func(_ *http.Request, q map[string]string) (any, error) {
+		if err := b.me().check("office"); err != nil {
+			return nil, err
+		}
+		return nil, b.Settings(q["me"], q["home"])
+	})
 	return guard(newGate(b.homeDir).wrap(fmt.Sprintf("http://127.0.0.1:%d/", port), mux))
 }
 

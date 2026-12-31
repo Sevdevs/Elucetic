@@ -549,8 +549,18 @@ func (ag *Agent) Server() http.Handler {
 			writeJSON(w, 409, map[string]any{"ok": false, "error": "Elucetic is still " + ag.Phase() + "; try again in a moment"})
 			return
 		}
+		me, _ := ag.person(r)
+		helper := ag.acc.On() && me.Role != "admin" // they may bring back what is down, not knock over what runs
+		if helper && !ag.mayOpen(me, app.ID) {
+			writeJSON(w, 422, map[string]any{"ok": false, "error": "your job doesn't include this app"})
+			return
+		}
 		ag.mu.Lock()
-		if st := ag.status[app.ID].State; st == "starting" {
+		if st := ag.status[app.ID].State; helper && st != "down" && st != "failed" && st != "starting" {
+			ag.mu.Unlock()
+			writeJSON(w, 422, map[string]any{"ok": false, "error": app.Name + " is running: only an administrator can start it again"})
+			return
+		} else if st == "starting" {
 			ag.mu.Unlock()
 			writeJSON(w, 409, map[string]any{"ok": false, "error": app.Name + " is already starting"})
 			return

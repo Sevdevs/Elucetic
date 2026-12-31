@@ -43,10 +43,7 @@ var workJS string
 func (a *App) team(r *http.Request) Team {
 	t := readTeam(a.home)
 	if p, ok := signedIn(r); ok {
-		t.Current = p.ID
-		if t.me().ID != p.ID { // taken off the list a moment ago
-			t.People, t.Current = append(t.People, Person{ID: p.ID, Name: p.Name}), p.ID
-		}
+		return t.as(p)
 	}
 	return t
 }
@@ -85,6 +82,7 @@ func serve(dir string, syslogPort, agentPort int, ready func(url string)) error 
 	suite := filepath.Dir(filepath.Dir(dir))
 	a := &App{h: h, n: n, token: newToken(), respond: filepath.Join(suite, "Elucetic Respond"), home: filepath.Join(suite, "Elucetic Home")}
 	h.show, h.hand = toast, a.hand
+	h.own = ownFile(suite)
 	go h.Run()
 	go watchLocal(h, dir)
 	go h.localFacts()
@@ -99,6 +97,36 @@ func serve(dir string, syslogPort, agentPort int, ready func(url string)) error 
 	ready(fmt.Sprintf("http://127.0.0.1:%d/", port))
 	srv := &http.Server{Handler: a.Server(), ReadHeaderTimeout: 10 * time.Second}
 	return srv.Serve(l)
+}
+
+// ownFile says whether a file is one of Elucetic's own, by whatever name it is reached. They
+// hold passwords' fingerprints and keys, which must not end up among the logs for all to
+// search. Its log is the exception: Watch looks in it for attacks.
+func ownFile(root string) func(string) bool {
+	home, err := os.Stat(root)
+	return func(p string) bool {
+		if err != nil {
+			return false
+		}
+		if x, e := filepath.EvalSymlinks(p); e == nil {
+			p = x
+		}
+		p, e := filepath.Abs(p)
+		if e != nil {
+			return true
+		}
+		if strings.EqualFold(filepath.Ext(p), ".log") {
+			return false
+		}
+		for d := filepath.Dir(p); ; d = filepath.Dir(d) {
+			if st, e := os.Stat(d); e == nil && os.SameFile(st, home) {
+				return true
+			}
+			if d == filepath.Dir(d) {
+				return false
+			}
+		}
+	}
 }
 
 // windowsCommand is one line for PowerShell. It downloads into a folder only administrators
@@ -298,7 +326,7 @@ func (a *App) Server() http.Handler {
 	}))
 	api(post, "/api/outlet/drop", only("setup", func(q map[string]string) (any, error) { return nil, a.h.DropOutlet(q["id"]) }))
 	api(post, "/api/folders", only("setup", func(q map[string]string) (any, error) { return nil, a.h.SetFolders(q["folders"]) }))
-	api(post, "/api/logfiles", only("setup", func(q map[string]string) (any, error) { return nil, a.h.SetLogFiles(q["files"]) }))
+	api(post, "/api/logfiles", only("files", func(q map[string]string) (any, error) { return nil, a.h.SetLogFiles(q["files"]) }))
 	api(post, "/api/block", func(r *http.Request, q map[string]string) (any, error) {
 		me := a.team(r).me()
 		if err := me.check("rules"); err != nil {
@@ -442,16 +470,16 @@ func (a *App) Server() http.Handler {
 	api(post, "/api/threats/update", only("rules", func(map[string]string) (any, error) { go a.h.fetchThreats(true); return nil, nil }))
 	api(get, "/api/map", func(r *http.Request, _ map[string]string) (any, error) { return a.h.Map(), nil })
 	api(post, "/api/map/allow", only("setup", func(q map[string]string) (any, error) { return nil, a.h.AllowNetwork(q["name"]) }))
-	api(post, "/api/map/scan", func(_ *http.Request, q map[string]string) (any, error) { return nil, a.h.ScanNow() })
+	api(post, "/api/map/scan", only("setup", func(q map[string]string) (any, error) { return nil, a.h.ScanNow() }))
 	api(post, "/api/map/forget", only("setup", func(q map[string]string) (any, error) { a.h.ForgetNetwork(q["id"]); return nil, nil }))
-	api(post, "/api/map/host", func(_ *http.Request, q map[string]string) (any, error) {
+	api(post, "/api/map/host", only("setup", func(q map[string]string) (any, error) {
 		return nil, a.h.NameHost(q["net"], q["mac"], q["name"])
-	})
+	}))
 	api(post, "/api/alert/respond", func(r *http.Request, q map[string]string) (any, error) {
 		return nil, a.sendToRespond(q["id"], a.team(r).me().Name)
 	})
 	a.kqlRoutes(api, only)
-	api(post, "/api/demo", func(_ *http.Request, q map[string]string) (any, error) { a.h.Demo(); return nil, nil })
+	api(post, "/api/demo", only("setup", func(q map[string]string) (any, error) { a.h.Demo(); return nil, nil }))
 	return onlyHere(newGate(a.home).wrap(fmt.Sprintf("http://127.0.0.1:%d/", port), mux))
 }
 

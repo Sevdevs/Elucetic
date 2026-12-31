@@ -544,6 +544,11 @@ func (b *Book) Set(id, field, v string) error {
 			if len(v) != 1 || n < 1 {
 				return errors.New("choose how serious it is")
 			}
+			if n < i.Sev && i.Sev >= 3 && (!i.Practice || i.From != "") { // or closing it would be only two clicks away
+				if b.me().check("serious") != nil {
+					return errors.New("a " + roleNames[b.me().Role] + " can't make something high or critical less serious. Ask a senior analyst or an administrator")
+				}
+			}
 			if n != i.Sev {
 				i.add(b.who(), "change", "", "Severity: "+sevNames[i.Sev]+" → "+sevNames[n])
 				i.Sev = n

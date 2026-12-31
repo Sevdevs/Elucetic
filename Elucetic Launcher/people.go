@@ -93,6 +93,13 @@ func (t *Team) check() error {
 	return nil
 }
 
+// teamOK: there is a list, and it can be read.
+func teamOK(dir string) bool {
+	var t Team
+	b, err := os.ReadFile(filepath.Join(dir, "people.json"))
+	return err == nil && json.Unmarshal(b, &t) == nil && t.check() == nil
+}
+
 func readTeam(dir string) Team {
 	var t Team
 	if b, err := os.ReadFile(filepath.Join(dir, "people.json")); err == nil && json.Unmarshal(b, &t) == nil && t.check() == nil {

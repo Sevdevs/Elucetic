@@ -23,6 +23,7 @@ type Search struct {
 	Name  string `json:"name"`
 	Query string `json:"query"`
 	Hours int    `json:"hours"`
+	By    string `json:"by,omitempty"` // the number of whoever made it
 }
 
 // Custom is a rule somebody wrote: a search that runs by itself.
@@ -71,6 +72,7 @@ type Board struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Tiles []Tile `json:"tiles"`
+	By    string `json:"by,omitempty"`
 }
 
 // Found is what a person's own rule found: the rows behind the alert.
@@ -389,6 +391,31 @@ func (h *Hub) tryQuery(q string) error {
 	}
 	_, err := h.query(context.Background(), q, time.Now().Add(-time.Hour), 1)
 	return err
+}
+
+// mine: may this person change or remove that search or dashboard? Everybody sees them all, but
+// somebody else's is only for who may change rules. It gives whose it is; new ones are their own.
+func (h *Hub) mine(what, id string, me Person) (string, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	by, found := "", false
+	for _, x := range h.set.Searches {
+		if what == "search" && x.ID == id {
+			by, found = x.By, true
+		}
+	}
+	for _, x := range h.set.Boards {
+		if what == "board" && x.ID == id {
+			by, found = x.By, true
+		}
+	}
+	if !found {
+		return me.ID, nil
+	}
+	if by != me.ID && !me.can("rules") {
+		return "", errors.New("somebody else made this. Make your own, or ask them or a senior analyst to change it")
+	}
+	return by, nil
 }
 
 func (h *Hub) SaveSearch(s Search) (string, error) {

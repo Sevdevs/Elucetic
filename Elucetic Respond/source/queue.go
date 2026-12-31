@@ -49,10 +49,7 @@ func (b *Book) as(p gatePerson) (done func()) {
 func (b *Book) team() Team {
 	t := readTeam(b.homeDir)
 	if p := b.actor; p != nil {
-		t.Current = p.ID
-		if t.me().ID != p.ID { // taken off the list a moment ago
-			t.People = append(t.People, Person{ID: p.ID, Name: p.Name})
-		}
+		return t.as(*p)
 	}
 	return t
 }

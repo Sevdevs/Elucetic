@@ -1,8 +1,8 @@
 package main
 
 // Who is working, and what their job lets them do. The list is made in Elucetic
-// Home. It is there to work the way a security team does, not as a lock: anyone
-// at this PC can choose who they are. This file is the same in Watch and Respond.
+// Home. While sign-in is on it is a lock, and Home says who somebody is and what their
+// job is. Before that, anyone at this PC can choose. This file is the same in Watch and Respond.
 
 import (
 	"encoding/json"
@@ -35,9 +35,11 @@ var may = map[string][]string{
 	"serious": {"senior", "manager"}, // close what is high or critical
 	"assign":  {"senior", "manager"}, // give work to somebody else
 	"targets": {"manager"},           // how fast incidents must be handled
+	"office":  {"senior", "manager"}, // the organisation's own details
+	"files":   {},                    // have Watch read files on this PC: for administrators only
 }
 
-var whatFor = map[string]string{"rules": "change rules", "setup": "change devices and settings", "serious": "close something high or critical", "assign": "give work to somebody else", "targets": "change the time targets"}
+var whatFor = map[string]string{"rules": "change rules", "setup": "change devices and settings", "serious": "close something high or critical", "assign": "give work to somebody else", "targets": "change the time targets", "office": "change the organisation's details", "files": "choose files on this PC"}
 
 // readTeam reads the list. Without one there is one person who can do everything.
 func readTeam(home string) Team {
@@ -51,6 +53,21 @@ func readTeam(home string) Team {
 	if !slices.ContainsFunc(t.People, func(p Person) bool { return p.ID == t.Current }) {
 		t.Current = t.People[0].ID
 	}
+	return t
+}
+
+// as makes this person the current one. What Home says about their job counts, not the
+// file: if that can't be read, everybody would be the administrator of the usual list.
+func (t Team) as(p gatePerson) Team {
+	who := Person{ID: p.ID, Name: p.Name, Role: p.Role}
+	t.People = slices.Clone(t.People)
+	if i := slices.IndexFunc(t.People, func(x Person) bool { return x.ID == p.ID }); i >= 0 {
+		t.People[i] = who
+	} else { // taken off the list a moment ago: they can look, no more
+		who.Role = ""
+		t.People = append(t.People, who)
+	}
+	t.Current = p.ID
 	return t
 }
 
@@ -78,7 +95,11 @@ func (p Person) check(what string) error {
 	if p.can(what) {
 		return nil
 	}
-	return errors.New("a " + roleNames[p.Role] + " can't " + whatFor[what] + ". Ask a " + roleNames[may[what][0]] + " or an administrator")
+	ask := "an administrator"
+	if l := may[what]; len(l) > 0 {
+		ask = "a " + roleNames[l[0]] + " or " + ask
+	}
+	return errors.New("a " + roleNames[p.Role] + " can't " + whatFor[what] + ". Ask " + ask)
 }
 
 // accountName is the name of the Windows account, for records made before anybody

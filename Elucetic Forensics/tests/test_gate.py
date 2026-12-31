@@ -6,6 +6,7 @@ import pytest
 
 from elucetic import gate
 from elucetic.gate import Gate, cookie_of
+from tests.conftest import CASE
 
 ANN = {"id": "a", "name": "Ann", "role": "admin", "apps": ["forensics"]}
 
@@ -144,3 +145,20 @@ def test_a_job_that_doesnt_include_it():
     ben.pop("apps")
     g.kept.clear()
     assert ask(g, "/api/cases", "ben")["status"] == 403, "no answer about it is no permission"
+
+
+def test_the_record_says_whose_account_it_was(app_client, monkeypatch):
+    """What somebody types as the investigator is one thing; the account they used is another."""
+    layer = app_client.app.middleware_stack
+    while not isinstance(layer, Gate):
+        layer = layer.app
+    person = {"id": "s", "name": "Naledi", "role": "senior", "apps": ["forensics"]}
+    monkeypatch.setattr(layer, "ask", lambda cookie: {"on": True, "person": person if cookie == "hers" else None})
+    monkeypatch.setattr(layer, "on", True)
+    monkeypatch.setattr(layer, "kept", {})
+    body = {**CASE, "investigator": "Heinz, signed in as Heinz (me)"}
+    assert app_client.post("/api/cases", json=body).status_code == 401
+    r = app_client.post("/api/cases", json=body, headers={"Cookie": "elucetic_session=hers"})
+    assert r.status_code == 201, r.text
+    rows = app_client.get(f"/api/cases/{r.json()['id']}/custody", headers={"Cookie": "elucetic_session=hers"}).json()
+    assert rows and all(x["actor"].endswith("signed in as Naledi (s)") for x in rows)

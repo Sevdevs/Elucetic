@@ -83,7 +83,7 @@ function kql() {
 }
 function side() {
   const s = S.settings.searches || [];
-  $("#ksaved").innerHTML = (s.length ? s.map(x => `<div class="kit"><button data-open="${esc(x.id)}">${esc(x.name)}</button><button class="x" data-dropsearch="${esc(x.id)}" aria-label="Remove ${esc(x.name)}" title="Remove">&times;</button></div>`).join("") : `<div class="hint">None yet. Save keeps the search you are writing.</div>`) +
+  $("#ksaved").innerHTML = (s.length ? s.map(x => `<div class="kit"><button data-open="${esc(x.id)}">${esc(x.name)}</button>${myOwn(x) ? `<button class="x" data-dropsearch="${esc(x.id)}" aria-label="Remove ${esc(x.name)}" title="Remove">&times;</button>` : ""}</div>`).join("") : `<div class="hint">None yet. Save keeps the search you are writing.</div>`) +
     `<details class="kex"${s.length ? "" : " open"}><summary>Examples</summary>${EXAMPLES.map((x, i) => `<div class="kit"><button data-example="${i}">${esc(x[0])}</button></div>`).join("")}</details>`;
   const open = [...document.querySelectorAll("#ktabs details[open]")].map(d => d.dataset.t);
   $("#ktabs").innerHTML = TABLES.map(t => `<details data-t="${esc(t.name)}" ${open.includes(t.name) ? "open" : ""}><summary><b>${esc(t.name)}</b><small>${esc(t.what)}</small></summary><div class="kcols">${t.cols.map(c => `<button data-put="${esc(c.name)}" title="${esc(c.type)}">${esc(c.name)}</button>`).join("")}</div><button class="btn small" data-start="${esc(t.name)}">Look at the newest</button></details>`).join("") || `<div class="hint">Loading</div>`;
@@ -113,7 +113,7 @@ let B = { id: "", edit: false, done: {}, at: 0 };
 const board = () => { const l = S.settings.boards || []; return l.find(b => b.id === B.id) || l[0]; };
 function boards() {
   const l = S.settings.boards || [], b = board(); if (b) B.id = b.id;
-  page("Dashboards", l.length ? "Your own, made from searches" : "Pages you make yourself, out of searches", b ? `<button class="btn" data-do="editboard">${B.edit ? "Done" : "Change"}</button><button class="btn" data-do="newboard">New dashboard</button>` : "");
+  page("Dashboards", l.length ? "Your own, made from searches" : "Pages you make yourself, out of searches", b ? `${myOwn(b) ? `<button class="btn" data-do="editboard">${B.edit ? "Done" : "Change"}</button>` : ""}<button class="btn" data-do="newboard">New dashboard</button>` : "");
   if (!b) return draw(`<div class="panel"><div class="empty">${ICON.chart}<b>No dashboard yet</b>Every tile is a search and a way to draw it. Start with one that is ready, then change it to what you want to see.<br><br><button class="btn primary" data-do="starter">Start with an example</button> <button class="btn" data-do="newboard">Start empty</button></div></div>`);
   const sig = JSON.stringify([b, B.edit, l.map(x => x.name)]);
   if (boards.sig !== sig || !$(".tiles")) {
@@ -129,6 +129,7 @@ async function fillTile(t, i, id) {
   if (r.mistake) { box.innerHTML = mistake(r.mistake); return; }
   if (!Chart.draw(box, r, t.draw, { height: 220, most: 8 })) box.innerHTML = r.rows.length ? answerTable(r, 8) + (r.rows.length > 8 ? `<div class="hint">The first 8 of ${num(r.total)}.</div>` : "") : `<div class="empty">Nothing found</div>`;
 }
+const myOwn = x => S.can.rules || x.by === S.team.current; // somebody else's is only to look at
 const saveBoard = b => api("/api/board/save", { v: JSON.stringify(b) });
 function tileForm(i, t) {
   const l = S.settings.boards || [];

@@ -43,9 +43,9 @@ this Windows account. Real incidents can't be deleted from the app.
 
 The code is in `source/`. Run these there:
 
-    python3 "../../Elucetic Launcher/make_resources.py" 0.6.6 --product "Elucetic Respond" --filename EluceticRespond.exe --description "Elucetic Respond: incidents" --out .
+    python3 "../../Elucetic Launcher/make_resources.py" 0.6.7 --product "Elucetic Respond" --filename EluceticRespond.exe --description "Elucetic Respond: incidents" --out .
     go test ./...
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.6.6" -o ../EluceticRespond.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.6.7" -o ../EluceticRespond.exe .
 
 The bars at the top, colours, icons and fonts in `source/shell/` are shared by every Elucetic app. Change them in
 `Elucetic Home/site/shell` and copy them here; `go test` fails if the copies differ.

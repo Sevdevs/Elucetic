@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import DataError
 
-from . import __version__, brief
+from . import __version__, audit, brief
 from .api import router
 from .config import ROOT, get_settings
 from .db import init_db
@@ -54,6 +54,8 @@ async def local_only_guard(request: Request, call_next):
         supplied = request.headers.get("x-elucetic-token", "")
         if not hmac.compare_digest(supplied, CSRF_TOKEN):
             return JSONResponse({"detail": "Missing or invalid local security token. Reload the page."}, status_code=403)
+    person = getattr(request.state, "person", None)
+    audit.account.set(f"{person['name'][:60]} ({person['id']})" if person else "")
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
