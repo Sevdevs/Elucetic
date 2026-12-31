@@ -78,7 +78,7 @@ func (p Person) check(what string) error {
 	if p.can(what) {
 		return nil
 	}
-	return errors.New("a " + roleNames[p.Role] + " can't " + whatFor[what] + ". Ask a " + roleNames[may[what][0]] + ", or change who you're working as in Elucetic Home")
+	return errors.New("a " + roleNames[p.Role] + " can't " + whatFor[what] + ". Ask a " + roleNames[may[what][0]] + " or an administrator")
 }
 
 // accountName is the name of the Windows account, for records made before anybody

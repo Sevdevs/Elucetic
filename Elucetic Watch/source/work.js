@@ -216,11 +216,11 @@ document.addEventListener("change", ev => { if (ev.target.id === "sl") XF.log = 
 let H = null, hAt = 0;
 async function loadThreats() { hAt = Date.now(); try { H = await api("/api/threats"); if (view === "threats") threats(); } catch (e) { toast(e.message); } }
 function threats() {
-  page("Threat lists", "Addresses, sites and files that others have seen doing harm", S.can.rules ? `<button class="btn" data-do="threatsnow">Fetch now</button>` : "");
+  page("Threat lists", "Addresses, sites and files that others have seen doing harm" + looking("rules"), S.can.rules ? `<button class="btn" data-do="threatsnow">Fetch now</button>` : "");
   if (!$("#tlists")) {
     H = null; loadThreats();
     return draw(`<div class="panel" id="tlists"><p class="hint">Opening the lists...</p></div><div class="panel"><h2>Is it known?</h2><form id="threatAsk" class="lcmd" style="margin:0"><input type="search" id="tq" placeholder="An address, a site or the SHA-256 of a file" aria-label="Address, site or fingerprint" maxlength="300"><button class="btn">Look it up</button><span id="tsay" class="hint" role="status"></span></form></div>
-      <form class="panel" id="threatForm"><h2>Your own</h2><div class="fields two"><span><label class="f" for="town">Always report</label><textarea id="town" rows="6" class="mono" spellcheck="false" placeholder="203.0.113.9 # from the case of 7 May&#10;bad.example"></textarea></span><span><label class="f" for="tnever">Never report</label><textarea id="tnever" rows="6" class="mono" spellcheck="false" placeholder="our-vpn.example"></textarea></span></div><p class="hint">One a line: an address, a network such as 203.0.113.0/24, a site, or the fingerprint of a file. A remark can follow after a #. A site counts for everything under it.</p><div class="err" id="terr"></div>${S.can.rules ? `<button class="btn primary">Save</button>` : ""}</form><div class="panel" id="twhere"></div>`);
+      <form class="panel" id="threatForm"><h2>Your own</h2><div class="fields two"><span><label class="f" for="town">Always report</label><textarea id="town" ${ro("rules")} rows="6" class="mono" spellcheck="false" placeholder="203.0.113.9 # from the case of 7 May&#10;bad.example"></textarea></span><span><label class="f" for="tnever">Never report</label><textarea id="tnever" ${ro("rules")} rows="6" class="mono" spellcheck="false" placeholder="our-vpn.example"></textarea></span></div><p class="hint">One a line: an address, a network such as 203.0.113.0/24, a site, or the fingerprint of a file. A remark can follow after a #. A site counts for everything under it.</p><div class="err" id="terr"></div>${S.can.rules ? `<button class="btn primary">Save</button>` : ""}</form><div class="panel" id="twhere"></div>`);
   }
   if (Date.now() - hAt > (H && H.lists.some(x => x.busy) ? 1500 : 15000)) loadThreats();
   if (!H) return;
@@ -301,7 +301,7 @@ function autoText(u) {
 }
 function autos() {
   const l = S.settings.autos || [];
-  page("Automation", "What happens by itself when an alert comes in", S.can.rules ? `<button class="btn primary" data-do="newauto">New automation</button>` : "");
+  page("Automation", "What happens by itself when an alert comes in" + looking("rules"), S.can.rules ? `<button class="btn primary" data-do="newauto">New automation</button>` : "");
   draw(`<div class="panel">${l.length ? l.map(u => { const t = autoText(u); return `<div class="dev auto"><input type="checkbox" data-auto="${esc(u.id)}" ${u.on ? "checked" : ""} ${S.can.rules ? "" : "disabled"} aria-label="Use ${esc(u.name)}"><span><b>${esc(u.name)}</b><small>When: ${esc(t.w)}</small><small>Then: ${esc(t.d)}</small></span><span class="hint">${u.runs ? `Ran ${num(u.runs)} ${u.runs === 1 ? "time" : "times"}` : "Hasn't run yet"}</span><span class="acts">${S.can.rules ? `<button class="btn small" data-autoedit="${esc(u.id)}">Change</button><button class="btn small danger" data-autodrop="${esc(u.id)}">Remove</button>` : ""}</span></div>`; }).join("") : `<div class="empty">${ICON.bolt}<b>Nothing happens by itself yet</b>Let Watch do the first step for you: open an incident for every break-in, or close what you know is harmless.${S.can.rules ? `<br><br><button class="btn primary" data-do="newauto">New automation</button>` : ""}</div>`}</div>
     <p class="hint">Automation works on new alerts only. Everything it does is written down with the alert.</p><div id="blk"></div>`);
   part("blk", blockPanel());
