@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.0.dev40
+
+- The menu has Threat lists.
+
 ## 3.0.0.dev39
 
 - One layout, with a Home page in front and colours that follow the time of day. That can be turned off.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.22.12 (build 26.12.31.2)
+
+- The menu has Threat lists.
+
 ## 2.22.11 (build 26.12.31.1)
 
 - One layout, with a Home page in front and colours that follow the time of day. That can be turned off.
