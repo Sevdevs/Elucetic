@@ -158,11 +158,21 @@ func TestTheDoor(t *testing.T) {
 	// Guessing.
 	var last int
 	for range 30 {
-		res, _ := do("POST", home+"/api/signin", `{"Name":"x","Password":"y"}`, map[string]string{"Origin": home})
+		res, _ := do("POST", home+"/api/signin", `{"Name":"x","Password":"y"}`, map[string]string{"Origin": home, "X-Elucetic-From": "9.9.9.9", fromHeader: "9.9.9.9"})
 		last = res.StatusCode
 	}
 	if last != 429 {
 		t.Error("guessing goes on:", last)
+	}
+	var wrong, many, lied, in bool // Watch reads these lines
+	for _, l := range ag.logs {
+		wrong = wrong || strings.HasPrefix(l.Text, "Sign-in failed for somebody who isn't in the list from 127.0.0.1: ")
+		many = many || l.Text == "Sign-in failed for somebody from 127.0.0.1: too many tries"
+		in = in || l.Text == first.Name+" signed in from 127.0.0.1"
+		lied = lied || strings.Contains(l.Text, "9.9.9.9")
+	}
+	if !wrong || !many || !in || lied {
+		t.Error("the record doesn't say where they came from:", wrong, many, in, lied, ag.logs)
 	}
 	// Without sign-in the door is shut.
 	if err := ag.acc.TurnOff(first, "copper lantern orbit fern"); err != nil {

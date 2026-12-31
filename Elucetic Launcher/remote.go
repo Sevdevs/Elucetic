@@ -362,6 +362,18 @@ func (d *Door) rewriters(host string) (in, out func(string) string) {
 	return strings.NewReplacer(a...).Replace, strings.NewReplacer(b...).Replace
 }
 
+// fromHeader says from which computer a request came that the door passed on. Its name is
+// another one each time Elucetic starts, so only the door can send it.
+var fromHeader = "X-Elucetic-From-" + newToken()
+
+// cameFrom is " from 192.168.0.7", or nothing for this PC itself.
+func cameFrom(r *http.Request) string {
+	if a, err := netip.ParseAddr(r.Header.Get(fromHeader)); err == nil {
+		return " from " + a.String()
+	}
+	return ""
+}
+
 func (d *Door) handler(app string) http.Handler {
 	target := fmt.Sprintf("127.0.0.1:%d", remotePorts[app])
 	type key struct{}
@@ -376,6 +388,9 @@ func (d *Door) handler(app string) http.Handler {
 			o.URL.RawQuery = in(pr.In.URL.RawQuery)
 			for _, h := range []string{"X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "Forwarded", "X-Real-Ip", "Accept-Encoding"} {
 				o.Header.Del(h)
+			}
+			if app == "home" {
+				o.Header.Set(fromHeader, addressOf(pr.In.RemoteAddr))
 			}
 			for _, h := range []string{"Origin", "Referer"} {
 				if v := o.Header.Get(h); v != "" {
@@ -482,6 +497,7 @@ func (d *Door) handler(app string) http.Handler {
 			}
 		}
 		if app == "home" && r.URL.Path == "/api/signin" && d.tooFast(addressOf(r.RemoteAddr)) {
+			d.ag.Log("bad", "Sign-in failed for somebody from %s: too many tries", addressOf(r.RemoteAddr))
 			writeJSON(w, http.StatusTooManyRequests, map[string]any{"ok": false, "error": "too many tries from this computer: wait a minute"})
 			return
 		}

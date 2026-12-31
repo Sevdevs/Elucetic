@@ -93,6 +93,7 @@ func serve(dir string, syslogPort, agentPort int, ready func(url string)) error 
 	go h.cloudLoop()
 	go h.weakLoop()
 	go h.threatLoop()
+	go h.watchHome(a.home)
 	go h.mapLoop()
 	ready(fmt.Sprintf("http://127.0.0.1:%d/", port))
 	srv := &http.Server{Handler: a.Server(), ReadHeaderTimeout: 10 * time.Second}

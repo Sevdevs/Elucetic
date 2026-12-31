@@ -137,11 +137,11 @@ func (ag *Agent) signinRoutes(mux *http.ServeMux, api func(path, method string, 
 			if who == "" {
 				who = "somebody who isn't in the list"
 			}
-			ag.Log("bad", "Sign-in failed for %s: %v", who, err)
+			ag.Log("bad", "Sign-in failed for %s%s: %v", who, cameFrom(r), err)
 			writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
 		default:
 			setCookie(w, c)
-			ag.Log("ok", "%s signed in", p.Name)
+			ag.Log("ok", "%s signed in%s", p.Name, cameFrom(r))
 			writeJSON(w, 200, map[string]any{"ok": true, "next": ag.next(q.Next)})
 		}
 	})

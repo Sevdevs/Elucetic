@@ -25,7 +25,7 @@ Tools (`"kind": "tool"`, such as Elucetic Collect) are never started by the cont
 Build it on any OS with Go and Python (with Pillow):
 
 ```
-python make_resources.py 3.2.0                 # icon, manifest and version details -> rsrc_windows_amd64.syso
+python make_resources.py 3.2.1                 # icon, manifest and version details -> rsrc_windows_amd64.syso
 go test ./                                      # discovery, the control centre API, collection kits
 ELUCETIC_DEV=300 go test -run TestDevServer ./     # optional: Elucetic Home with pretend apps on :8760, to look at
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w" -o "../Elucetic.exe" .

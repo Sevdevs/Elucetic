@@ -86,6 +86,10 @@ Entra ID (sign-ins need P1 or P2), Azure's activity log, Microsoft 365, Google C
 - Adding Microsoft 365 asks Microsoft to start its audit feed for that app. That is the only thing Watch ever changes at a service.
 - Written after each service's documentation and tested with stand-ins for them, not with real accounts yet.
 
+## Elucetic's own sign-in page
+
+Watch reads Elucetic's own record as well: who signs in to Elucetic, from which computer, and who tries. Somebody who guesses passwords there raises the same alerts as anywhere else, and is blocked when blocking by itself is on.
+
 ## Threat lists
 
 **Threat lists** compares what happens here with what others have seen doing harm. The lists are fetched once a day; nothing about this network leaves it.
@@ -98,6 +102,7 @@ Entra ID (sign-ins need P1 or P2), Azure's activity log, Microsoft 365, Google C
 - A login from a known attacker and a known malware file are critical. Contact with such a network is high, with the other two lists medium. An address that only
   knocks is no alert; the log line has `threat`, so it can be searched.
 - What it doesn't see: names that a browser looks up with its own secure DNS, and the connections of other computers, unless a firewall, name server or Sysmon there writes them down.
+- Each list has more than one place it can come from where its author keeps copies.
 - A new list only takes the place of the old one when it is the right kind and not much shorter. A few names that everybody uses, such as microsoft.com, are never reported because of a public list.
 
 ## Compliance
@@ -231,11 +236,11 @@ Keep that folder out of git and releases.
 
 The code is in `source/`. Run these there:
 
-    python3 "../../Elucetic Launcher/make_resources.py" 0.17.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
-    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.17.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
-    python3 "../../Elucetic Launcher/make_resources.py" 0.17.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
+    python3 "../../Elucetic Launcher/make_resources.py" 0.17.1 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
+    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.17.1" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
+    python3 "../../Elucetic Launcher/make_resources.py" 0.17.1 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
     go test ./...
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.17.0" -o ../EluceticWatch.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.17.1" -o ../EluceticWatch.exe .
 
 `go run . -data /tmp/watch -syslog 5514` serves the same app on Linux.
 
