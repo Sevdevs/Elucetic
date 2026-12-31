@@ -792,3 +792,33 @@ func parseAgent(l AgentLine, now time.Time) Event {
 	}
 	return e
 }
+
+// ownCode is about what PowerShell writes itself each time it loads one of Windows' modules
+// (Get-NetAdapter and hundreds like it): a hundred pieces of code for one command, three
+// quarters of all that was kept. Of each such script one line stays, that says so. It comes
+// after the rules, so whoever makes a script look like one gets no further with it.
+// The hub is locked.
+func (h *Hub) ownCode(e *Event) (skip bool) {
+	if e.Kind != kScript || e.raw == nil {
+		return false
+	}
+	id, t := e.raw["ScriptBlockId"], e.raw["ScriptBlockText"]
+	if id == "" {
+		return false
+	}
+	id = e.Dev + "|" + id
+	if h.written[id] {
+		return true
+	}
+	if !strings.Contains(t, "__cmdletization_") && !reOwnCode.MatchString(t) {
+		return false
+	}
+	if h.written == nil || len(h.written) > 5000 {
+		h.written = map[string]bool{}
+	}
+	h.written[id] = true
+	e.Msg = "PowerShell loaded one of its own modules. The code it writes for that isn't kept."
+	return false
+}
+
+var reOwnCode = regexp.MustCompile(`^#requires -version 3\.0\s+try \{ Microsoft\.PowerShell\.Core\\Set-StrictMode -Off \} catch \{ \}\s+\$script:MyModule = \$MyInvocation`)

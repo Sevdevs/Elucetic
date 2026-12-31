@@ -93,26 +93,27 @@ type Mute struct {
 }
 
 type Settings struct {
-	Network   bool            `json:"network"`              // accept logs from other devices
-	AgentPort int             `json:"agent_port,omitempty"` // where the agents were told to come
-	Days      int             `json:"days"`
-	MaxMB     int64           `json:"max_mb"`
-	RulesOff  map[string]bool `json:"rules_off"`
-	Mutes     []Mute          `json:"mutes"`
-	Ignored   []string        `json:"ignored"` // addresses that were turned away
-	Notify    int             `json:"notify"`  // Windows notification from this severity on; 0: never
-	Searches  []Search        `json:"searches"`
-	Custom    []Custom        `json:"custom"`
-	Autos     []Auto          `json:"autos"`
-	Boards    []Board         `json:"boards"`
-	Accepted  []Accepted      `json:"accepted"`
-	LogFiles  []string        `json:"log_files,omitempty"` // to read on this PC, such as those of a web server
-	Block     BlockSet        `json:"block"`
-	Folders   []string        `json:"folders,omitempty"` // to watch on this PC
-	WhoFor    []string        `json:"who_for,omitempty"` // of these Windows writes down who changes them
-	Sigma     SigmaSet        `json:"sigma"`
-	Threats   ThreatSet       `json:"threats"`
-	WeakOff   bool            `json:"weak_off,omitempty"` // don't download the list of known weaknesses
+	Network   bool                `json:"network"`              // accept logs from other devices
+	AgentPort int                 `json:"agent_port,omitempty"` // where the agents were told to come
+	Days      int                 `json:"days"`
+	MaxMB     int64               `json:"max_mb"`
+	RulesOff  map[string]bool     `json:"rules_off"`
+	Mutes     []Mute              `json:"mutes"`
+	Ignored   []string            `json:"ignored"` // addresses that were turned away
+	Notify    int                 `json:"notify"`  // Windows notification from this severity on; 0: never
+	Searches  []Search            `json:"searches"`
+	Custom    []Custom            `json:"custom"`
+	Autos     []Auto              `json:"autos"`
+	Boards    []Board             `json:"boards"`
+	Accepted  []Accepted          `json:"accepted"`
+	LogFiles  []string            `json:"log_files,omitempty"` // to read on this PC, such as those of a web server
+	Block     BlockSet            `json:"block"`
+	Folders   []string            `json:"folders,omitempty"` // to watch on this PC
+	Afar      map[string][]string `json:"afar,omitempty"`    // folders on other computers: by device, or for all with "windows" or "linux"
+	WhoFor    []string            `json:"who_for,omitempty"` // of these Windows writes down who changes them
+	Sigma     SigmaSet            `json:"sigma"`
+	Threats   ThreatSet           `json:"threats"`
+	WeakOff   bool                `json:"weak_off,omitempty"` // don't download the list of known weaknesses
 }
 
 // Pending is an address that sends syslog but was not added yet. Nothing it
@@ -132,6 +133,9 @@ type invite struct {
 }
 
 type Hub struct {
+	written     map[string]bool // scripts that PowerShell wrote itself, see ownCode
+	outlets     []*Outlet
+	outletBad   string
 	threats     threats
 	mu          sync.Mutex
 	dir         string
@@ -306,6 +310,8 @@ func (h *Hub) Ingest(dev string, evs []Event) {
 			e.mark(found)
 		} else if e.extra && len(hits) == 0 { // only read for the rules, and none is about it
 			continue
+		} else if len(hits) == 0 && e.known == nil && h.ownCode(e) {
+			continue
 		}
 		h.store.Add(e)
 		d.Count++
@@ -357,7 +363,9 @@ func (h *Hub) raise(r *Rule, hit *Hit, e *Event) {
 			a.Last = e.T
 		}
 		if sev > a.Sev {
+			was := a.Sev
 			a.Sev, a.Title = sev, hit.Title
+			h.sendFor(a, was, time.Now()) // it got worse
 		}
 		if a.Events = append(a.Events, *e); len(a.Events) > 25 {
 			a.Events = append(a.Events[:10:10], a.Events[11:]...)
@@ -505,6 +513,7 @@ func (h *Hub) Remove(id string) error {
 	}
 	delete(h.devs, id)
 	delete(h.facts, id)
+	delete(h.set.Afar, id)
 	_ = os.Remove(h.factsFile(id))
 	_ = os.Remove(filepath.Join(h.dir, "facts", id+".weak"))
 	h.set.Accepted = slices.DeleteFunc(h.set.Accepted, func(a Accepted) bool { return a.Dev == id })
@@ -694,10 +703,15 @@ func (h *Hub) Save() {
 func (h *Hub) Run() {
 	h.tidy()
 	go func() {
+		n := 0
 		for {
 			time.Sleep(3 * time.Second)
 			h.runCustom(time.Now())
 			h.tell()
+			h.sendOutlets(time.Now())
+			if n++; n%10 == 0 {
+				h.reseal(sealsItself())
+			}
 		}
 	}()
 	was := ""

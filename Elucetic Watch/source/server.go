@@ -90,6 +90,7 @@ func serve(dir string, syslogPort, agentPort int, ready func(url string)) error 
 	go h.localFacts()
 	go h.watchFiles()
 	go h.watchLogs()
+	h.loadOutlets()
 	go h.cloudLoop()
 	go h.weakLoop()
 	go h.threatLoop()
@@ -290,6 +291,12 @@ func (a *App) Server() http.Handler {
 		go a.h.tidy()
 		return nil, nil
 	}))
+	api(post, "/api/folders/afar", only("setup", func(q map[string]string) (any, error) { return nil, a.h.SetAfar(q["to"], q["folders"]) }))
+	api(post, "/api/outlet/add", only("setup", func(q map[string]string) (any, error) {
+		sev, _ := strconv.Atoi(q["sev"])
+		return nil, a.h.AddOutlet(q["kind"], q["name"], sev, q)
+	}))
+	api(post, "/api/outlet/drop", only("setup", func(q map[string]string) (any, error) { return nil, a.h.DropOutlet(q["id"]) }))
 	api(post, "/api/folders", only("setup", func(q map[string]string) (any, error) { return nil, a.h.SetFolders(q["folders"]) }))
 	api(post, "/api/logfiles", only("setup", func(q map[string]string) (any, error) { return nil, a.h.SetLogFiles(q["files"]) }))
 	api(post, "/api/block", func(r *http.Request, q map[string]string) (any, error) {
@@ -523,7 +530,7 @@ func (a *App) state(r *http.Request) any {
 		}
 	}
 	_, err := os.Stat(filepath.Join(a.respond, "elucetic-app.json"))
-	return map[string]any{"respond": err == nil, "version": version, "devices": devs, "alerts": alerts, "pending": pend, "hours": hours, "rules": rules, "settings": set, "folder_notes": h.folderNotes, "log_notes": h.logNotes, "blocks": blocks, "guard": localGuardState(), "agent": h.agentOffer(), "sigma": map[string]any{"names": names, "on": len(h.sigmaSet().Rules)},
+	return map[string]any{"respond": err == nil, "version": version, "devices": devs, "alerts": alerts, "pending": pend, "hours": hours, "rules": rules, "settings": set, "folder_notes": h.folderNotes, "log_notes": h.logNotes, "blocks": blocks, "guard": localGuardState(), "agent": h.agentOffer(), "outlets": h.outletsFor(), "sigma": map[string]any{"names": names, "on": len(h.sigmaSet().Rules)},
 		"team": team, "me": team.me(), "can": team.me().cans(), "network": map[string]any{"on": on, "errors": errs, "lan": lan, "syslog": a.n.SyslogPort, "agents": a.n.AgentPort}, "used_mb": h.usedMB, "problem": h.problem, "now": now}
 }
 

@@ -346,6 +346,7 @@ func (h *Hub) after(a *Alert) {
 	if !told && a.Status == "open" && h.set.Notify > 0 && a.Sev >= h.set.Notify {
 		h.noteFor(a)
 	}
+	h.sendFor(a, 0, time.Now())
 }
 
 var sevs = []string{"", "low", "medium", "high", "critical"}

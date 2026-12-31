@@ -1,18 +1,52 @@
 package main
 
-// The folders in folders.txt, beside the agent's settings: one path a line. Only an
-// administrator of this computer can change that list. Watch can't, on purpose: the
-// agent takes no orders over the network.
+// The folders to watch: those in folders.txt beside the agent's settings, one path a line,
+// which only an administrator of this computer can change, and those that Watch names. The
+// agent looks at them with its own few rights, and tells no more of a file than its name,
+// its sum and that it changed.
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
+	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"elucetic-watch/files"
 )
+
+// folderNote is what is wrong with the folders, for Watch.
+var folderNote atomic.Value
+
+func watchFolders(dir string) (l []string) {
+	if b, err := os.ReadFile(filepath.Join(dir, "folders-watch.json")); err != nil || json.Unmarshal(b, &l) != nil {
+		return nil
+	}
+	l, err := files.Remote(l, runtime.GOOS == "windows")
+	if err != nil {
+		return nil
+	}
+	return l
+}
+
+// takeFolders keeps the list that Watch sent, when it is another one than before.
+func takeFolders(dir string, l []string) {
+	l, err := files.Remote(l, runtime.GOOS == "windows")
+	if err != nil {
+		say("folders from Watch:", err)
+		return
+	}
+	if slices.Equal(l, watchFolders(dir)) {
+		return
+	}
+	if err := save(filepath.Join(dir, "folders-watch.json"), l); err != nil {
+		say(err)
+	}
+}
 
 func folders(dir string, out chan<- Line) {
 	list, memory := filepath.Join(dir, "folders.txt"), filepath.Join(dir, "folders.json")
@@ -29,6 +63,11 @@ func folders(dir string, out chan<- Line) {
 		for _, s := range strings.Split(strings.TrimPrefix(string(b), "\ufeff"), "\n") {
 			if !strings.HasPrefix(strings.TrimSpace(s), "#") {
 				l = append(l, s)
+			}
+		}
+		if fromWatch := watchFolders(dir); len(fromWatch) > 0 {
+			if own, err := files.Clean(l); err == nil {
+				l = files.Join(string(filepath.Separator), own, fromWatch)
 			}
 		}
 		roots, err := files.Clean(l)
@@ -54,6 +93,12 @@ func folders(dir string, out chan<- Line) {
 		if told == nil {
 			told = map[string]string{}
 		}
+		var n []string
+		for r, s := range told {
+			n = append(n, r+": "+s)
+		}
+		sort.Strings(n)
+		folderNote.Store(strings.Join(n, "; "))
 		if len(cs) > 0 { // remembered only once Watch has them
 			sent := make(chan bool)
 			time.Sleep(4 * time.Second) // who did it comes by way of another log

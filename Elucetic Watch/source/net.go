@@ -421,7 +421,7 @@ func (n *Net) agents() http.Handler {
 				return
 			}
 		}
-		writeJSON(w, 200, map[string]any{"ok": true, "block": n.h.blocksFor(id, now), "update": n.h.updateFor(id, q.Agent, now)})
+		writeJSON(w, 200, map[string]any{"ok": true, "block": n.h.blocksFor(id, now), "update": n.h.updateFor(id, q.Agent, now), "folders": n.h.afarFor(id)})
 	})
 	mux.HandleFunc("POST /v1/update", func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get("X-Device")

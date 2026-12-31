@@ -6,6 +6,7 @@ package main
 // the "Event Log Readers" group, which Watch can ask Windows to add this user to.
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -78,8 +79,60 @@ func recordPrograms(on bool) error { return asAdmin(files.RecordScript(on)) }
 func recordsTasks() bool { return win.Text(files.RecordKey, "SecurityLog") != "" }
 
 // seal encrypts something for this Windows user on this PC, and unseal opens it.
-func seal(b []byte) ([]byte, error)   { return win.Protect(b) }
-func unseal(b []byte) ([]byte, error) { return win.Unprotect(b) }
+func seal(b []byte) ([]byte, error) {
+	if !sealsItself() {
+		return win.Protect(b)
+	}
+	key, err := sealKey(true)
+	if err != nil {
+		return nil, err
+	}
+	return ownSeal(key, b)
+}
+
+func unseal(b []byte) ([]byte, error) {
+	if !ownSealed(b) {
+		return win.Unprotect(b)
+	}
+	key, err := sealKey(false)
+	if err != nil {
+		return nil, err
+	}
+	return ownUnseal(key, b)
+}
+
+func sealsItself() bool {
+	exe, err := os.Executable()
+	return err == nil && backgroundOn(filepath.Join(filepath.Dir(exe), "..", "Elucetic Home"))
+}
+
+// sealKey is kept in the user's own folder, where other people on this PC can't read, and
+// locked to this PC.
+func sealKey(fresh bool) ([]byte, error) {
+	dir := os.Getenv("LOCALAPPDATA")
+	if dir == "" {
+		return nil, errors.New("Windows didn't say where this user's own folder is")
+	}
+	p := filepath.Join(dir, "Elucetic", "seal.key")
+	b, err := os.ReadFile(p)
+	if err == nil {
+		return win.Unprotect(b)
+	}
+	if !fresh || !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		return nil, err
+	}
+	if b, err = win.ProtectPC(key); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return nil, err
+	}
+	return key, os.WriteFile(p, b, 0o600)
+}
 
 // recordWho has Windows write down who changes something in these folders.
 func recordWho(roots []string, on bool) error { return asAdmin(files.WhoScript(roots, on)) }

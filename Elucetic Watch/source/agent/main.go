@@ -270,9 +270,13 @@ func run(ctx context.Context, path string) error {
 		if b != nil {
 			state = append(state, b)
 		}
+		if n, _ := folderNote.Load().(string); n != "" {
+			state = append(state, map[string]any{"name": "Folders", "ok": false, "note": n})
+		}
 		var answer struct {
-			Block  []guard.Entry `json:"block"`
-			Update string        `json:"update"` // the version somebody wants here
+			Block   []guard.Entry `json:"block"`
+			Folders *[]string     `json:"folders"`
+			Update  string        `json:"update"` // the version somebody wants here
 		}
 		code, err := post(ctx, c, cfg, "/v1/report", map[string]any{"health": health, "sources": state, "lines": batch, "facts": facts, "agent": aboutMe()}, &answer)
 		if err != nil {
@@ -293,6 +297,9 @@ func run(ctx context.Context, path string) error {
 		}
 		wait, health, facts = 3*time.Second, nil, nil
 		passOn(filepath.Dir(path), answer.Block, &passed)
+		if answer.Folders != nil {
+			takeFolders(filepath.Dir(path), *answer.Folders)
+		}
 		st.passed(batch)
 		batch, size = nil, 0
 		if err := save(statePath, st); err != nil {

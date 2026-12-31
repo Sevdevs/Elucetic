@@ -5,6 +5,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 	"os"
 	"path/filepath"
@@ -101,6 +102,54 @@ func (h *Hub) SetFolders(text string) error {
 	defer h.mu.Unlock()
 	h.set.Folders, h.dirty = l, true
 	return nil
+}
+
+// SetAfar sets the folders to watch on another computer with the agent, or on all of one
+// kind when to is "windows" or "linux".
+func (h *Hub) SetAfar(to, text string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	win := to == "windows"
+	if d := h.devs[to]; d != nil && d.Kind == "agent" {
+		win = isWindows(d)
+	} else if to != "windows" && to != "linux" {
+		return errors.New("choose a device with the agent")
+	}
+	l, err := files.Remote(strings.Split(text, "\n"), win)
+	if err != nil {
+		return err
+	}
+	if h.set.Afar == nil {
+		h.set.Afar = map[string][]string{}
+	}
+	if h.set.Afar[to] = l; len(l) == 0 {
+		delete(h.set.Afar, to)
+	}
+	h.dirty = true
+	return nil
+}
+
+func isWindows(d *Device) bool {
+	if d.Agent != nil && d.Agent.Arch != "" {
+		return strings.HasPrefix(d.Agent.Arch, "windows-")
+	}
+	return d.Health != nil && strings.Contains(d.Health.OS, "Windows")
+}
+
+// afarFor is what one computer is told to watch.
+func (h *Hub) afarFor(id string) []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	d := h.devs[id]
+	if d == nil {
+		return []string{}
+	}
+	all, sep := "linux", "/"
+	if isWindows(d) {
+		all, sep = "windows", `\`
+	}
+	l := files.Join(sep, h.set.Afar[all], h.set.Afar[id])
+	return append([]string{}, l[:min(len(l), files.MaxRoots)]...)
 }
 
 var (

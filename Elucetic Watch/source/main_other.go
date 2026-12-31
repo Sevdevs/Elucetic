@@ -28,6 +28,7 @@ func watchLocal(h *Hub, dir string) {
 // Outside Windows only the rights of the file protect it.
 func seal(b []byte) ([]byte, error)   { return b, nil }
 func unseal(b []byte) ([]byte, error) { return b, nil }
+func sealsItself() bool               { return false }
 
 func allowSecurityLog() error         { return errors.New("only on Windows") }
 func localGuard(string, bool) error   { return errors.New("only on Windows. On Linux, use the agent") }

@@ -62,13 +62,15 @@ On this PC and on Windows PCs with the agent:
   An update that only changes a version number doesn't. Services and scheduled tasks come from Windows' own logs.
 - **Folders you choose** (Settings, **Folders to watch**): every five seconds for small folders, and up to a minute apart for ones that take long to go through. It tells of added, changed and deleted files, 20,000 at most in 20 folders; a file that keeps changing once a minute. More than
   25 changes within a minute become one alert, high from 100 or when the new files all have the same new ending, as with ransomware.
-- On other computers, Windows or Linux, an administrator puts the folders in `folders.txt` beside the agent's settings (`data` in the agent's folder, or
-  `/var/lib/elucetic-agent`), one a line. The agent takes no orders over the network, so Watch can't change it, and its account must be allowed to read the folder.
+- **On other computers**, Windows or Linux, too: the same settings, for one device or for every Windows or Linux device with the agent (0.20.0 or later). It hears of
+  a change within a minute. `folders.txt` beside the agent's settings (`data` in the agent's folder, or `/var/lib/elucetic-agent`), one folder a line, still works and is added to
+  that. All an agent takes over the network is this list and its own signed updates, and it only sees folders that its limited account may read.
   The agent also can't see the settings of the people who sign in there, only those for the whole PC.
 - **Who made the change:** on this PC, Settings, Folders to watch, **Turn it on** (Windows asks). It uses Windows' own file auditing on those folders only.
   On other Windows PCs `elucetic-agent.exe who-on` (as administrator), on Linux `sudo /opt/elucetic-agent/elucetic-agent who-on` (it needs auditd; `-programs` also records which
   programs start). `who-off` undoes it, and puts Windows' audit setting and the size of the Security log back as they were. The name and the program are then in the change and its alert.
 - Something that is made and removed between two looks is missed.
+- **PowerShell** writes the whole text of its own modules to the log each time one is loaded. Watch keeps one line for each of those, not the text. Everything else that runs is kept in full.
 
 ## Programs on Linux, web servers and cloud logs
 
@@ -215,6 +217,14 @@ may take 30 seconds and hold 400,000 rows.
   seconds share one.
 - What people may do depends on their job, set in Elucetic Home.
 
+## Messages when you aren't here
+
+Settings, **Messages when you aren't here**: serious alerts go to email, Discord, Slack, Teams, or as JSON to an address of your own. You choose how serious. The first message
+goes out within seconds, then at most one every ten minutes with what is new since. A message that can't be sent waits and is tried again. Watch sends a test message first and keeps
+the channel only when that works. The link or the mail password is encrypted, stays on this PC, isn't shown again, and never appears in a log.
+
+A message holds the title of the alert, the device and the time, so whoever runs that service can read those. The log lines stay here.
+
 ## Safety
 
 - The page listens on 127.0.0.1 only, with the same token and checks as the other apps.
@@ -258,12 +268,12 @@ To release: build (below), then sign the list on the computer with the release k
 
 The code is in `source/`. Run these there:
 
-    python3 "../../Elucetic Launcher/make_resources.py" 0.19.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
-    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.19.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
-    go run ./update/make 0.19.0
-    python3 "../../Elucetic Launcher/make_resources.py" 0.19.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
+    python3 "../../Elucetic Launcher/make_resources.py" 0.20.0 --product "Elucetic Agent" --filename elucetic-agent.exe --description "Elucetic Agent: sends this PC's logs to Elucetic Watch" --out agent
+    for t in linux-amd64 linux-arm64 windows-amd64; do GOOS=${t%-*} GOARCH=${t#*-} CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.20.0" -o agent-$t ./agent && gzip -9nc agent-$t > dist/elucetic-agent-$t.gz; rm agent-$t; done
+    go run ./update/make 0.20.0
+    python3 "../../Elucetic Launcher/make_resources.py" 0.20.0 --product "Elucetic Watch" --filename EluceticWatch.exe --description "Elucetic Watch: devices, logs and alerts" --out .
     go test ./...
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.19.0" -o ../EluceticWatch.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=0.20.0" -o ../EluceticWatch.exe .
 
 `go run . -data /tmp/watch -syslog 5514` serves the same app on Linux.
 
